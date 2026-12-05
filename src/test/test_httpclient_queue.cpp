@@ -12,8 +12,8 @@
 // binary, so the real class is renamed while it is included here; otherwise the
 // two definitions would silently be merged by the linker (ODR violation).
 //
-// Tests whose name ends in "...WithoutCallback" or "...IsDropped" pin current
-// behaviour that may deserve a decision (see README).
+// Tests whose name ends in "...WithoutCallback" pin current behaviour that may
+// deserve a decision (see README).
 
 #include <gtest/gtest.h>
 
@@ -48,61 +48,60 @@ constexpr int kSlots      = CONFIG_LWIP_MAX_ACTIVE_TCP;
 const char* const kUrl = "http://meter.local/status";
 
 class HttpClientQueueTest : public ::testing::Test {
-    protected:
-        void SetUp() override {
-            AsyncClient::resetMock();
-            WiFi.reset();
-            Update.reset();
-            mock_heap_caps_calls = 0;
-            queue                = Queue::create(timer, dns, &ota);
-            queue->onNetworkConnectionChanged(true);
-        }
-        void TearDown() override {
-            queue.reset(); // destroys contexts and with them the AsyncClients
-            AsyncClient::resetMock();
-        }
+protected:
+    void SetUp() override {
+        AsyncClient::resetMock();
+        WiFi.reset();
+        Update.reset();
+        mock_heap_caps_calls = 0;
+        queue                = Queue::create(timer, dns, &ota);
+        queue->onNetworkConnectionChanged(true);
+    }
+    void TearDown() override {
+        queue.reset(); // destroys contexts and with them the AsyncClients
+        AsyncClient::resetMock();
+    }
 
-        uint32_t add(const std::string& url, httptest::CallbackLog& l, const std::string& auth = "",
-                     AcceptType accept = AcceptType::All) {
-            return queue->add(url, auth, accept, l.callback());
-        }
-        uint32_t add(const std::string& url = kUrl) { return add(url, log); }
-        void loop() { queue->loop(); }
-        void advanceAndLoop(uint32_t ms) {
-            timer.advance(ms);
-            loop();
-        }
-        static AsyncClient* last() { return AsyncClient::last(); }
-        static size_t liveClients() { return AsyncClient::instances.size(); }
+    uint32_t add(const std::string& url, httptest::CallbackLog& l, const std::string& auth = "",
+                 AcceptType accept = AcceptType::All) {
+        return queue->add(url, auth, accept, l.callback());
+    }
+    uint32_t add(const std::string& url = kUrl) { return add(url, log); }
+    void loop() { queue->loop(); }
+    void advanceAndLoop(uint32_t ms) {
+        timer.advance(ms);
+        loop();
+    }
+    static AsyncClient* last() { return AsyncClient::last(); }
+    static size_t liveClients() { return AsyncClient::instances.size(); }
 
-        // add + loop, returns the client that was created for the request
-        AsyncClient* start(const std::string& url = kUrl) {
-            add(url);
-            loop();
-            return last();
+    // add + loop, returns the client that was created for the request
+    AsyncClient* start(const std::string& url = kUrl) {
+        add(url);
+        loop();
+        return last();
+    }
+    AsyncClient* startConnected(const std::string& url = kUrl) {
+        AsyncClient* c = start(url);
+        if (c) c->fireConnect();
+        return c;
+    }
+    AsyncClient* startOta(size_t imageSize, const std::string& firstBody = "") {
+        EXPECT_TRUE(queue->addOta("http://fw.local/firmware.bin", log.callback()));
+        loop();
+        AsyncClient* c = last();
+        if (c) {
+            c->fireConnect();
+            c->fireData("HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(imageSize) + "\r\n\r\n" + firstBody);
         }
-        AsyncClient* startConnected(const std::string& url = kUrl) {
-            AsyncClient* c = start(url);
-            if (c)
-                c->fireConnect();
-            return c;
-        }
-        AsyncClient* startOta(size_t imageSize, const std::string& firstBody = "") {
-            EXPECT_TRUE(queue->addOta("http://fw.local/firmware.bin", log.callback()));
-            loop();
-            AsyncClient* c = last();
-            if (c) {
-                c->fireConnect();
-                c->fireData("HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(imageSize) + "\r\n\r\n" + firstBody);
-            }
-            return c;
-        }
+        return c;
+    }
 
-        httptest::FakeTimer timer;
-        httptest::FakeDns dns;
-        httptest::FakeOta ota;
-        httptest::CallbackLog log;
-        std::shared_ptr<Queue> queue;
+    httptest::FakeTimer timer;
+    httptest::FakeDns dns;
+    httptest::FakeOta ota;
+    httptest::CallbackLog log;
+    std::shared_ptr<Queue> queue;
 };
 
 } // namespace
@@ -253,15 +252,13 @@ TEST_F(HttpClientQueueTest, ConnectStartFailureReportsErrorOnNextLoop) {
 // ---------------------------------------------------------------------------
 
 TEST_F(HttpClientQueueTest, ConcurrentRequestsAreLimitedBySlots) {
-    for (int i = 0; i < kSlots + 3; ++i)
-        add("http://h/" + std::to_string(i));
+    for (int i = 0; i < kSlots + 3; ++i) add("http://h/" + std::to_string(i));
     loop();
     EXPECT_EQ(AsyncClient::createdCount, static_cast<size_t>(kSlots));
 }
 
 TEST_F(HttpClientQueueTest, RequestsBeyondSlotsAreDroppedWithoutCallback) {
-    for (int i = 0; i < kSlots + 2; ++i)
-        add("http://h/" + std::to_string(i));
+    for (int i = 0; i < kSlots + 2; ++i) add("http://h/" + std::to_string(i));
     loop();
     loop();
     EXPECT_EQ(log.count(), 0u); // neither started nor reported
@@ -269,8 +266,7 @@ TEST_F(HttpClientQueueTest, RequestsBeyondSlotsAreDroppedWithoutCallback) {
 }
 
 TEST_F(HttpClientQueueTest, SlotIsReturnedWhenRequestCompletes) {
-    for (int i = 0; i < kSlots; ++i)
-        add("http://h/" + std::to_string(i));
+    for (int i = 0; i < kSlots; ++i) add("http://h/" + std::to_string(i));
     loop();
     ASSERT_EQ(AsyncClient::createdCount, static_cast<size_t>(kSlots));
 
@@ -286,8 +282,7 @@ TEST_F(HttpClientQueueTest, SlotIsReturnedWhenRequestCompletes) {
 
 TEST_F(HttpClientQueueTest, SlotIsReturnedWhenRequestFails) {
     dns.ok = false;
-    for (int i = 0; i < kSlots; ++i)
-        add("http://h/" + std::to_string(i));
+    for (int i = 0; i < kSlots; ++i) add("http://h/" + std::to_string(i));
     loop();
     loop(); // Closing branch releases the slots
     EXPECT_EQ(log.count(), static_cast<size_t>(kSlots));
@@ -339,6 +334,32 @@ TEST_F(HttpClientQueueTest, SynchronousDisconnectDuringAbortDoesNotProduceSecond
     EXPECT_EQ(log.last().code, 200);
 }
 
+TEST_F(HttpClientQueueTest, ResponseWithoutLengthIsDeliveredOnDisconnect) {
+    AsyncClient* c = startConnected();
+    c->fireData("HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\nfirst ");
+    loop();
+    EXPECT_EQ(log.count(), 0u);
+    c->fireData("second");
+    c->fireDisconnect();
+    loop();
+    ASSERT_EQ(log.count(), 1u);
+    EXPECT_EQ(log.last().code, 200);
+    EXPECT_EQ(log.last().payload, "first second");
+}
+
+TEST_F(HttpClientQueueTest, OtaErrorPageIsReportedAndNeverFlashed) {
+    EXPECT_TRUE(queue->addOta("http://fw.local/missing.bin", log.callback()));
+    loop();
+    AsyncClient* c = last();
+    c->fireConnect();
+    c->fireData(makeResponse("<html>404</html>", "", 404, "Not Found"));
+    loop();
+    ASSERT_EQ(log.count(), 1u);
+    EXPECT_EQ(log.last().code, kError);
+    EXPECT_EQ(ota.beginCalls, 0);
+    EXPECT_EQ(ota.endCalls, 0);
+}
+
 TEST_F(HttpClientQueueTest, NonSuccessStatusIsDeliveredAsReceived) {
     AsyncClient* c = startConnected();
     c->fireData(makeResponse("boom", "", 500, "Internal Server Error"));
@@ -364,7 +385,7 @@ TEST_F(HttpClientQueueTest, ChunkedResponseAcrossPackets) {
 }
 
 TEST_F(HttpClientQueueTest, BodySplitAcrossPackets) {
-    AsyncClient* c         = startConnected();
+    AsyncClient* c        = startConnected();
     const std::string full = makeResponse("0123456789");
     c->fireData(full.substr(0, full.size() - 4));
     loop();
@@ -376,7 +397,7 @@ TEST_F(HttpClientQueueTest, BodySplitAcrossPackets) {
 }
 
 TEST_F(HttpClientQueueTest, ServerClosesBeforeBodyIsCompleteReportsIncomplete) {
-    AsyncClient* c         = startConnected();
+    AsyncClient* c        = startConnected();
     const std::string full = makeResponse("0123456789");
     c->fireData(full.substr(0, full.size() - 5));
     c->fireDisconnect();
@@ -437,7 +458,7 @@ TEST_F(HttpClientQueueTest, LateDataAfterCompletionIsIgnored) {
 // ---------------------------------------------------------------------------
 
 TEST_F(HttpClientQueueTest, ConnectTimeoutFiresStrictlyAfterFiveSeconds) {
-    start();                                                 // armed at 1000 + 5000
+    start(); // armed at 1000 + 5000
     advanceAndLoop(HttpRequestContext::HttpResponseTimeout); // exactly at the deadline
     loop();
     EXPECT_EQ(log.count(), 0u);
@@ -454,7 +475,7 @@ TEST_F(HttpClientQueueTest, ChunkedPacketsRefreshTheTimeout) {
     AsyncClient* c = startConnected();
     timer.advance(4000);
     c->fireData("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" + makeChunk("ab")); // refresh at 5000 -> 10000
-    advanceAndLoop(3000);                                                                   // t = 8000 > original 6000
+    advanceAndLoop(3000);                                                                    // t = 8000 > original 6000
     advanceAndLoop(1);
     loop();
     EXPECT_EQ(log.count(), 0u);
@@ -823,7 +844,7 @@ TEST_F(HttpClientQueueTest, PrepareForOtaAbortsActiveRequestsAndDropsQueuedOnes)
     ASSERT_EQ(active.count(), 1u);
     EXPECT_EQ(active.last().code, kError); // aborted from loop(), never from a TCP callback
     EXPECT_EQ(c->closeCalls, 1);
-    EXPECT_EQ(queued.count(), 0u);            // removed without callback
+    EXPECT_EQ(queued.count(), 0u); // removed without callback
     EXPECT_EQ(AsyncClient::createdCount, 2u); // only the OTA request was started in addition
 }
 

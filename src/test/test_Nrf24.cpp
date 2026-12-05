@@ -301,6 +301,7 @@ TEST_F(Nrf24Test, IrqsRetransmitsCarrierDetectAndFlushes) {
     EXPECT_EQ(txFlushes + 1, getMockChip().flushTxCount);
     EXPECT_EQ(rxFlushes + 1, getMockChip().flushRxCount);
 }
+
 // -----------------------------------------------------------------------------
 // Firmware Update Blocking API & Race Condition Tests
 // -----------------------------------------------------------------------------

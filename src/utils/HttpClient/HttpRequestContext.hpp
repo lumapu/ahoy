@@ -43,6 +43,7 @@ class HttpRequestContext {
             , request(std::move(request))
             , response(std::make_shared<std::string>())
             , contentLength(0)
+            , hasContentLength(false)
             , bodyStart(0)
             , httpCode(0)
             , headerParsed(false)
@@ -85,6 +86,9 @@ class HttpRequestContext {
                 state = RequestState::Closing;
                 return;
             }
+            // A body without Content-Length / chunking is delimited by the connection close.
+            if (headerParsed && !isChunked && !hasContentLength && !isOtaRequest)
+                responseComplete = true;
             finalize.store(true);
         }
 
@@ -129,6 +133,7 @@ class HttpRequestContext {
             headerParsed    = true;
             httpCode        = parsed->httpCode;
             contentLength   = parsed->contentLength;
+            hasContentLength = parsed->hasContentLength;
             isChunked       = parsed->isChunked;
             isJson          = parsed->isJson;
             connectionClose = parsed->connectionClose;
@@ -150,16 +155,17 @@ class HttpRequestContext {
                 return isChunkedResponseComplete();
 
             size_t receivedBodyLength = response->length() - bodyStart;
-            if (contentLength > 0) {
+            if (hasContentLength) {
                 if (receivedBodyLength >= contentLength) {
                     responseComplete = true;
                     return true;
                 }
-            } else {
-                // No Content-Length: complete when connection closes
+            } else if (httpCode == 204 || httpCode == 304 || (httpCode >= 100 && httpCode < 200)) {
+                // these responses never carry a body
                 responseComplete = true;
                 return true;
             }
+            // No Content-Length: the body ends when the connection closes (see handleDisconnect)
             return false;
         }
 
@@ -194,6 +200,11 @@ class HttpRequestContext {
                 if (!parseHeaders())
                     return;
                 isResponseComplete(); // computes bodyStart
+
+                if (httpCode < 200 || httpCode >= 300) {
+                    state = RequestState::Closing;
+                    return;
+                }
 
                 size_t alreadyBuffered   = response->size() - len;
                 size_t bodyOffsetInChunk = (bodyStart > alreadyBuffered) ? (bodyStart - alreadyBuffered) : 0;
@@ -279,6 +290,7 @@ class HttpRequestContext {
         HttpClientRequest request;
         std::shared_ptr<std::string> response;
         size_t contentLength;
+        bool hasContentLength;
         size_t bodyStart;
         int httpCode;
         bool headerParsed;

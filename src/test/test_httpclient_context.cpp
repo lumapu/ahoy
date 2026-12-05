@@ -25,28 +25,29 @@ using State = HttpRequestContext::RequestState;
 namespace {
 
 class HttpRequestContextTest : public ::testing::Test {
-    protected:
-        std::unique_ptr<HttpRequestContext>
-        make(bool isOta = false, const std::string& url = "http://h/p", const std::string& auth = "",
-             HttpClientRequest::AcceptType accept = HttpClientRequest::AcceptType::All, uint32_t requestId = 0) {
-            auto conn = std::make_unique<httptest::FakeTcp>();
-            tcp       = conn.get();
-            HttpClientRequest req(url, auth, log.callback(), accept, isOta);
-            req.id = requestId;
-            return std::make_unique<HttpRequestContext>(std::move(conn), std::make_shared<SlotGuard>(&slots),
-                                                        std::move(req), isOta ? &ota : nullptr);
-        }
+protected:
+    std::unique_ptr<HttpRequestContext> make(bool isOta = false, const std::string& url = "http://h/p",
+                                             const std::string& auth = "",
+                                             HttpClientRequest::AcceptType accept = HttpClientRequest::AcceptType::All,
+                                             uint32_t requestId = 0) {
+        auto conn = std::make_unique<httptest::FakeTcp>();
+        tcp       = conn.get();
+        HttpClientRequest req(url, auth, log.callback(), accept, isOta);
+        req.id = requestId;
+        return std::make_unique<HttpRequestContext>(std::move(conn), std::make_shared<SlotGuard>(&slots),
+                                                    std::move(req), isOta ? &ota : nullptr);
+    }
 
-        static void feed(HttpRequestContext& c, const std::string& s, uint32_t now = 1000) {
-            c.handleData(reinterpret_cast<const uint8_t*>(s.data()), s.size(), now);
-        }
+    static void feed(HttpRequestContext& c, const std::string& s, uint32_t now = 1000) {
+        c.handleData(reinterpret_cast<const uint8_t*>(s.data()), s.size(), now);
+    }
 
-        static std::string body(const HttpRequestContext& c) { return c.response->substr(c.bodyStart); }
+    static std::string body(const HttpRequestContext& c) { return c.response->substr(c.bodyStart); }
 
-        httptest::CallbackLog log;
-        httptest::FakeOta ota;
-        httptest::FakeTcp* tcp = nullptr;
-        std::atomic<uint8_t> slots {4};
+    httptest::CallbackLog log;
+    httptest::FakeOta ota;
+    httptest::FakeTcp* tcp = nullptr;
+    std::atomic<uint8_t> slots {4};
 };
 
 } // namespace
@@ -174,7 +175,7 @@ TEST_F(HttpRequestContextTest, DisconnectIsIgnoredOnceNoLongerRunning) {
 // ---------------------------------------------------------------------------
 
 TEST_F(HttpRequestContextTest, CompleteResponseInSinglePacket) {
-    auto c                 = make();
+    auto c                  = make();
     const std::string data = makeResponse("{\"power\":12}");
     feed(*c, data);
 
@@ -189,7 +190,7 @@ TEST_F(HttpRequestContextTest, CompleteResponseInSinglePacket) {
 }
 
 TEST_F(HttpRequestContextTest, BodySplitAcrossPackets) {
-    auto c                 = make();
+    auto c                  = make();
     const std::string full = makeResponse("0123456789");
     const size_t headerLen = full.find("\r\n\r\n") + 4;
 
@@ -206,7 +207,7 @@ TEST_F(HttpRequestContextTest, BodySplitAcrossPackets) {
 }
 
 TEST_F(HttpRequestContextTest, HeadersSplitAcrossPackets) {
-    auto c                 = make();
+    auto c                  = make();
     const std::string full = makeResponse("abc");
 
     feed(*c, full.substr(0, 20));
@@ -220,10 +221,9 @@ TEST_F(HttpRequestContextTest, HeadersSplitAcrossPackets) {
 }
 
 TEST_F(HttpRequestContextTest, ByteWiseDeliveryYieldsSameResult) {
-    auto c                 = make();
+    auto c                  = make();
     const std::string full = makeResponse("hello world");
-    for (char ch : full)
-        feed(*c, std::string(1, ch));
+    for (char ch : full) feed(*c, std::string(1, ch));
     EXPECT_TRUE(c->responseComplete);
     EXPECT_EQ(c->httpCode, 200);
     EXPECT_EQ(body(*c), "hello world");
@@ -244,6 +244,37 @@ TEST_F(HttpRequestContextTest, ZeroContentLengthCompletesWithEmptyBody) {
     EXPECT_EQ(c->httpCode, 204);
     EXPECT_TRUE(body(*c).empty());
     EXPECT_TRUE(c->finalize.load());
+}
+
+TEST_F(HttpRequestContextTest, ResponseWithoutLengthWaitsForDisconnectAndKeepsBody) {
+    auto c = make();
+    c->handleConnect("h", "/", "");
+    feed(*c, "HTTP/1.0 200 OK\r\n\r\npart1,");
+    EXPECT_FALSE(c->finalize.load());
+    feed(*c, "part2");
+    EXPECT_FALSE(c->finalize.load());
+    c->handleDisconnect();
+    EXPECT_TRUE(c->finalize.load());
+    EXPECT_TRUE(c->responseComplete);
+    EXPECT_EQ(body(*c), "part1,part2");
+}
+
+TEST_F(HttpRequestContextTest, DisconnectBeforeHeadersAreCompleteStaysIncomplete) {
+    auto c = make();
+    c->handleConnect("h", "/", "");
+    feed(*c, "HTTP/1.0 200 OK\r\nContent-Ty");
+    c->handleDisconnect();
+    EXPECT_TRUE(c->finalize.load());
+    EXPECT_FALSE(c->responseComplete);
+}
+
+TEST_F(HttpRequestContextTest, BodylessStatusWithoutLengthCompletesImmediately) {
+    for (int code : {204, 304, 100}) {
+        auto c = make();
+        feed(*c, "HTTP/1.1 " + std::to_string(code) + " X\r\n\r\n");
+        EXPECT_TRUE(c->responseComplete) << code;
+        EXPECT_TRUE(c->finalize.load()) << code;
+    }
 }
 
 TEST_F(HttpRequestContextTest, ExtraBytesBeyondContentLengthAreKept) {
@@ -281,7 +312,7 @@ TEST_F(HttpRequestContextTest, LargeBodyWithinLimitCompletes) {
 }
 
 TEST_F(HttpRequestContextTest, NonChunkedPartialDataDoesNotRefreshTimeout) {
-    auto c                 = make();
+    auto c                  = make();
     const std::string full = makeResponse("0123456789");
     c->timeout.store(5000);
     feed(*c, full.substr(0, full.size() - 3), 4000);
@@ -396,7 +427,7 @@ TEST_F(HttpRequestContextTest, OtaFirstPacketWithHeadersOnly) {
 }
 
 TEST_F(HttpRequestContextTest, OtaHeadersSplitAcrossPacketsWritesOnlyBodyBytes) {
-    auto c                 = make(true);
+    auto c                  = make(true);
     const std::string head = otaHeaders(100);
 
     feed(*c, head.substr(0, 15)); // incomplete headers
@@ -414,6 +445,15 @@ TEST_F(HttpRequestContextTest, OtaUnknownContentLengthUsesUnboundedBegin) {
     feed(*c, "HTTP/1.1 200 OK\r\n\r\nXYZ");
     EXPECT_EQ(ota.lastBeginSize, 0xFFFFFFFFu);
     EXPECT_EQ(ota.written, "XYZ");
+}
+
+TEST_F(HttpRequestContextTest, OtaRejectsRedirectsAndServerErrors) {
+    for (int code : {301, 404, 500}) {
+        auto c = make(true);
+        feed(*c, makeResponse("x", "", code, "Err"));
+        EXPECT_EQ(c->state.load(), State::Closing) << code;
+    }
+    EXPECT_EQ(ota.beginCalls, 0);
 }
 
 TEST_F(HttpRequestContextTest, OtaCompleteInFirstPacketFinalizes) {
@@ -468,8 +508,7 @@ TEST_F(HttpRequestContextTest, OtaAckPacingDefersSmallChunksAndFlushesAtThreshol
     ASSERT_EQ(tcp->acks.size(), 1u);
 
     const std::string chunk(1000, 'x');
-    for (int i = 0; i < 4; ++i)
-        feed(*c, chunk); // 4000 bytes pending < 4096
+    for (int i = 0; i < 4; ++i) feed(*c, chunk); // 4000 bytes pending < 4096
     EXPECT_EQ(tcp->ackLaterCalls, 4);
     EXPECT_EQ(tcp->acks.size(), 1u);
 
@@ -520,21 +559,19 @@ TEST_F(HttpRequestContextTest, OtaReportsProgressInSteps) {
     auto c = make(true);
     feed(*c, otaHeaders(200000)); // step = max(200000/50, 4096) = 4096
     const std::string chunk(1000, 'x');
-    for (int i = 0; i < 4; ++i)
-        feed(*c, chunk);
+    for (int i = 0; i < 4; ++i) feed(*c, chunk);
     EXPECT_EQ(log.count(), 0u); // 4000 < step
 
     feed(*c, chunk); // 5000 >= 4096
     ASSERT_EQ(log.count(), 1u);
-    EXPECT_EQ(log.last().code, 200000);    // callback code carries the total size
-    EXPECT_EQ(log.last().payload, "5000"); // payload carries bytes written so far
+    EXPECT_EQ(log.last().code, 200000);       // callback code carries the total size
+    EXPECT_EQ(log.last().payload, "5000");    // payload carries bytes written so far
 
-    for (int i = 0; i < 3; ++i)
-        feed(*c, chunk);
+    for (int i = 0; i < 3; ++i) feed(*c, chunk);
     EXPECT_EQ(log.count(), 1u); // 3000 more < step
     feed(*c, chunk);            // 4000 more < 4096 ...
     EXPECT_EQ(log.count(), 1u);
-    feed(*c, chunk); // 5000 more >= 4096
+    feed(*c, chunk);            // 5000 more >= 4096
     EXPECT_EQ(log.count(), 2u);
     EXPECT_EQ(log.last().payload, "10000");
 }
@@ -568,7 +605,6 @@ TEST_F(HttpRequestContextTest, NonOtaRequestNeverTouchesFlasher) {
     EXPECT_TRUE(ota.writeSizes.empty());
 }
 
-// --- known defects -------------------------------------------------------------
 
 // handleOtaData never looks at the HTTP status. A 404/301/500 page is streamed into
 // the flash writer; today only Update's magic-byte check on the first byte saves the

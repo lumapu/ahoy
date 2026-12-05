@@ -45,9 +45,17 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
         }
 
         if (chunkSize == 0) {
-            // last chunk must be followed by the final \r\n
-            if (crlfPos + 4 > body.size() || body.substr(crlfPos + 2, 2) != "\r\n")
-                return result;
+            // The last chunk is followed by optional trailer fields and a final empty
+            // line (RFC 7230 4.1.2). Trailers are skipped; wait until the empty line is in.
+            size_t trailerPos = crlfPos + 2;
+            for (;;) {
+                const size_t lineEnd = body.find("\r\n", trailerPos);
+                if (lineEnd == std::string::npos)
+                    return result;
+                if (lineEnd == trailerPos)
+                    break; // empty line: end of message
+                trailerPos = lineEnd + 2;
+            }
 
             result.complete = true;
 
@@ -70,8 +78,10 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
             return result;
         }
 
-        // check if the whole chunk with the trailing \r\n is in the buffer
-        if (crlfPos + 2 + chunkSize + 2 > body.size())
+        // Check if the whole chunk with the trailing \r\n is in the buffer. Written as a
+        // subtraction so that a huge chunk size cannot overflow size_t (32 bit on ESP32).
+        const size_t available = body.size() - (crlfPos + 2); // crlfPos + 2 <= body.size()
+        if (chunkSize > available || available - chunkSize < 2)
             return result;
 
         if (body.substr(crlfPos + 2 + chunkSize, 2) != "\r\n")

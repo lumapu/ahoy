@@ -10,7 +10,8 @@
 
 #include <string>
 #include <optional>
-#include <cstdlib>  // atoi
+#include <charconv>
+#include <cstdint>
 
 struct ParsedUrl {
     std::string scheme;       // always "http" when parse() succeeds
@@ -31,29 +32,48 @@ inline std::optional<ParsedUrl> parse(const std::string& url) {
     ParsedUrl result;
     result.scheme = "http";
 
-    std::string rest = url.substr(scheme.size());
+    const std::string rest = url.substr(scheme.size());
 
-    // extract optional "user:pass@"
-    size_t atPos = rest.find('@');
+    // authority = everything up to the first '/', '?' or '#'
+    const size_t authorityEnd = rest.find_first_of("/?#");
+    std::string authority     = rest.substr(0, authorityEnd);
+    std::string remainder     = (authorityEnd == std::string::npos) ? "" : rest.substr(authorityEnd);
+
+    // extract optional "user:pass@" (only inside the authority, so an '@' in path/query is harmless)
+    const size_t atPos = authority.rfind('@');
     if (atPos != std::string::npos) {
-        result.userpass = rest.substr(0, atPos);
-        rest = rest.substr(atPos + 1);
+        result.userpass = authority.substr(0, atPos);
+        authority       = authority.substr(atPos + 1);
     }
 
-    // split host[:port] from path
-    size_t slash    = rest.find('/');
-    std::string hostpart = (slash != std::string::npos) ? rest.substr(0, slash) : rest;
-    result.path     = (slash != std::string::npos) ? rest.substr(slash) : "/";
+    // path: always starts with '/', the fragment is never sent to the server
+    if (!remainder.empty() && remainder[0] == '#')
+        remainder.clear();
+    const size_t fragment = remainder.find('#');
+    if (fragment != std::string::npos)
+        remainder.erase(fragment);
+    if (remainder.empty())
+        result.path = "/";
+    else if (remainder[0] == '?')
+        result.path = "/" + remainder;
+    else
+        result.path = remainder;
 
-    // extract optional port
-    size_t colon = hostpart.find(':');
-    if (colon != std::string::npos) {
-        result.port = static_cast<uint16_t>(atoi(hostpart.substr(colon + 1).c_str()));
-        result.host = hostpart.substr(0, colon);
-    } else {
-        result.host = hostpart;
-        result.port = 80;
+    // host[:port]
+    const size_t colon = authority.find(':');
+    result.host        = authority.substr(0, colon);
+    result.port        = 80;
+    if (colon != std::string::npos && colon + 1 < authority.size()) { // "host:" keeps the default port
+        const std::string portStr = authority.substr(colon + 1);
+        unsigned int port         = 0;
+        const auto [ptr, ec]      = std::from_chars(portStr.data(), portStr.data() + portStr.size(), port, 10);
+        if (ec != std::errc{} || ptr != portStr.data() + portStr.size() || port == 0 || port > 65535)
+            return std::nullopt;
+        result.port = static_cast<uint16_t>(port);
     }
+
+    if (result.host.empty())
+        return std::nullopt;
 
     return result;
 }
