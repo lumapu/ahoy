@@ -29,3 +29,7 @@ inline BaseType_t xSemaphoreTake(SemaphoreHandle_t, TickType_t) {
 inline BaseType_t xSemaphoreGive(SemaphoreHandle_t) {
     return pdTRUE;
 }
+
+inline SemaphoreHandle_t xSemaphoreCreateMutexStatic(StaticSemaphore_t* buf) {
+    return static_cast<SemaphoreHandle_t>(buf);
+}

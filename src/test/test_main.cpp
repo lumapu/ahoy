@@ -6,7 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "utils/Scheduler.hpp"
-Scheduler Timer;
+#include "utils/Scheduler.cpp"
 
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);

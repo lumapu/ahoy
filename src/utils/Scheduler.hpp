@@ -12,8 +12,7 @@
 #include <array>
 #include <string>
 #include <string_view>
-
-#include <AsyncJson.h>
+#include <ArduinoJson.h>
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>

@@ -8,7 +8,7 @@ def test_module(name):
         return "Hoymiles"
     if name.startswith(("ComponentControlTest.", "ComponentTest.")):
         return "Component"
-    if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.")):
+    if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.", "DataRegistryTest.")):
         return "Data Manager"
     if name.startswith(("MqttTopicTest.", "MqttPayloadTest.", "MqttSubscriberTest.")):
         return "MQTT"

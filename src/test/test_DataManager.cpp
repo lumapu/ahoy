@@ -6,14 +6,20 @@
 #include <gtest/gtest.h>
 #include <string>
 #include <vector>
+#include <freertos/semphr.h>
 #include "dataManager/FlatMap.hpp"
 #include "dataManager/SubscriptionTopic.hpp"
+#include "dataManager/DataPoint.hpp"
+#include "dataManager/DataRegistry.hpp"
+#include "utils/Scheduler.hpp"
+
+using namespace DataManagement;
 
 using DataManagement::FlatMap;
 
 class FlatMapTest : public ::testing::Test {
-protected:
-    FlatMap<int, std::string, 4> map; // Small GrowStep (4) to easily test reallocation
+    protected:
+        FlatMap<int, std::string, 4> map; // Small GrowStep (4) to easily test reallocation
 };
 
 TEST_F(FlatMapTest, InitialState_IsEmpty) {
@@ -41,7 +47,7 @@ TEST_F(FlatMapTest, SubscriptOperator_InsertsInSortedOrderAndUpdatesExisting) {
     for (const auto& kv : map) {
         keys.push_back(kv.first);
     }
-    EXPECT_EQ(keys, (std::vector<int>{10, 15, 20, 30}));
+    EXPECT_EQ(keys, (std::vector<int> {10, 15, 20, 30}));
 
     // Update existing key (covers early-return branch in operator[])
     map[15] = "FIFTEEN";
@@ -72,13 +78,13 @@ TEST_F(FlatMapTest, Find_HandlesExistingMissingAndBoundaryKeys) {
     ASSERT_NE(itHit, map.end());
     EXPECT_EQ(itHit->second, "b");
 
-    EXPECT_EQ(map.find(5), map.end());   // Before first element
-    EXPECT_EQ(map.find(15), map.end());  // Between elements
-    EXPECT_EQ(map.find(99), map.end());  // After last element
+    EXPECT_EQ(map.find(5), map.end());  // Before first element
+    EXPECT_EQ(map.find(15), map.end()); // Between elements
+    EXPECT_EQ(map.find(99), map.end()); // After last element
 
     // Const find: covers const lowerBound() and both branches of const find()
     const auto& constMap = map;
-    auto cItHit = constMap.find(30);
+    auto cItHit          = constMap.find(30);
     ASSERT_NE(cItHit, constMap.end());
     EXPECT_EQ(cItHit->second, "c");
 
@@ -244,3 +250,304 @@ TEST(SubscriptionTopicTest, MakePowermeter_BuildsExpectedTopic) {
     EXPECT_EQ(topic.index, 1u);
 }
 #endif
+
+TEST(DataPointTest, DefaultInitializationAndValidityBounds) {
+    DataPoint dp;
+    EXPECT_FLOAT_EQ(dp.value, 0.0f);
+    EXPECT_EQ(dp.timestamp, 0u);
+    EXPECT_EQ(dp.lastChangeTimestamp, 0u);
+    EXPECT_EQ(dp.ttl, 0u);
+    EXPECT_FALSE(dp.wasResent);
+
+    // TTL = 0 is immediately expired
+    EXPECT_FALSE(dp.isValid(0));
+    EXPECT_TRUE(dp.isExpired(0));
+
+    // Boundary check: valid for [timestamp, timestamp + ttl - 1], expired at timestamp + ttl
+    dp.timestamp = 100;
+    dp.ttl       = 10;
+    EXPECT_TRUE(dp.isValid(100));
+    EXPECT_TRUE(dp.isValid(109));
+    EXPECT_FALSE(dp.isValid(110));
+    EXPECT_TRUE(dp.isExpired(110));
+
+    // uint32_t wrap-around safety (timestamp near UINT32_MAX)
+    dp.timestamp = 0xFFFFFFFAu;
+    dp.ttl       = 10;
+    EXPECT_TRUE(dp.isValid(0xFFFFFFFFu));   // 5s elapsed < 10
+    EXPECT_TRUE(dp.isValid(0x00000003u));   // 9s elapsed < 10
+    EXPECT_TRUE(dp.isExpired(0x00000004u)); // 10s elapsed >= 10
+}
+
+TEST(DataPointTest, DcStringData_ConstructorsInitializeCorrectly) {
+    DcStringData empty;
+    EXPECT_FLOAT_EQ(empty.power, 0.0f);
+    EXPECT_FLOAT_EQ(empty.voltage, 0.0f);
+    EXPECT_FLOAT_EQ(empty.current, 0.0f);
+
+    DcStringData populated(350.5f, 40.2f, 8.7f);
+    EXPECT_FLOAT_EQ(populated.power, 350.5f);
+    EXPECT_FLOAT_EQ(populated.voltage, 40.2f);
+    EXPECT_FLOAT_EQ(populated.current, 8.7f);
+}
+
+using Field = AhoyLib::InverterField;
+using Cat   = AhoyLib::InverterCategory;
+
+class FakeSubscriber : public IDataSubscriber {
+    public:
+        SubscriberPriority prio;
+        std::vector<SubscriptionTopic> subs;
+        std::vector<std::pair<SubscriptionTopic, DataPoint>> received;
+        std::function<void(const SubscriptionTopic&, const DataPoint&)> onUpdateCb = nullptr;
+
+        FakeSubscriber(SubscriberPriority p, std::vector<SubscriptionTopic> topics)
+            : prio(p)
+            , subs(std::move(topics)) {}
+
+        SubscriberPriority getPriority() const override { return prio; }
+        std::vector<SubscriptionTopic> getSubscriptions() const override { return subs; }
+
+        void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& data) override {
+            received.emplace_back(topic, data);
+            if (onUpdateCb)
+                onUpdateCb(topic, data);
+        }
+};
+
+class DataRegistryTest : public ::testing::Test {
+    protected:
+        void SetUp() override {
+            mock_semaphore_available = true;
+            Timer.setTimestamp(1000);
+        }
+
+        void TearDown() override { mock_semaphore_available = true; }
+};
+
+// --- Lifecycle & Mutex Failure Branches ---
+
+TEST_F(DataRegistryTest, MutexFailure_AllOperationsFailSafely) {
+    DataRegistry reg;
+
+    SubscriptionTopic topic = SubscriptionTopic::makeInverter(0, Cat::AcChannel, Field::Power);
+    FakeSubscriber sub(SubscriberPriority::Normal, {topic});
+
+    mock_semaphore_available = false;
+
+    EXPECT_FALSE(reg.update(topic, 100.0f, 10, 500));
+    DataPoint out;
+    EXPECT_FALSE(reg.get(topic, out));
+    bool cbCalled = false;
+    reg.getAll(topic, [&](const SubscriptionTopic&, const DataPoint&) { cbCalled = true; });
+    EXPECT_FALSE(cbCalled);
+    EXPECT_FALSE(reg.exists(topic));
+    EXPECT_FALSE(reg.remove(topic));
+    EXPECT_FALSE(reg.addSubscriber(&sub));
+    EXPECT_FALSE(reg.removeSubscriber(&sub));
+    EXPECT_TRUE(reg.getExpiredKeys(2000).empty());
+    EXPECT_EQ(reg.size(), 0u);
+    reg.clear(); // Must not crash
+}
+
+// --- CRUD, Timestamps & Resent Logic ---
+
+TEST_F(DataRegistryTest, UpdateAndGet_HandlesNewKeysNowFlagAndResentTtl) {
+    DataRegistry reg;
+    SubscriptionTopic topic(SubscriptionTopic::Category::System, 0, 1, 0);
+    FakeSubscriber sub(SubscriberPriority::Normal, {topic});
+    ASSERT_TRUE(reg.addSubscriber(&sub));
+
+    // 1. Insert new key with DataRegistry::Now (1) -> uses Timer.getTimestamp()
+    Timer.setTimestamp(500);
+    ASSERT_TRUE(reg.update(topic, 42.0f, 10, DataRegistry::Now));
+    EXPECT_EQ(reg.size(), 1u);
+    EXPECT_TRUE(reg.exists(topic));
+    ASSERT_EQ(sub.received.size(), 1u);
+    EXPECT_EQ(sub.received[0].second.timestamp, 500u);
+    EXPECT_FALSE(sub.received[0].second.wasResent);
+
+    // 2. Same value before FactorResentTtl * ttl (10 * 10 = 100s) -> NOT resent
+    Timer.setTimestamp(599);
+    ASSERT_TRUE(reg.update(topic, 42.0f, 10, 599));
+    EXPECT_EQ(sub.received.size(), 1u);
+
+    // 3. Same value at exact resent threshold (500 <= 600 - 100) -> RESENT
+    Timer.setTimestamp(600);
+    ASSERT_TRUE(reg.update(topic, 42.0f, 10, 600));
+    ASSERT_EQ(sub.received.size(), 2u);
+    EXPECT_TRUE(sub.received[1].second.wasResent);
+    EXPECT_EQ(sub.received[1].second.lastChangeTimestamp, 600u);
+
+    // 4. Value actually changes -> resets wasResent to false
+    ASSERT_TRUE(reg.update(topic, 43.0f, 10, 610));
+    ASSERT_EQ(sub.received.size(), 3u);
+    EXPECT_FALSE(sub.received[2].second.wasResent);
+
+    // 5. DataPoint::Infinity TTL -> never resent even after large time jump
+    SubscriptionTopic infTopic(SubscriptionTopic::Category::Forecast, 0, 1, 0);
+    ASSERT_TRUE(reg.update(infTopic, 10.0f, DataPoint::Infinity, 100));
+    Timer.setTimestamp(999999);
+    ASSERT_TRUE(reg.update(infTopic, 10.0f, DataPoint::Infinity, 999999));
+    DataPoint dpOut;
+    ASSERT_TRUE(reg.get(infTopic, dpOut));
+    EXPECT_FALSE(dpOut.wasResent);
+
+    // 6. Remove & Clear
+    EXPECT_TRUE(reg.remove(topic));
+    EXPECT_FALSE(reg.remove(topic)); // Already removed
+    EXPECT_FALSE(reg.get(topic, dpOut));
+    reg.clear();
+    EXPECT_EQ(reg.size(), 0u);
+}
+
+// --- Thresholds for all InverterFields ---
+
+TEST_F(DataRegistryTest, HasValueChanged_CoversAllInverterFieldThresholds) {
+    DataRegistry reg;
+
+    auto checkThreshold = [&](Field fld, float initial, float belowDelta, float atDelta) {
+        SubscriptionTopic t = SubscriptionTopic::makeInverter(0, Cat::AcChannel, fld);
+        FakeSubscriber sub(SubscriberPriority::Normal, {t});
+        reg.addSubscriber(&sub);
+
+        reg.update(t, initial, DataPoint::Infinity, 100);
+        sub.received.clear();
+
+        reg.update(t, belowDelta, DataPoint::Infinity, 101);
+        EXPECT_TRUE(sub.received.empty()) << "Field " << static_cast<int>(fld) << " triggered below threshold";
+
+        reg.update(t, atDelta, DataPoint::Infinity, 102);
+        EXPECT_EQ(sub.received.size(), 1u) << "Field " << static_cast<int>(fld) << " did not trigger at threshold";
+
+        reg.removeSubscriber(&sub);
+    };
+
+    checkThreshold(Field::Power, 100.0f, 100.9f, 101.0f);           // >= 1.0
+    checkThreshold(Field::MaxPower, 100.0f, 100.9f, 101.0f);        // >= 1.0
+    checkThreshold(Field::Voltage, 230.0f, 230.4f, 230.5f);         // >= 0.5
+    checkThreshold(Field::Current, 10.0f, 10.09f, 10.10f);          // >= 0.1
+    checkThreshold(Field::Frequency, 50.0f, 50.09f, 50.10f);        // >= 0.1
+    checkThreshold(Field::YieldDay, 500.0f, 509.0f, 510.0f);        // >= 10.0
+    checkThreshold(Field::YieldTotal, 10.0f, 10.0005f, 10.002f);    // >= 0.001
+    checkThreshold(Field::Temperature, 25.0f, 25.4f, 25.5f);        // >= 0.5
+    checkThreshold(Field::MaxTemperature, 25.0f, 25.4f, 25.5f);     // >= 0.5
+    checkThreshold(Field::Irradiation, 80.0f, 80.9f, 81.0f);        // >= 1.0
+    checkThreshold(Field::ActivePowerControl, 80.0f, 80.9f, 81.0f); // >= 1.0
+    checkThreshold(Field::Efficiency, 95.0f, 95.9f, 96.0f);         // >= 1.0
+    checkThreshold(Field::QAc, 5.0f, 5.09f, 5.10f);                 // >= 0.1
+    checkThreshold(Field::Powerfactor, 0.8f, 0.85f, 0.91f);         // >= 0.1
+    checkThreshold(Field::AlarmId, 1.0f, 1.0f, 2.0f);               // > 0
+    checkThreshold(Field::Rssi, -70.0f, -71.5f, -72.0f);            // >= 2.0
+    checkThreshold(Field::PowerState, 1.0f, 1.0f, 2.0f);            // !=
+
+    // YieldTotal regression guard: decreasing value > 0 must NOT propagate
+    SubscriptionTopic yieldTopic = SubscriptionTopic::makeInverter(1, Cat::AcChannel, Field::YieldTotal);
+    FakeSubscriber sub(SubscriberPriority::Normal, {yieldTopic});
+    reg.addSubscriber(&sub);
+    reg.update(yieldTopic, 50.0f, DataPoint::Infinity, 100);
+    sub.received.clear();
+    reg.update(yieldTopic, 49.0f, DataPoint::Infinity, 101);
+    EXPECT_TRUE(sub.received.empty());
+
+    // Explicit reset to 0.0f MUST propagate even below threshold
+    SubscriptionTopic pwrTopic = SubscriptionTopic::makeInverter(1, Cat::AcChannel, Field::Power);
+    FakeSubscriber pwrSub(SubscriberPriority::Normal, {pwrTopic});
+    reg.addSubscriber(&pwrSub);
+    reg.update(pwrTopic, 0.2f, DataPoint::Infinity, 100);
+    pwrSub.received.clear();
+    reg.update(pwrTopic, 0.0f, DataPoint::Infinity, 101);
+    EXPECT_EQ(pwrSub.received.size(), 1u);
+
+    // PayloadComplete & default branch always propagate even with identical value
+    SubscriptionTopic compTopic(SubscriptionTopic::Category::InverterSum, 0,
+                                static_cast<uint8_t>(Field::PayloadComplete), 0);
+    FakeSubscriber compSub(SubscriberPriority::Normal, {compTopic});
+    reg.addSubscriber(&compSub);
+    reg.update(compTopic, 1.0f, DataPoint::Infinity, 100);
+    compSub.received.clear();
+    reg.update(compTopic, 1.0f, DataPoint::Infinity, 101);
+    EXPECT_EQ(compSub.received.size(), 1u);
+}
+
+// --- Wildcard Queries & Expiration Filtering ---
+
+TEST_F(DataRegistryTest, GetAllAndGetExpiredKeys_FilterProperly) {
+    DataRegistry reg;
+    auto t0   = SubscriptionTopic::makeInverter(0, Cat::AcChannel, Field::Power);
+    auto t1   = SubscriptionTopic::makeInverter(1, Cat::AcChannel, Field::Power);
+    auto tSys = SubscriptionTopic(SubscriptionTopic::Category::System, 0, 1, 0);
+
+    reg.update(t0, 100.0f, 10, 1000); // expires at 1010
+    reg.update(t1, 200.0f, 50, 1000); // expires at 1050
+    reg.update(tSys, 1.0f, 10, 1000); // expires at 1010
+
+    // getAll with wildcard on inverter index
+    std::vector<SubscriptionTopic> matched;
+    SubscriptionTopic invWildcard(SubscriptionTopic::Category::Inverter, SubscriptionTopic::ALL, SubscriptionTopic::ALL,
+                                  SubscriptionTopic::ALL);
+    reg.getAll(invWildcard, [&](const SubscriptionTopic& t, const DataPoint&) { matched.push_back(t); });
+    EXPECT_EQ(matched.size(), 2u);
+
+    // getExpiredKeys without filter (returns t0 and tSys at t=1020)
+    auto expiredAll = reg.getExpiredKeys(1020);
+    EXPECT_EQ(expiredAll.size(), 2u);
+
+    // getExpiredKeys with filter (returns only t0)
+    auto expiredInv = reg.getExpiredKeys(1020, invWildcard);
+    ASSERT_EQ(expiredInv.size(), 1u);
+    EXPECT_EQ(expiredInv[0], t0);
+}
+
+// --- Subscriber Management, Deduplication, Priority & Race Conditions ---
+
+TEST_F(DataRegistryTest, Subscribers_PrioritySortingDeduplicationAndReentrancyRace) {
+    DataRegistry reg;
+    SubscriptionTopic topic = SubscriptionTopic::makeInverter(0, Cat::AcChannel, Field::Power);
+    SubscriptionTopic wild(SubscriptionTopic::Category::Inverter, SubscriptionTopic::ALL, SubscriptionTopic::ALL, 0);
+
+    // Nullptr guards
+    EXPECT_FALSE(reg.addSubscriber(nullptr));
+    EXPECT_FALSE(reg.removeSubscriber(nullptr));
+
+    std::vector<SubscriberPriority> callOrder;
+
+    // Subscriber with multiple matching subscriptions must only be notified ONCE per update
+    FakeSubscriber subLow(SubscriberPriority::Low, {topic, wild});
+    subLow.onUpdateCb = [&](const SubscriptionTopic&, const DataPoint&) {
+        callOrder.push_back(SubscriberPriority::Low);
+    };
+    FakeSubscriber subCrit(SubscriberPriority::Critical, {topic});
+    subCrit.onUpdateCb = [&](const SubscriptionTopic& t, const DataPoint&) {
+        callOrder.push_back(SubscriberPriority::Critical);
+        // RACE CONDITION 1: Re-entrant read inside notification callback
+        DataPoint dp;
+        EXPECT_TRUE(reg.get(t, dp));
+        // RACE CONDITION 2: Unsubscribe another subscriber while notifySubscribers iterates over COW list
+        EXPECT_TRUE(reg.removeSubscriber(&subLow));
+    };
+    FakeSubscriber subHigh(SubscriberPriority::High, {topic});
+    subHigh.onUpdateCb = [&](const SubscriptionTopic&, const DataPoint&) {
+        callOrder.push_back(SubscriberPriority::High);
+    };
+    // Add out of priority order
+    ASSERT_TRUE(reg.addSubscriber(&subLow));
+    ASSERT_TRUE(reg.addSubscriber(&subHigh));
+    ASSERT_TRUE(reg.addSubscriber(&subCrit));
+    // Duplicate registration must fail
+    EXPECT_FALSE(reg.addSubscriber(&subHigh));
+    // Trigger update: COW snapshot keeps subLow valid during current loop, unsubscribes for next
+    reg.update(topic, 500.0f, 10, 1000);
+    EXPECT_EQ(callOrder,
+              (std::vector {SubscriberPriority::Critical, SubscriberPriority::High, SubscriberPriority::Low}));
+    EXPECT_EQ(subLow.received.size(), 1u);
+    // Next update: subLow is unsubscribed
+    callOrder.clear();
+    subCrit.onUpdateCb = [&](const SubscriptionTopic&, const DataPoint&) {
+        callOrder.push_back(SubscriberPriority::Critical);
+    };
+    reg.update(topic, 600.0f, 10, 1005);
+    EXPECT_EQ(callOrder, (std::vector {SubscriberPriority::Critical, SubscriberPriority::High}));
+    // Removing an already removed subscriber returns false
+    EXPECT_FALSE(reg.removeSubscriber(&subLow));
+}

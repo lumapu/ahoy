@@ -45,7 +45,11 @@ protected:
         DataManagement::SubscriptionTopic::makePowermeter(MeterId, PowerSum);
     const uint32_t previousTimestamp = Timer.getTimestamp();
 
-    void SetUp() override { Timer.setTimestamp(1000); }
+    void SetUp() override {
+        Timer.setTimestamp(1000);
+        mock_millis = 0;
+        Timer.setup();
+    }
     void TearDown() override { Timer.setTimestamp(previousTimestamp); }
 };
 } // namespace
@@ -347,7 +351,8 @@ TEST_F(ZeroExportPowerTest, StartsAndStopsTheInverterAndRestoresItsMinimumAfterA
     ASSERT_EQ(app.requests.size(), 1U);
     EXPECT_EQ(app.requests.back().command, HmSubControlCmd::TurnOn);
     EXPECT_EQ(config.waitAck, 120);
-    Timer.tickSecond();
+    mock_millis += 1000;
+    Timer.loop();
     EXPECT_EQ(config.waitAck, 119);
 
     inverter->producing = true;
