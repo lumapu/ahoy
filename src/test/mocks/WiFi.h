@@ -4,11 +4,26 @@
 //-----------------------------------------------------------------------------
 
 #pragma once
-#include <Arduino.h>
+#include <cstdint>
+#include <string>
+#include "IPAddress.h"
 
-class WiFiClass {
-    public:
-        String macAddress() { return String("AA:BB:CC:DD:EE:FF"); }
-        int32_t RSSI() { return -65; }
+struct MockWiFi {
+    bool hostByNameResult     = true;
+    uint32_t resolvedAddress  = 0x0A000001;
+    int hostByNameCalls       = 0;
+    std::string lastHost;
+
+    bool hostByName(const char* host, IPAddress& out) {
+        ++hostByNameCalls;
+        lastHost = host ? host : "";
+        if (!hostByNameResult)
+            return false;
+        out = IPAddress(resolvedAddress);
+        return true;
+    }
+
+    void reset() { *this = MockWiFi {}; }
 };
-extern WiFiClass WiFi;
+
+inline MockWiFi WiFi;
