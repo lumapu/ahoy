@@ -12,7 +12,7 @@
 
 #include <ESPAsyncWebServer.h>
 #include <functional>
-#include <AsyncJson.h>
+#include <ArduinoJson.h>
 
 #include "core/ComponentControl.hpp"
 
