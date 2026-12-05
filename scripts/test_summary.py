@@ -4,11 +4,11 @@ import os
 
 
 def test_module(name):
-    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.")):
+    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.")):
         return "HM"
     if name.startswith(("ComponentControlTest.", "ComponentTest.")):
         return "Component"
-    if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.", "DataRegistryTest.")):
+    if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.", "DataRegistryTest.", "DataPointTest.", "DataStoreTest.")):
         return "Data Manager"
     if name.startswith(("MqttTopicTest.", "MqttPayloadTest.", "MqttSubscriberTest.")):
         return "MQTT"
