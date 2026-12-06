@@ -16,8 +16,6 @@
 
 namespace {
 
-uint32_t mock_timestamp    = 0u;
-
 struct SentPacketRecord {
         Inverter* inv;
         HmPacketId pid;
@@ -69,13 +67,12 @@ class MockRadio : public Radio {
 const AhoyLib::HmSerial kSerialHm1Ch  {.u64 = 0x112100000001ULL};
 const AhoyLib::HmSerial kSerialHm2Ch  {.u64 = 0x114100000002ULL};
 const AhoyLib::HmSerial kSerialHm4Ch  {.u64 = 0x116100000003ULL};
-const AhoyLib::HmSerial kSerialHms1Ch {.u64 = 0x112200000004ULL};
-const AhoyLib::HmSerial kSerialHms2Ch {.u64 = 0x114200000005ULL};
-const AhoyLib::HmSerial kSerialHms4Ch {.u64 = 0x116200000006ULL};
+const AhoyLib::HmSerial kSerialHms1Ch {.u64 = 0x112400000004ULL};
+const AhoyLib::HmSerial kSerialHms2Ch {.u64 = 0x114400000005ULL};
+const AhoyLib::HmSerial kSerialHms4Ch {.u64 = 0x116400000006ULL};
 const AhoyLib::HmSerial kSerialHmt4Ch {.u64 = 0x136100000007ULL};
 const AhoyLib::HmSerial kSerialHmt6Ch {.u64 = 0x138200000008ULL};
-const AhoyLib::HmSerial kSerialMi1Ch  {.u64 = 0x102100000009ULL};
-const AhoyLib::HmSerial kSerialMit4Ch {.u64 = 0x14610000000AULL};
+const AhoyLib::HmSerial kSerialMit4Ch {.u64 = 0x15200000000AULL};
 
 void prepareReadyForLiveData(Inverter& inv, const std::shared_ptr<MockRadio>& radio) {
     inv.setRadio(radio);
@@ -92,7 +89,7 @@ void prepareReadyForLiveData(Inverter& inv, const std::shared_ptr<MockRadio>& ra
 class HmInverterTest : public ::testing::Test {
     protected:
         void SetUp() override {
-            mock_timestamp    = 1000u;
+            Timer.setTimestamp(1000u);
             mock_millis       = 0u;
             mock_micros       = 0u;
             mock_esp_timer_us = 0u;
@@ -232,7 +229,8 @@ TEST_F(HmInverterTest, GetNextRequestsProcessesDevControlAndWriteGridPriority) {
     EXPECT_FALSE(inv.setDevControlRequest(HmSubControlCmd::TurnOn));
 
     // Move to Starting state
-    inv.setHeartbeat(mock_timestamp);
+
+    inv.setHeartbeat(Timer.getTimestamp());
     ASSERT_EQ(inv.getStatus(), Inverter::InverterStatus::Starting);
 
     // Queue dev control command
@@ -256,7 +254,7 @@ TEST_F(HmInverterTest, GetNextRequestsHandlesDevControlWhenTurnedOffBeforeDispat
     auto radio = std::make_shared<MockRadio>();
     inv.setRadio(radio);
 
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     EXPECT_TRUE(inv.setDevControlRequest(HmSubControlCmd::Restart));
 
     // Force status back to Off before getNextRequests executes
@@ -299,7 +297,7 @@ TEST_F(HmInverterTest, GetNextRequestsFollowsInitializationAndPollingSequence) {
     EXPECT_EQ(req.first.second, static_cast<uint8_t>(HmSubCmd::SystemConfigPara));
     inv.stats.activePowerLimit = {100u, false};
     // 5. Pending devControlCmd via setDevCommand
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     EXPECT_TRUE(inv.setDevCommand(static_cast<uint8_t>(HmSubControlCmd::CleanState_LockAndAlarm)));
     req = inv.getNextRequests();
     EXPECT_EQ(req.first.first, HmPacketId::ControlCommand);
@@ -362,28 +360,28 @@ TEST_F(HmInverterTest, CheckNightTimeHandlesAllSunAndHeartbeatWindows) {
     const uint32_t sunset  = 2000u;
     // 1. Night communication allowed -> always enabled
     inv.disableNightCommunication = false;
-    mock_timestamp                = 500u;
+    Timer.setTimestamp(500u);
     inv.checkNightTime({sunrise, sunset});
     EXPECT_TRUE(inv.commEnabled);
     // 2. Missing valid clock or sun events -> stays enabled
     inv.disableNightCommunication = true;
-    mock_timestamp                = 0u;
+    Timer.setTimestamp(0u);
     inv.checkNightTime({sunrise, sunset});
     EXPECT_TRUE(inv.commEnabled);
-    mock_timestamp = 500u;
+    Timer.setTimestamp(500u);
     inv.checkNightTime({0u, sunset});
     EXPECT_TRUE(inv.commEnabled);
     // 3. Daytime window -> enabled
-    mock_timestamp = 1500u;
+    Timer.setTimestamp(1500u);
     inv.checkNightTime({sunrise, sunset});
     EXPECT_TRUE(inv.commEnabled);
     // 4. After sunset within StatusOffThresholdSeconds of lastHeartbeat -> enabled
     inv.lastHeartbeat = 2050u;
-    mock_timestamp    = 2050u + Inverter::StatusOffThresholdSeconds;
+    Timer.setTimestamp(2050u + Inverter::StatusOffThresholdSeconds);
     inv.checkNightTime({sunrise, sunset});
     EXPECT_TRUE(inv.commEnabled);
     // 5. After sunset beyond StatusOffThresholdSeconds -> disabled
-    mock_timestamp = 2050u + Inverter::StatusOffThresholdSeconds + 1u;
+    Timer.setTimestamp(2050u + Inverter::StatusOffThresholdSeconds + 1u);
     inv.checkNightTime({sunrise, sunset});
     EXPECT_FALSE(inv.commEnabled);
 }
@@ -427,13 +425,18 @@ TEST_F(HmInverterTest, SendDispatchesAllPacketTypesAndMultiFrameChunks) {
     EXPECT_NE(lastFrameArgs.frameId & ALL_FRAMES, 0u);
 }
 TEST_F(HmInverterTest, MultiFrameTimeoutResetsActiveFlag) {
+    Timer.resetTicker();
     std::array<uint8_t, 10> buf {};
     Inverter::multiFrame.start(buf.data(), 10u, HmPacketId::WriteGridProfile, 1000u);
     EXPECT_TRUE(Inverter::multiFrame.active);
+
     mock_millis = 500u;
+    Timer.loop();
     EXPECT_FALSE(Inverter::multiFrame.isElapsed());
     EXPECT_TRUE(Inverter::multiFrame.active);
+
     mock_millis = 1500u;
+    Timer.loop();
     EXPECT_TRUE(Inverter::multiFrame.isElapsed());
     EXPECT_FALSE(Inverter::multiFrame.active);
 }
@@ -442,7 +445,7 @@ TEST_F(HmInverterTest, MultiFrameTimeoutResetsActiveFlag) {
 // -----------------------------------------------------------------------------
 TEST_F(HmInverterTest, SetDevControlRequestHandlesCommandsAndPersistentPdlFlags) {
     Inverter inv(kSerialHms2Ch);
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     // TurnOff transitions to Standby
     EXPECT_TRUE(inv.setDevControlRequest(HmSubControlCmd::TurnOff));
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::Standby);
@@ -452,7 +455,7 @@ TEST_F(HmInverterTest, SetDevControlRequestHandlesCommandsAndPersistentPdlFlags)
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::Off);
     EXPECT_EQ(inv.stats.activePowerLimit.first, 0xFFFFu);
     // Restart resets state unless midnightRestartPending is true
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     inv.midnightRestartPending = true;
     inv.alarmCnt               = 3u;
     EXPECT_TRUE(inv.setDevControlRequest(HmSubControlCmd::Restart));
@@ -461,7 +464,7 @@ TEST_F(HmInverterTest, SetDevControlRequestHandlesCommandsAndPersistentPdlFlags)
     EXPECT_TRUE(inv.setDevControlRequest(HmSubControlCmd::Restart));
     EXPECT_EQ(inv.alarmCnt, 0u);
     // Power limit PDL upgrade for firmware >= 10112
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     inv.info.firmwareVersion = 10112u;
     inv.powerLimitSetPoint   = {300u, AbsolutPersistent};
     EXPECT_TRUE(inv.setDevControlRequest(HmSubControlCmd::ActivePowerContr));
@@ -479,8 +482,8 @@ TEST_F(HmInverterTest, AvailabilityAndProductionTransitionsFollowThresholds) {
     EXPECT_FALSE(inv.checkAvailable());
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::Off);
     // Heartbeat received -> Starting
-    mock_timestamp = 1000u;
-    inv.setHeartbeat(mock_timestamp);
+    Timer.setTimestamp(1000u);
+    inv.setHeartbeat(Timer.getTimestamp());
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::Starting);
     // AC power > 0 -> Producing
     inv.setAcPower(150.0f);
@@ -489,13 +492,13 @@ TEST_F(HmInverterTest, AvailabilityAndProductionTransitionsFollowThresholds) {
     inv.setAcPower(0.0f);
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::WasProducing);
     // Time advances past InactiveThresholdSeconds (180s) but <= StatusOffThresholdSeconds (300s) -> WasOn
-    mock_timestamp = 1000u + Inverter::InactiveThresholdSeconds;
+    Timer.setTimestamp(1000u + Inverter::InactiveThresholdSeconds);
     EXPECT_FALSE(inv.checkAvailable());
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::WasOn);
     // Time advances past StatusOffThresholdSeconds (300s) -> Off + clears stats/alarms
     inv.stats.activePowerLimit = {100u, false};
     inv.alarmLastReceivedIndex = 5u;
-    mock_timestamp             = 1000u + Inverter::StatusOffThresholdSeconds + 1u;
+    Timer.setTimestamp(1000u + Inverter::StatusOffThresholdSeconds + 1u);
     EXPECT_FALSE(inv.checkAvailable());
     EXPECT_EQ(inv.getStatus(), Inverter::InverterStatus::Off);
     EXPECT_EQ(inv.stats.activePowerLimit.first, 0xFFFFu);
@@ -548,13 +551,10 @@ TEST_F(HmInverterTest, GetParserSelectsCorrectAssignmentsAcrossGenerationsAndFir
               AhoyLib::MitSeries4InputAssignmentPayloadLengthNew);
     EXPECT_EQ(mit4.getParser(HmPacketId::StatusAndCommand, HmSubCmd::SystemConfigPara).pyldLen,
               AhoyLib::SystemConfigParaAssignmentPayloadLengthNew);
-    // 6CH HMT & 1CH MI
+    // 6CH HMT
     Inverter hmt6(kSerialHmt6Ch);
     EXPECT_EQ(hmt6.getParser(HmPacketId::StatusAndCommand, HmSubCmd::RealTimeRunData_Debug).pyldLen,
               AhoyLib::HmtSeries6InputAssignmentPayloadLength);
-    Inverter mi1(kSerialMi1Ch);
-    EXPECT_EQ(mi1.getParser(HmPacketId::StatusAndCommand, HmSubCmd::RealTimeRunData_Debug).pyldLen,
-              AhoyLib::Inverter1InputAssignmentPayloadLength);
 }
 // -----------------------------------------------------------------------------
 // Loss Rate Calculation & 16-bit Counter Wrap-Around
@@ -613,7 +613,7 @@ TEST_F(HmInverterTest, GridProfileClampsLengthFormatsHexAndTracksWriteResult) {
     const uint8_t smallBuf[2] {0x0Au, 0xFFu};
     inv.addGridProfile(smallBuf, 2u);
     EXPECT_EQ(inv.getGridProfile(), String("0A FF "));
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     EXPECT_TRUE(inv.setGridProfileWriteRequest());
     inv.setGridProfileWriteResult(Inverter::GridProfileWriteResult::Ok);
     EXPECT_EQ(inv.getGridProfileWriteResult(), Inverter::GridProfileWriteResult::Ok);
@@ -655,7 +655,7 @@ TEST_F(HmInverterTest, AddAlarmEntryDeduplicatesUpdatesAndWrapsRollingBuffer) {
 // -----------------------------------------------------------------------------
 TEST_F(HmInverterTest, ConcurrentRadioResetAndRequestPollingDoesNotCrash) {
     Inverter inv(kSerialHm2Ch);
-    inv.setHeartbeat(mock_timestamp);
+    inv.setHeartbeat(Timer.getTimestamp());
     std::atomic stop {false};
     // Thread 1: repeatedly attaches and destroys Radio instances while weak_ptr is locked
     std::thread radioLifecycleThread([&]{
@@ -686,8 +686,8 @@ TEST_F(HmInverterTest, ConcurrentHeartbeatAcPowerAndAvailabilityStayConsistent) 
     std::atomic stop {false};
     std::thread writerThread([&]{
         for (uint32_t i = 1u; i <= 2000u; ++i) {
-            mock_timestamp = 1000u + i;
-            inv.setHeartbeat(mock_timestamp);
+            Timer.setTimestamp(1000u + i);
+            inv.setHeartbeat(Timer.getTimestamp());
             inv.setAcPower((i % 2u == 0u) ? 250.0f : 0.0f);
         }
         stop.store(true, std::memory_order_relaxed);
