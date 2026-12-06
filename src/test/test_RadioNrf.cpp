@@ -11,8 +11,7 @@
 #include <thread>
 #include <vector>
 
-#define ALL_FRAMES      0x80
-#define SINGLE_FRAME    0x81
+#include "hm/hmDefines.h"
 
 // Expose private members of NrfRadio for white-box unit testing without altering production headers
 #define private public
@@ -452,7 +451,7 @@ TEST_F(NrfRadioTest, InnerLoopRxProcessesFramesFiltersForeignInvertersAndFiresLa
     radio.runInnerLoop();
     EXPECT_FALSE(radio.nrfIsInRxMode);
     EXPECT_EQ(callbackCount, 1u);
-    EXPECT_EQ(callbackFrame, 2u);
+    EXPECT_EQ(callbackFrame, static_cast<uint8_t>(ALL_FRAMES));
     std::queue<packet_t> rxBatch2 = radio.takeReceivedFrames();
     ASSERT_EQ(rxBatch2.size(), 1u);
     EXPECT_EQ(rxBatch2.front().rssi, -65);

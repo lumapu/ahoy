@@ -310,31 +310,51 @@ TEST_F(Nrf24Test, BlockingTransmitSuccessTimeoutAndRaceConditions) {
     radio.init(13, 12, 14, 15, 2, 1000000);
     const uint8_t addr[5]    = {0x01, 0x02, 0x03, 0x04, 0x05};
     const uint8_t payload[2] = {0xAA, 0x55};
+
     // 1. transmitFastBlocking fails immediately if TX is not active
     EXPECT_FALSE(radio.transmitFastBlocking(payload, 2));
+
     // 2. Normal success with keepCeHigh = true (polls once, then succeeds)
-    getMockChip().statusSequence = {0x0E, Nrf24::IrqTxDs};
+    // Nach dem 1. Poll in waitForTxComplete (wenn mock_micros == 50) setzen wir TX_DS im Status-Register:
+    mock_micros = 0;
+    getMockChip().onBeforeSpiTransfer = +[]() {
+        if (mock_micros >= 50) {
+            getMockChip().regs[0x07] = Nrf24::IrqTxDs;
+        }
+    };
     EXPECT_TRUE(radio.transmitBlocking(10, addr, payload, 2, 5000, true, true));
     EXPECT_EQ(1, getMockGpio().levels[2]); // CE kept high
     EXPECT_EQ(50u, mock_micros);           // 1x delayMicroseconds(50) executed
+    getMockChip().onBeforeSpiTransfer = nullptr;
+
     // 3. Race Condition Test:
     // IRQ fires AFTER the while-loop exits (due to timeout) and right at the final status |= readReg(RegStatus) check!
-    mock_micros                  = 0;
-    getMockChip().statusSequence = {
-        0x0E,          // Inside while loop: not yet finished
-        Nrf24::IrqTxDs // Final post-loop check: completed right at the buzzer!
+    mock_micros = 0;
+    getMockChip().regs[0x07] = 0x0E;
+    getMockChip().onBeforeSpiTransfer = +[]() {
+        // Während des Polls in der while-Schleife: Zeit über 1000us springen lassen, Status noch 0x0E
+        // Beim allerletzten readReg(RegStatus) nach der while-Schleife: Zeit ist >= 4550us -> jetzt TX_DS setzen!
+        if (mock_micros >= 4550) {
+            getMockChip().regs[0x07] = Nrf24::IrqTxDs;
+        }
+        mock_micros += 1500;
     };
-    // Advance mock_micros past the 1000us timeout during the first status read
-    getMockChip().onBeforeSpiTransfer = +[]() { mock_micros += 1500; };
     EXPECT_TRUE(radio.transmitFastBlocking(payload, 2, 1000, false));
     EXPECT_EQ(0, getMockGpio().levels[2]); // keepCeHigh = false stopped radio
     getMockChip().onBeforeSpiTransfer = nullptr;
+
     // 4. MAX_RT failure stops radio and flushes TX FIFO
+    // transmitBlocking flushes TX once before transmitting and once on MAX_RT failure (+2 total)
     int txFlushesBefore          = getMockChip().flushTxCount;
-    getMockChip().statusSequence = {Nrf24::IrqMaxRt, Nrf24::IrqMaxRt};
+    getMockChip().statusSequence = {
+        0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, // 6 setup SPI transfers (addr & channel are cached now)
+        Nrf24::IrqMaxRt,                    // 1st poll in while-loop
+        Nrf24::IrqMaxRt                     // post-loop readReg(RegStatus)
+    };
     EXPECT_FALSE(radio.transmitBlocking(10, addr, payload, 2, 5000, true, true));
     EXPECT_EQ(0, getMockGpio().levels[2]); // Stopped despite keepCeHigh = true
-    EXPECT_EQ(txFlushesBefore + 1, getMockChip().flushTxCount);
+    EXPECT_EQ(txFlushesBefore + 2, getMockChip().flushTxCount);
+
     // 5. True timeout (neither TX_DS nor MAX_RT ever arrives)
     mock_micros                     = 0;
     getMockChip().useStatusOverride = true;
@@ -342,12 +362,14 @@ TEST_F(Nrf24Test, BlockingTransmitSuccessTimeoutAndRaceConditions) {
     EXPECT_FALSE(radio.transmitBlocking(10, addr, payload, 2, 2500));
     EXPECT_EQ(2500u, mock_micros); // 50 iterations * 50us = 2500us
     getMockChip().useStatusOverride = false;
+
     // 6. recoverAfterFirmware resets state cleanly
     radio.setRetries(1, 2);
     radio.recoverAfterFirmware();
     EXPECT_EQ(0, getMockGpio().levels[2]);
     EXPECT_EQ(0x3F, getMockChip().regs[0x04]); // DefaultRetries = 15, RetryDelay = 3
 }
+
 TEST_F(Nrf24Test, SpiBusSharingPinRoutingWithRealSpiPatcher) {
     // Verify real SpiPatcher switches GPIO matrix pins when switching between Nrf24 and another device
     struct DummySpiDevice : public SpiPatcherHandle {
