@@ -1,9 +1,14 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
 #include <gtest/gtest.h>
 #include <optional>
 
 // Enable the plugin code only in this native test translation unit.
 #ifndef ENABLE_PLUGIN_POWERMETER
-#define ENABLE_PLUGIN_POWERMETER
+    #define ENABLE_PLUGIN_POWERMETER
 #endif
 #define ENABLE_PLUGIN_ZEROEXPORT
 
@@ -43,24 +48,24 @@ constexpr auto PowerSum = Powermeter_DataField::PowerSum;
 constexpr auto PowerTtl = DataManagement::DataRegistry::DefaultTtlPowermeter;
 
 class PowermeterDataStoreTest : public ::testing::Test {
-protected:
-    static constexpr uint8_t MeterId = 7;
-    DataManagement::DataStore data;
-    const DataManagement::SubscriptionTopic topic =
-        DataManagement::SubscriptionTopic::makePowermeter(MeterId, PowerSum);
-    const uint32_t previousTimestamp = Timer.getTimestamp();
+    protected:
+        static constexpr uint8_t MeterId = 7;
+        DataManagement::DataStore data;
+        const DataManagement::SubscriptionTopic topic =
+            DataManagement::SubscriptionTopic::makePowermeter(MeterId, PowerSum);
+        const uint32_t previousTimestamp = Timer.getTimestamp();
 
-    void SetUp() override {
-        Timer.setTimestamp(1000);
-        mock_millis = 0;
-        Timer.setup();
-    }
-    void TearDown() override { Timer.setTimestamp(previousTimestamp); }
+        void SetUp() override {
+            Timer.setTimestamp(1000);
+            mock_millis = 0;
+            Timer.setup();
+        }
+        void TearDown() override { Timer.setTimestamp(previousTimestamp); }
 };
 } // namespace
 
 TEST(ZeroExportBufferTest, AveragesAndConsumesFullPowerWindow) {
-    ZeroExport_Cfg cfg{0};
+    ZeroExport_Cfg cfg {0};
     cfg.pmValues = ZeroExport_Cfg::pmBufferValuesMax;
 
     for (const int32_t watts : {80, 90, 100, 110, 120}) {
@@ -104,81 +109,82 @@ TEST_F(PowermeterDataStoreTest, KeepsMeterIdsAndExpirySeparate) {
 
 namespace {
 class ZeroExportPowerTest : public ::testing::Test {
-protected:
-    const unsigned long previousMillis = mock_millis;
-    const uint32_t previousTimestamp = Timer.getTimestamp();
-    HmSystem system;
-    TestApp app;
-    SettingZeroExport settings;
-    ZeroExport plugin{&app, &system};
-    const DataManagement::SubscriptionTopic topic =
-        DataManagement::SubscriptionTopic::makePowermeter(7, PowerSum);
+    protected:
+        const unsigned long previousMillis = mock_millis;
+        const uint32_t previousTimestamp   = Timer.getTimestamp();
+        HmSystem system;
+        TestApp app;
+        SettingZeroExport settings;
+        ZeroExport plugin {&app, &system};
+        const DataManagement::SubscriptionTopic topic = DataManagement::SubscriptionTopic::makePowermeter(7, PowerSum);
 
-    // The real Inverter derives availability from its heartbeat timestamp (0 = never seen) and
-    // "producing" from the last AC power value.
-    static void setAvailable(Inverter& iv, bool available) { iv.setHeartbeat(available ? Timer.getTimestamp() : 0); }
-    static void setProducing(Inverter& iv, bool producing) { iv.setAcPower(producing ? 100.0f : 0.0f); }
-
-    // Keep inverters that are currently alive within the heartbeat window while the test clock moves.
-    void refreshHeartbeats() {
-        for (const uint8_t id : {0, 1}) {
-            auto* iv = system.findInverterById(id);
-            if (iv->lastHeartbeat != 0)
-                iv->setHeartbeat(Timer.getTimestamp());
+        // The real Inverter derives availability from its heartbeat timestamp (0 = never seen) and
+        // "producing" from the last AC power value.
+        static void setAvailable(Inverter& iv, bool available) {
+            iv.setHeartbeat(available ? Timer.getTimestamp() : 0);
         }
-    }
+        static void setProducing(Inverter& iv, bool producing) { iv.setAcPower(producing ? 100.0f : 0.0f); }
 
-    void SetUp() override {
-        Timer.setTimestamp(1000); // a heartbeat of 0 would mean "never seen"
-        for (const uint8_t id : {0, 1}) {
-            auto* iv = system.findInverterById(id);
-            setAvailable(*iv, true);
-            setProducing(*iv, true);
+        // Keep inverters that are currently alive within the heartbeat window while the test clock moves.
+        void refreshHeartbeats() {
+            for (const uint8_t id : {0, 1}) {
+                auto* iv = system.findInverterById(id);
+                if (iv->lastHeartbeat != 0)
+                    iv->setHeartbeat(Timer.getTimestamp());
+            }
         }
-        Data.clear();
-        settings.enabled = true;
-    }
 
-    void TearDown() override {
-        Data.unsubscribe(&plugin.subscriber);
-        Timer.cancelTimer(plugin.idTimerSecond);
-        Data.clear();
-        mock_millis = previousMillis;
-        Timer.setTimestamp(previousTimestamp);
-    }
+        void SetUp() override {
+            Timer.setTimestamp(1000); // a heartbeat of 0 would mean "never seen"
+            for (const uint8_t id : {0, 1}) {
+                auto* iv = system.findInverterById(id);
+                setAvailable(*iv, true);
+                setProducing(*iv, true);
+            }
+            Data.clear();
+            settings.enabled = true;
+        }
 
-    ZeroExport_Cfg& addGroup(uint8_t id, uint8_t window) {
-        auto cfg = std::make_unique<ZeroExport_Cfg>(id);
-        cfg->enabled = true;
-        cfg->pmId = topic.index;
-        cfg->pmValues = window;
-        cfg->pmFunction = ZeroExport_PowerFunction::GetPowerAvg;
-        cfg->setPoint = 0;
-        cfg->powerTolerance = 0;
-        cfg->Kp = 100;
-        // A disabled inverter registers the subscriber without sending commands.
-        cfg->addInverter(0);
-        return *plugin.addCfg(std::move(cfg));
-    }
+        void TearDown() override {
+            Data.unsubscribe(&plugin.subscriber);
+            Timer.cancelTimer(plugin.idTimerSecond);
+            Data.clear();
+            mock_millis = previousMillis;
+            Timer.setTimestamp(previousTimestamp);
+        }
 
-    ZeroExport_Cfg_Inverter& enableInverter(ZeroExport_Cfg& group, uint16_t limit) {
-        auto& config = *group.findInverterById(0);
-        config.enabled = true;
-        config.limit = limit;
-        system.findInverterById(0)->info.powerCapacity = 800;
-        return config;
-    }
+        ZeroExport_Cfg& addGroup(uint8_t id, uint8_t window) {
+            auto cfg            = std::make_unique<ZeroExport_Cfg>(id);
+            cfg->enabled        = true;
+            cfg->pmId           = topic.index;
+            cfg->pmValues       = window;
+            cfg->pmFunction     = ZeroExport_PowerFunction::GetPowerAvg;
+            cfg->setPoint       = 0;
+            cfg->powerTolerance = 0;
+            cfg->Kp             = 100;
+            // A disabled inverter registers the subscriber without sending commands.
+            cfg->addInverter(0);
+            return *plugin.addCfg(std::move(cfg));
+        }
 
-    void advanceTo(uint32_t offsetSeconds) {
-        Timer.setTimestamp(1000 + offsetSeconds);
-        mock_millis = previousMillis + 10000 + 1000 * offsetSeconds;
-        refreshHeartbeats();
-    }
+        ZeroExport_Cfg_Inverter& enableInverter(ZeroExport_Cfg& group, uint16_t limit) {
+            auto& config                                   = *group.findInverterById(0);
+            config.enabled                                 = true;
+            config.limit                                   = limit;
+            system.findInverterById(0)->info.powerCapacity = 800;
+            return config;
+        }
 
-    void sample(uint32_t offsetSeconds, float watts) {
-        advanceTo(offsetSeconds);
-        Data.set(topic, watts, PowerTtl);
-    }
+        void advanceTo(uint32_t offsetSeconds) {
+            Timer.setTimestamp(1000 + offsetSeconds);
+            mock_millis = previousMillis + 10000 + 1000 * offsetSeconds;
+            refreshHeartbeats();
+        }
+
+        void sample(uint32_t offsetSeconds, float watts) {
+            advanceTo(offsetSeconds);
+            Data.set(topic, watts, PowerTtl);
+        }
 };
 } // namespace
 
@@ -193,8 +199,8 @@ TEST_F(ZeroExportPowerTest, IdenticalReadingsFillTheWindow) {
 }
 
 TEST_F(ZeroExportPowerTest, FeedsEveryGroupUsingTheSameMeter) {
-    auto& first = addGroup(0, 1);
-    auto& second = addGroup(1, 1);
+    auto& first      = addGroup(0, 1);
+    auto& second     = addGroup(1, 1);
     first.pmFunction = second.pmFunction = ZeroExport_PowerFunction::GetPower;
     plugin.setup(&settings);
 
@@ -226,7 +232,7 @@ TEST_F(ZeroExportPowerTest, DropsExpiredSamplesAndKeepsFreshOnes) {
 }
 
 TEST_F(ZeroExportPowerTest, ClearsStalePidOutputWithoutAnotherReading) {
-    auto& group = addGroup(0, 1);
+    auto& group      = addGroup(0, 1);
     group.pmFunction = ZeroExport_PowerFunction::GetPower;
     plugin.setup(&settings);
 
@@ -244,7 +250,7 @@ TEST_F(ZeroExportPowerTest, ClearsStalePidOutputWithoutAnotherReading) {
 }
 
 TEST_F(ZeroExportPowerTest, UsesMinimumOfTheConfiguredWindow) {
-    auto& group = addGroup(0, 2);
+    auto& group      = addGroup(0, 2);
     group.pmFunction = ZeroExport_PowerFunction::GetPowerMin;
     plugin.setup(&settings);
 
@@ -254,7 +260,7 @@ TEST_F(ZeroExportPowerTest, UsesMinimumOfTheConfiguredWindow) {
 }
 
 TEST_F(ZeroExportPowerTest, MaximumIgnoresOldValuesFromThePreviousWindow) {
-    auto& group = addGroup(0, 2);
+    auto& group      = addGroup(0, 2);
     group.pmFunction = ZeroExport_PowerFunction::GetPowerMax;
     plugin.setup(&settings);
 
@@ -267,11 +273,11 @@ TEST_F(ZeroExportPowerTest, MaximumIgnoresOldValuesFromThePreviousWindow) {
 }
 
 TEST_F(ZeroExportPowerTest, AppliesIncreasesAndDecreasesAfterAcknowledgement) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 200);
-    auto* inverter = system.findInverterById(0);
+    auto& config         = enableInverter(group, 200);
+    auto* inverter       = system.findInverterById(0);
     plugin.setup(&settings);
 
     sample(0, 80);
@@ -295,11 +301,11 @@ TEST_F(ZeroExportPowerTest, AppliesIncreasesAndDecreasesAfterAcknowledgement) {
 }
 
 TEST_F(ZeroExportPowerTest, DoesNotSendACommandFromExpiredMeterData) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 200);
-    auto* inverter = system.findInverterById(0);
+    auto& config         = enableInverter(group, 200);
+    auto* inverter       = system.findInverterById(0);
     setAvailable(*inverter, false);
     plugin.setup(&settings);
 
@@ -316,9 +322,9 @@ TEST_F(ZeroExportPowerTest, DoesNotSendACommandFromExpiredMeterData) {
 }
 
 TEST_F(ZeroExportPowerTest, ResumesWithProportionalOutputThenRestartsIntegration) {
-    auto& group = addGroup(0, 1);
+    auto& group      = addGroup(0, 1);
     group.pmFunction = ZeroExport_PowerFunction::GetPower;
-    group.Ki = 1;
+    group.Ki         = 1;
     plugin.setup(&settings);
 
     sample(0, 20);
@@ -335,12 +341,12 @@ TEST_F(ZeroExportPowerTest, ResumesWithProportionalOutputThenRestartsIntegration
 }
 
 TEST_F(ZeroExportPowerTest, CapsCommandsAtInverterMinimumAndConfiguredMaximum) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 200);
-    config.powerMin = 40;
-    config.powerMax = 300;
+    auto& config         = enableInverter(group, 200);
+    config.powerMin      = 40;
+    config.powerMax      = 300;
     plugin.setup(&settings);
 
     sample(0, 150);
@@ -361,12 +367,12 @@ TEST_F(ZeroExportPowerTest, CapsCommandsAtInverterMinimumAndConfiguredMaximum) {
 }
 
 TEST_F(ZeroExportPowerTest, StartsAndStopsTheInverterAndRestoresItsMinimumAfterAck) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 200);
-    config.turnOff = true;
-    auto* inverter = system.findInverterById(0);
+    auto& config         = enableInverter(group, 200);
+    config.turnOff       = true;
+    auto* inverter       = system.findInverterById(0);
     setProducing(*inverter, false);
     plugin.setup(&settings);
 
@@ -397,8 +403,8 @@ TEST_F(ZeroExportPowerTest, StartsAndStopsTheInverterAndRestoresItsMinimumAfterA
 }
 
 TEST_F(ZeroExportPowerTest, RestoresTheConfiguredMinimumAfterRebootAck) {
-    auto& group = addGroup(0, 1);
-    auto& config = enableInverter(group, 200);
+    auto& group     = addGroup(0, 1);
+    auto& config    = enableInverter(group, 200);
     config.powerMin = 40;
     plugin.setup(&settings);
 
@@ -413,8 +419,8 @@ TEST_F(ZeroExportPowerTest, IgnoresUnassignedMeterAndStoresInverterTemperature) 
     using AhoyLib::InverterCategory;
     using AhoyLib::InverterField;
 
-    auto& group = addGroup(0, 1);
-    auto& config = enableInverter(group, 200);
+    auto& group      = addGroup(0, 1);
+    auto& config     = enableInverter(group, 200);
     group.pmFunction = ZeroExport_PowerFunction::GetPower;
     plugin.setup(&settings);
 
@@ -432,26 +438,27 @@ TEST_F(ZeroExportPowerTest, IgnoresUnassignedMeterAndStoresInverterTemperature) 
 
 namespace {
 class RecordingSubscriber : public DataManagement::IDataSubscriber {
-public:
-    explicit RecordingSubscriber(DataManagement::SubscriptionTopic topic) : topic(topic) {}
+    public:
+        explicit RecordingSubscriber(DataManagement::SubscriptionTopic topic)
+            : topic(topic) {}
 
-    void onDataUpdate(const DataManagement::SubscriptionTopic&, const DataManagement::DataPoint& point) override {
-        updates.push_back(point);
-    }
-    DataManagement::SubscriberPriority getPriority() const override {
-        return DataManagement::SubscriberPriority::Normal;
-    }
-    std::vector<DataManagement::SubscriptionTopic> getSubscriptions() const override { return {topic}; }
+        void onDataUpdate(const DataManagement::SubscriptionTopic&, const DataManagement::DataPoint& point) override {
+            updates.push_back(point);
+        }
+        DataManagement::SubscriberPriority getPriority() const override {
+            return DataManagement::SubscriberPriority::Normal;
+        }
+        std::vector<DataManagement::SubscriptionTopic> getSubscriptions() const override { return {topic}; }
 
-    std::vector<DataManagement::DataPoint> updates;
+        std::vector<DataManagement::DataPoint> updates;
 
-private:
-    DataManagement::SubscriptionTopic topic;
+    private:
+        DataManagement::SubscriptionTopic topic;
 };
 } // namespace
 
 TEST_F(PowermeterDataStoreTest, OrdinarySubscriberReceivesChangesAndPeriodicResend) {
-    RecordingSubscriber subscriber{topic};
+    RecordingSubscriber subscriber {topic};
     ASSERT_TRUE(data.subscribe(&subscriber));
     EXPECT_FALSE(data.subscribe(&subscriber));
 
@@ -475,7 +482,7 @@ TEST_F(PowermeterDataStoreTest, OrdinarySubscriberReceivesChangesAndPeriodicRese
 }
 
 TEST_F(ZeroExportPowerTest, RoutesEachPhaseToItsOwnPid) {
-    auto& group = addGroup(0, 1);
+    auto& group      = addGroup(0, 1);
     group.pmFunction = ZeroExport_PowerFunction::GetPower;
     plugin.setup(&settings);
     advanceTo(0);
@@ -495,26 +502,28 @@ TEST_F(ZeroExportPowerTest, RoutesEachPhaseToItsOwnPid) {
 }
 
 TEST(ZeroExportConfigTest, SortsByPriorityAndLimitAndRemovesInverters) {
-    ZeroExport_Cfg group{0};
-    auto* a = group.addInverter(0);
-    auto* b = group.addInverter(1);
-    a->pos = 1;
-    b->pos = 2;
-    a->limitProzent = 60;
-    b->limitProzent = 30;
+    ZeroExport_Cfg group {0};
+    auto* a          = group.addInverter(0);
+    auto* b          = group.addInverter(1);
+    a->pos           = 1;
+    b->pos           = 2;
+    a->limitProzent  = 60;
+    b->limitProzent  = 30;
     const auto order = [&group](SortFilter filter, bool ascending) {
         std::vector<uint8_t> ids;
-        group.loopThroughInvertersSorted([&ids](ZeroExport_Cfg_Inverter* config) {
-            ids.push_back(config->id);
-            return true;
-        }, filter, ascending);
+        group.loopThroughInvertersSorted(
+            [&ids](ZeroExport_Cfg_Inverter* config) {
+                ids.push_back(config->id);
+                return true;
+            },
+            filter, ascending);
         return ids;
     };
 
-    EXPECT_EQ(order(SortFilter::Priorize, true), (std::vector<uint8_t>{0, 1}));
-    EXPECT_EQ(order(SortFilter::Priorize, false), (std::vector<uint8_t>{1, 0}));
-    EXPECT_EQ(order(SortFilter::LimitProzent, true), (std::vector<uint8_t>{1, 0}));
-    EXPECT_EQ(order(SortFilter::LimitProzent, false), (std::vector<uint8_t>{0, 1}));
+    EXPECT_EQ(order(SortFilter::Priorize, true), (std::vector<uint8_t> {0, 1}));
+    EXPECT_EQ(order(SortFilter::Priorize, false), (std::vector<uint8_t> {1, 0}));
+    EXPECT_EQ(order(SortFilter::LimitProzent, true), (std::vector<uint8_t> {1, 0}));
+    EXPECT_EQ(order(SortFilter::LimitProzent, false), (std::vector<uint8_t> {0, 1}));
     EXPECT_EQ(group.getNumberOfInverters(), 2);
     EXPECT_FALSE(group.removeInverter(nullptr));
     EXPECT_TRUE(group.removeInverter(a));
@@ -525,17 +534,17 @@ TEST(ZeroExportConfigTest, SortsByPriorityAndLimitAndRemovesInverters) {
 
 TEST_F(ZeroExportPowerTest, WaitsForCapacityAndSkipsDisabledGroupsAndInverters) {
     plugin.loop();
-    settings.debug = true;
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    settings.debug       = true;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 200);
-    auto& disabled = addGroup(1, 1);
-    disabled.enabled = false;
+    auto& config         = enableInverter(group, 200);
+    auto& disabled       = addGroup(1, 1);
+    disabled.enabled     = false;
     plugin.setup(&settings);
     plugin.loop();
 
-    auto* inverter = system.findInverterById(0);
+    auto* inverter               = system.findInverterById(0);
     inverter->info.powerCapacity = 0;
     sample(0, 80);
     plugin.loop();
@@ -545,7 +554,7 @@ TEST_F(ZeroExportPowerTest, WaitsForCapacityAndSkipsDisabledGroupsAndInverters) 
     EXPECT_EQ(disabled.pid[0].getX(), 0);
 
     inverter->info.powerCapacity = 800;
-    inverter->enable = false;
+    inverter->enable             = false;
     sample(2, 60);
     plugin.loop();
     EXPECT_TRUE(app.requests.empty());
@@ -558,25 +567,25 @@ TEST_F(ZeroExportPowerTest, WaitsForCapacityAndSkipsDisabledGroupsAndInverters) 
 }
 
 struct AcFallschirmScenario {
-    const char* name;
-    int16_t acWatts;
-    uint32_t acAgeSeconds;
-    uint16_t limitWatts;
+        const char* name;
+        int16_t acWatts;
+        uint32_t acAgeSeconds;
+        uint16_t limitWatts;
 };
 class AcFallschirmTest : public ZeroExportPowerTest, public ::testing::WithParamInterface<AcFallschirmScenario> {};
 
 void publishAc(float watts, uint32_t ageSeconds = 0) {
-    Data.setInverterData(0, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power,
-                         watts, Timer.getTimestamp() - ageSeconds);
+    Data.setInverterData(0, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power, watts,
+                         Timer.getTimestamp() - ageSeconds);
 }
 
 TEST_P(AcFallschirmTest, UsesAcOnlyWhenFreshAndWithinItsThresholds) {
     const auto& scenario = GetParam();
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 800);
-    config.powerMax = 800;
+    auto& config         = enableInverter(group, 800);
+    config.powerMax      = 800;
     plugin.setup(&settings);
 
     sample(0, -150);
@@ -593,19 +602,21 @@ TEST_P(AcFallschirmTest, UsesAcOnlyWhenFreshAndWithinItsThresholds) {
     EXPECT_EQ(config.limit, scenario.limitWatts);
 }
 
-INSTANTIATE_TEST_SUITE_P(AcReduction, AcFallschirmTest, ::testing::Values(
-    AcFallschirmScenario{"FreshAC", 450, 0, 300},
-    AcFallschirmScenario{"Exactly100Watts", 700, 0, 550},
-    AcFallschirmScenario{"Only99Watts", 701, 0, 650},
-    AcFallschirmScenario{"ExpiredAC", 450, DataManagement::DataRegistry::DefaultTtlInverterData, 650},
-    AcFallschirmScenario{"BelowMinimum", 10, 0, 650}
-), [](const auto& test) { return test.param.name; });
+INSTANTIATE_TEST_SUITE_P(AcReduction, AcFallschirmTest,
+                         ::testing::Values(AcFallschirmScenario {"FreshAC", 450, 0, 300},
+                                           AcFallschirmScenario {"Exactly100Watts", 700, 0, 550},
+                                           AcFallschirmScenario {"Only99Watts", 701, 0, 650},
+                                           AcFallschirmScenario {"ExpiredAC", 450,
+                                                                 DataManagement::DataRegistry::DefaultTtlInverterData,
+                                                                 650},
+                                           AcFallschirmScenario {"BelowMinimum", 10, 0, 650}),
+                         [](const auto& test) { return test.param.name; });
 
 TEST_F(ZeroExportPowerTest, AcFallbackStartsWhenAveragedPidWindowIsReady) {
-    auto& group = addGroup(0, 2);
+    auto& group          = addGroup(0, 2);
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 800);
-    config.powerMax = 800;
+    auto& config         = enableInverter(group, 800);
+    config.powerMax      = 800;
     plugin.setup(&settings);
 
     sample(0, -150);
@@ -621,12 +632,12 @@ TEST_F(ZeroExportPowerTest, AcFallbackStartsWhenAveragedPidWindowIsReady) {
 }
 
 TEST_F(ZeroExportPowerTest, ClearsPositivePidAtCeilingAndReducesOnNextExport) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    group.Ki = 1;
-    auto& config = enableInverter(group, 800);
-    config.powerMax = 800;
+    group.Ki             = 1;
+    auto& config         = enableInverter(group, 800);
+    config.powerMax      = 800;
     plugin.setup(&settings);
 
     sample(0, 100);
@@ -643,11 +654,11 @@ TEST_F(ZeroExportPowerTest, ClearsPositivePidAtCeilingAndReducesOnNextExport) {
 }
 
 TEST_F(ZeroExportPowerTest, KeepsPendingReductionWhenRequestIsRejected) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 800);
-    config.powerMax = 800;
+    auto& config         = enableInverter(group, 800);
+    config.powerMax      = 800;
     plugin.setup(&settings);
 
     app.acceptRequest = false;
@@ -668,12 +679,12 @@ TEST_F(ZeroExportPowerTest, KeepsPendingReductionWhenRequestIsRejected) {
 }
 
 TEST_F(ZeroExportPowerTest, KeepsConfirmedPercentageAtConfiguredCeiling) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
-    auto& config = enableInverter(group, 300);
-    config.limitProzent = 37;
-    config.powerMax = 300;
+    auto& config         = enableInverter(group, 300);
+    config.limitProzent  = 37;
+    config.powerMax      = 300;
     plugin.setup(&settings);
 
     sample(0, 80);
@@ -684,21 +695,23 @@ TEST_F(ZeroExportPowerTest, KeepsConfirmedPercentageAtConfiguredCeiling) {
 }
 
 TEST_F(ZeroExportPowerTest, RegulatesAssignedPhasesEvenWhenTheirCorrectionsCancel) {
-    auto& group = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
-    group.powerTolerance = 5;
-    auto& first = enableInverter(group, 400);
-    first.invPmTarget = Powermeter_DataField::PowerL1;
-    auto& second = *group.addInverter(1);
-    second.enabled = true;
-    second.limit = 400;
-    second.invPmTarget = Powermeter_DataField::PowerL2;
+    auto& group                                    = addGroup(0, 1);
+    group.pmFunction                               = ZeroExport_PowerFunction::GetPower;
+    group.powerTolerance                           = 5;
+    auto& first                                    = enableInverter(group, 400);
+    first.invPmTarget                              = Powermeter_DataField::PowerL1;
+    auto& second                                   = *group.addInverter(1);
+    second.enabled                                 = true;
+    second.limit                                   = 400;
+    second.invPmTarget                             = Powermeter_DataField::PowerL2;
     system.findInverterById(1)->info.powerCapacity = 800;
     plugin.setup(&settings);
 
     advanceTo(0);
-    Data.set(DataManagement::SubscriptionTopic::makePowermeter(topic.index, Powermeter_DataField::PowerL1), 120, PowerTtl);
-    Data.set(DataManagement::SubscriptionTopic::makePowermeter(topic.index, Powermeter_DataField::PowerL2), -120, PowerTtl);
+    Data.set(DataManagement::SubscriptionTopic::makePowermeter(topic.index, Powermeter_DataField::PowerL1), 120,
+             PowerTtl);
+    Data.set(DataManagement::SubscriptionTopic::makePowermeter(topic.index, Powermeter_DataField::PowerL2), -120,
+             PowerTtl);
     plugin.loop();
     EXPECT_EQ(group.pid[1].getX(), 120);
     EXPECT_EQ(group.pid[2].getX(), -120);

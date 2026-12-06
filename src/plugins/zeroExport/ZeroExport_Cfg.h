@@ -16,6 +16,7 @@
         #include <memory>
         #include <functional>
 
+        #include "utils/SampleWindow.hpp"
         #include "plugins/zeroExport/ZeroExport_Type.h"
         #include "plugins/zeroExport/ZeroExport_Cfg_Inverter.h"
         #include "plugins/zeroExport/Pid.hpp"
@@ -147,10 +148,7 @@ class ZeroExport_Cfg {
 
     private:
         // Powermeter
-        int32_t pmBuffer[pmBufferFieldsMax][pmBufferValuesMax];
-        uint8_t pmBufferPos[pmBufferFieldsMax];
-        uint8_t pmBufferValues[pmBufferFieldsMax];
-
+        SampleWindow<int32_t, pmBufferValuesMax> pmWindows[pmBufferFieldsMax];
         std::vector<std::unique_ptr<ZeroExport_Cfg_Inverter>> inverters;
 };
 

@@ -65,11 +65,7 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , batSwitch {false}
 
     , pid {}
-
-    , pmBuffer {{0}}
-    , pmBufferPos {0}
-    , pmBufferValues {0}
-
+    , pmWindows {}
     , inverters {} //
 {
     memset(name, 0, MaxLengthName);
@@ -178,79 +174,38 @@ uint8_t ZeroExport_Cfg::getBufferIndex(Powermeter_DataField target) {
 }
 
 void ZeroExport_Cfg::setPower(Powermeter_DataField target, int32_t power) {
-    uint8_t i                               = getBufferIndex(target);
-    this->pmBufferPos[i]                    = (this->pmBufferPos[i] + 1) % this->pmBufferValuesMax;
-    this->pmBuffer[i][this->pmBufferPos[i]] = power;
-    // if (!this->pmIsBlocked) {
-    this->pmBufferValues[i]++;
-    if (this->pmBufferValues[i] >= this->pmValues) {
+    uint8_t i = getBufferIndex(target);
+    this->pmWindows[i].push(power, Timer.getTimestamp(), DataManagement::DataRegistry::DefaultTtlPowermeter);
+    if (this->pmWindows[i].validCount(Timer.getTimestamp(), DataManagement::DataRegistry::DefaultTtlPowermeter) >=
+        pmValues) {
         this->pmIsChanged = true;
     }
-    // }
 }
 
 int32_t ZeroExport_Cfg::getPower(Powermeter_DataField target) {
-    uint8_t i               = getBufferIndex(target);
-    uint8_t j               = this->pmBufferPos[i];
-    this->pmBufferValues[i] = 0;
-    this->pmIsChanged       = false;
-    // switch (target) {
-    //     case Powermeter_DataField::PowerL1:
-    return this->pmBuffer[i][j];
-    //     case Powermeter_DataField::PowerL2:
-    //         return this->pmBuffer[i][j];
-    //     case Powermeter_DataField::PowerL3:
-    //         return this->pmBuffer[i][j];
-    //     case Powermeter_DataField::PowerSum:
-    //     default:
-    //         return this->pmBuffer[i][j];
-    // }
-    // return 0;
+    this->pmIsChanged = false;
+    return this->pmWindows[getBufferIndex(target)].consumeLatest();
 }
 
 int32_t ZeroExport_Cfg::getPowerMin(Powermeter_DataField target) {
-    uint8_t i   = getBufferIndex(target);
-    int32_t min = 0;
-    for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
-        if (j == 0)
-            min = this->pmBuffer[i][j];
-        if (min > this->pmBuffer[i][j])
-            min = this->pmBuffer[i][j];
-    }
-    this->pmBufferValues[i] = 0;
-    this->pmIsChanged       = false;
-    return min;
+    this->pmIsChanged = false;
+    return this->pmWindows[getBufferIndex(target)].consumeMin(this->pmValues);
 }
 
 int32_t ZeroExport_Cfg::getPowerAvg(Powermeter_DataField target) {
-    uint8_t i   = getBufferIndex(target);
-    int64_t avg = 0;
-    for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
-        avg += this->pmBuffer[i][j];
-    }
-    avg                     = avg / this->pmBufferValuesMax;
-    this->pmBufferValues[i] = 0;
-    this->pmIsChanged       = false;
-    return (int32_t)avg;
+    this->pmIsChanged = false;
+    return this->pmWindows[getBufferIndex(target)].consumeAvg(this->pmValues);
 }
 
 int32_t ZeroExport_Cfg::getPowerMax(Powermeter_DataField target) {
-    uint8_t i   = getBufferIndex(target);
-    int32_t max = 0;
-    for (uint8_t j = 0; j < this->pmBufferValuesMax; j++) {
-        if (j == 0)
-            max = this->pmBuffer[i][j];
-        if (max < this->pmBuffer[i][j])
-            max = this->pmBuffer[i][j];
-    }
-    this->pmBufferValues[i] = 0;
-    this->pmIsChanged       = false;
-    return max;
+    this->pmIsChanged = false;
+    return this->pmWindows[getBufferIndex(target)].consumeMax(this->pmValues);
 }
 
 uint8_t ZeroExport_Cfg::getPowerNewValues(Powermeter_DataField target) {
-    uint8_t i = getBufferIndex(target);
-    return this->pmBufferValues[i];
+    const uint32_t now = Timer.getTimestamp();
+    const uint32_t ttl = DataManagement::DataRegistry::DefaultTtlPowermeter;
+    return this->pmWindows[getBufferIndex(target)].validCount(now, ttl);
 }
 
 uint8_t ZeroExport_Cfg::getTemp(Powermeter_DataField target) { return 0; }
