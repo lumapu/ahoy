@@ -29,14 +29,12 @@ PowermeterCfg::PowermeterCfg(uint8_t id)
     , state {Powermeter_State::NONE}
     , nextState {Powermeter_State::NONE}
     , errorState {0}
-    , previousTsp {0}
-    , wait {0}
-    , nextWait {0}
+    , startTsp {millis()}
+    , nextExec {10000}
     , httpRequestId {0}
 
     , type {Powermeter_Type::NONE}
     , refresh {5}
-    , lastRun {0}
 
     , config {}
 

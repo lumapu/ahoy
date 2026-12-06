@@ -82,14 +82,12 @@ class PowermeterCfg {
         Powermeter_State nextState;
         uint8_t errorState;
 
-        uint32_t previousTsp;
-        uint8_t wait;
-        uint8_t nextWait;
+        uint32_t startTsp;
+        uint32_t nextExec;
         uint32_t httpRequestId;
 
         Powermeter_Type type;
         uint8_t refresh;
-        uint32_t lastRun;
 
         JsonDocument config;
 

@@ -916,22 +916,20 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
 
                     // /cfgs/?/enabled
                     if (msgTopicParts[2] == "enabled") {
-                        //                     if (getBoolProperty(payload, &grp->enabled, sizeof(&grp->enabled))) {
-                        //                         Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u enabled
-                        //                         = %u", grp->id,
-                        //                                  grp->enabled);
-                        //                         return true;
-                        //                     }
+                        if (getBoolProperty(payload, &cfg->enabled, sizeof(&cfg->enabled))) {
+                            Log.info(DebugPrint::Function::ZeroExport, "mqtt set cfg %u enabled = %u", cfg->id,
+                                     cfg->enabled);
+                            return true;
+                        }
                     }
 
                     // /cfgs/?/sleep
                     if (msgTopicParts[2] == "sleep") {
-                        //                     if (getBoolProperty(payload, &grp->sleep, sizeof(&grp->sleep))) {
-                        //                         Log.info(DebugPrint::Function::ZeroExport, "mqtt set group %u sleep =
-                        //                         %u", grp->id,
-                        //                                  grp->sleep);
-                        //                         return true;
-                        //                     }
+                        if (getBoolProperty(payload, &cfg->sleep, sizeof(&cfg->sleep))) {
+                            Log.info(DebugPrint::Function::ZeroExport, "mqtt set cfg %u sleep = %u", cfg->id,
+                                     cfg->sleep);
+                            return true;
+                        }
                     }
                 }
 
@@ -943,6 +941,10 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                         // /cfgs/?/advanced/setPoint
                         if (msgTopicParts[3] == "setPoint") {
                             if (getIntProperty(payload, &cfg->setPoint, sizeof(&cfg->setPoint))) {
+                                cfg->pid[0].setW(cfg->setPoint);
+                                cfg->pid[1].setW(cfg->setPoint);
+                                cfg->pid[2].setW(cfg->setPoint);
+                                cfg->pid[3].setW(cfg->setPoint);
                                 Log.info(DebugPrint::Function::ZeroExport, "mqtt set cfg %u advanced setPoint = %d ",
                                          cfg->id, cfg->setPoint);
                                 return true;
@@ -951,6 +953,10 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                         // /cfgs/?/advanced/powerTolerance
                         if (msgTopicParts[3] == "powerTolerance") {
                             if (getIntProperty(payload, &cfg->powerTolerance, sizeof(&cfg->powerTolerance))) {
+                                cfg->pid[0].setWtol(cfg->powerTolerance);
+                                cfg->pid[1].setWtol(cfg->powerTolerance);
+                                cfg->pid[2].setWtol(cfg->powerTolerance);
+                                cfg->pid[3].setWtol(cfg->powerTolerance);
                                 Log.info(DebugPrint::Function::ZeroExport,
                                          "mqtt set cfg %u advanced powerTolerance = %d", cfg->id, cfg->powerTolerance);
                                 return true;

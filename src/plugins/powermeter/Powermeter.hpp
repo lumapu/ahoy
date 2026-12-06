@@ -34,10 +34,10 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         using SubscriptionTopic = DataManagement::SubscriptionTopic;
         using DataRegistry      = DataManagement::DataRegistry;
 
-    private:                                       /* types */
-        static constexpr uint8_t noWaitTime  = 0;  // seconds
-        static constexpr uint8_t minWaitTime = 2;  // seconds
-        static constexpr uint8_t maxWaitTime = 60; // seconds
+    private:                                           /* types */
+        static constexpr uint32_t noWaitTime  = 0;     // milliseconds
+        static constexpr uint32_t minWaitTime = 1000;  // milliseconds
+        static constexpr uint32_t maxWaitTime = 60000; // milliseconds
 
         static constexpr uint16_t HttpCodeOk = 200;
 
@@ -95,8 +95,6 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         PubMqtt* mqtt;
         #endif /*ENABLE_MQTT*/
         bool isInitialized;
-
-        uint32_t nextExec;
 
         std::shared_ptr<HttpClientQueue> httpQueue;
 

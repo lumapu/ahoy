@@ -80,7 +80,11 @@ void Pid::loop() {
         if (this->Ki > 0) {
             this->Esum += E;
             yi = this->Ki * -0.001 * ta * this->Esum;
-            if ((-this->EsumMax > this->Esum) || (this->Esum > this->EsumMax)) {
+            if (-this->EsumMax > this->Esum) {
+                this->Esum = -this->EsumMax;
+                Log.verbose(DebugPrint::Function::ZeroExport, "loop() limit Esum = %d", this->Esum);
+            }
+            if (this->Esum > this->EsumMax) {
                 this->Esum = this->EsumMax;
                 Log.verbose(DebugPrint::Function::ZeroExport, "loop() limit Esum = %d", this->Esum);
             }
@@ -105,6 +109,10 @@ void Pid::loop() {
                  this->Y);
     }
 }
+
+void Pid::setW(uint32_t w) { this->W = w; }
+
+void Pid::setWtol(uint32_t wTol) { this->Wtol = wTol; };
 
 int32_t Pid::getX() { return this->X; }
 
