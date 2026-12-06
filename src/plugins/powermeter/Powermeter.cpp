@@ -185,25 +185,32 @@ uint32_t Powermeter::loop() {
                 pmCfg.httpRequestId = httpQueue->add(
                     pmCfg.url, "", HttpClientQueue::AcceptType::All,
                     [this, pmCfgId, pmCfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
-                        if (static_cast<int>(HttpClientQueue::Result::Cancelled) == returnCode) {
-                            Log.debug(DebugPrint::Function::Powermeter, "httpCallback: cfg: %d - request %u cancelled",
-                                      pmCfgId, static_cast<unsigned>(queueId));
-                            return;
-                        }
-
                         PowermeterCfg* pmCfg = findCfgById(pmCfgId);
 
                         if (!pmCfg) {
                             Log.error(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request pmCfg not found", pmCfgId);
-                            // Request -> Timeout
+                            pmCfg->nextState = Powermeter_State::FAILED;
+                            pmCfg->nextExec  = noWaitTime;
+                            this->triggerImmediateRun();
                             return;
                         }
 
                         if (pmCfg->generation != pmCfgGeneration) {
                             Log.debug(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request pmCfgGeneration not found", pmCfgId);
-                            // Request -> Timeout
+                            pmCfg->nextState = Powermeter_State::FAILED;
+                            pmCfg->nextExec  = noWaitTime;
+                            this->triggerImmediateRun();
+                            return;
+                        }
+
+                        if (static_cast<int>(HttpClientQueue::Result::Cancelled) == returnCode) {
+                            Log.debug(DebugPrint::Function::Powermeter, "httpCallback: cfg: %d - request %u cancelled",
+                                      pmCfgId, static_cast<unsigned>(queueId));
+                            pmCfg->nextState = Powermeter_State::FAILED;
+                            pmCfg->nextExec  = noWaitTime;
+                            this->triggerImmediateRun();
                             return;
                         }
 
@@ -211,35 +218,29 @@ uint32_t Powermeter::loop() {
                             Log.debug(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - ignoring stale request %u (current: %u)", pmCfgId,
                                       static_cast<unsigned>(queueId), static_cast<unsigned>(pmCfg->httpRequestId));
+                            pmCfg->nextState = Powermeter_State::FAILED;
+                            pmCfg->nextExec  = noWaitTime;
+                            this->triggerImmediateRun();
                             return;
                         }
                         pmCfg->httpRequestId = 0;
-
-    #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
-    // if (this->cfg->debug) {
-    // Log.debug(DebugPrint::Function::Powermeter, "httpCallback: cfg: %d - Request received response",
-    // pmCfg->id);
-    // }
-    #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
                         if (returnCode != this->HttpCodeOk) {
                             Log.error(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request %d received error: %d", pmCfg->id, queueId,
                                       returnCode);
-                        // Request -> Timeout
-    #warning ("TODO: Errorhandling implementieren.")
-                            // pmCfg->nextState = Powermeter_State::FAILED;
-                            // pmCfg->nextWait = minWaitTime;
+                            pmCfg->nextState = Powermeter_State::FAILED;
+                            pmCfg->nextExec  = noWaitTime;
+                            this->triggerImmediateRun();
                             return;
                         }
 
                         if (payload.length() == 0) {
                             Log.error(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request received empty payload", pmCfg->id);
-                        // Request -> Timeout
-    #warning ("TODO: Errorhandling implementieren.")
-                            // pmCfg->nextState = Powermeter_State::FAILED;
-                            // pmCfg->nextWait = minWaitTime;
+                            pmCfg->nextState = Powermeter_State::FAILED;
+                            pmCfg->nextExec  = noWaitTime;
+                            this->triggerImmediateRun();
                             return;
                         }
 

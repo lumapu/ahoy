@@ -60,7 +60,7 @@ void Pid::loop() {
         x        = this->X;
         ta       = this->Ta;
         this->Ta = 0;
-        Log.info(DebugPrint::Function::ZeroExport, "loop() x = %d, ta = %d", x, ta);
+        Log.info(DebugPrint::Function::ZeroExport, "Pid::loop: x = %d, ta = %d", x, ta);
 
         if (ta <= 0)
             return;
@@ -69,7 +69,8 @@ void Pid::loop() {
 
         if ((-this->Wtol < this->E) && (this->E < this->Wtol)) {
             this->E = 0;
-            Log.verbose(DebugPrint::Function::ZeroExport, "loop() limit E = %d because Wtol = %d", this->E, this->Wtol);
+            Log.verbose(DebugPrint::Function::ZeroExport, "Pid::loop: limit E = %d because Wtol = %d", this->E,
+                        this->Wtol);
         }
 
         int32_t yp = 0;
@@ -79,15 +80,15 @@ void Pid::loop() {
         int32_t yi = 0;
         if (this->Ki > 0) {
             this->Esum += E;
-            yi = this->Ki * -0.001 * ta * this->Esum;
             if (-this->EsumMax > this->Esum) {
                 this->Esum = -this->EsumMax;
-                Log.verbose(DebugPrint::Function::ZeroExport, "loop() limit Esum = %d", this->Esum);
+                Log.verbose(DebugPrint::Function::ZeroExport, "Pid::loop: limit Esum = %d", this->Esum);
             }
             if (this->Esum > this->EsumMax) {
                 this->Esum = this->EsumMax;
-                Log.verbose(DebugPrint::Function::ZeroExport, "loop() limit Esum = %d", this->Esum);
+                Log.verbose(DebugPrint::Function::ZeroExport, "Pid::loop: limit Esum = %d", this->Esum);
             }
+            yi = this->Ki * -0.001 * ta * this->Esum;
         }
 
         int32_t yd = 0;
@@ -100,13 +101,17 @@ void Pid::loop() {
         if ((-this->Ymin < this->Y) && (this->Y < this->Ymin)) {
             this->Y = 0;
         }
-        if ((-this->Ymax > this->Y) || (this->Y > this->Ymax)) {
+        if (-this->Ymax > this->Y) {
+            this->Y = -this->Ymax;
+            Log.verbose(DebugPrint::Function::ZeroExport, "Pid::loop: Y = %d limit to %d ", this->Y, -this->Ymax);
+        }
+        if (this->Y > this->Ymax) {
             this->Y = this->Ymax;
-            Log.verbose(DebugPrint::Function::ZeroExport, "loop() limit Y = %d", this->Y);
+            Log.verbose(DebugPrint::Function::ZeroExport, "Pid::loop: Y = %d limit to %d ", this->Y, this->Ymax);
         }
 
-        Log.info(DebugPrint::Function::ZeroExport, "loop() E = %d Yp = %d Yi = %d Yd = %d Y = %d", this->E, yp, yi, yd,
-                 this->Y);
+        Log.info(DebugPrint::Function::ZeroExport, "Pid::loop: E = %d Yp = %d Yi = %d Yd = %d Y = %d", this->E, yp, yi,
+                 yd, this->Y);
     }
 }
 
