@@ -69,3 +69,50 @@ TEST(SampleWindowTest, ConsumeLatestReturnsLastPushedValueAndResetsNewCount) {
     EXPECT_EQ(window.newSamplesCount(), 0);
     EXPECT_EQ(window.validSamplesCount(), 2);
 }
+TEST(SampleWindowTest, CapsNewSamplesCountAtMaxSize) {
+    SampleWindow<int32_t, 4> window;
+
+    // Push more samples than MaxSize without consuming
+    for (int32_t i = 1; i <= 10; ++i) {
+        window.push(i * 10);
+    }
+
+    // Both validSamplesCount and newSamplesCount must be capped at MaxSize (4)
+    EXPECT_EQ(window.validSamplesCount(), 4);
+    EXPECT_EQ(window.newSamplesCount(), 4);
+    // Only the last 4 values (70, 80, 90, 100) must remain in the window
+    EXPECT_EQ(window.consumeAvg(), 85);
+    EXPECT_EQ(window.newSamplesCount(), 0);
+}
+
+TEST(SampleWindowTest, PushAfterClearMaintainsConsistentHeadPosition) {
+    SampleWindow<int32_t, 3> window;
+
+    window.push(10);
+    window.push(20);
+    window.clear();
+
+    // Pushing after clear() must only expose newly added values
+    window.push(35);
+    EXPECT_EQ(window.validSamplesCount(), 1);
+    EXPECT_EQ(window.newSamplesCount(), 1);
+    EXPECT_EQ(window.consumeLatest(), 35);
+    EXPECT_EQ(window.consumeAvg(), 35);
+
+    window.push(45);
+    EXPECT_EQ(window.validSamplesCount(), 2);
+    EXPECT_EQ(window.consumeMin(), 35);
+    EXPECT_EQ(window.consumeMax(), 45);
+}
+
+TEST(SampleWindowTest, ConsumeLatestAfterClearReturnsDefault) {
+    SampleWindow<int32_t, 5> window;
+
+    window.push(42);
+    window.push(99);
+    window.clear();
+
+    EXPECT_EQ(window.consumeLatest(), 0);
+    EXPECT_EQ(window.newSamplesCount(), 0);
+    EXPECT_EQ(window.validSamplesCount(), 0);
+}

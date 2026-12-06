@@ -6,7 +6,7 @@ import os
 def test_module(name):
     if name.startswith(("SchedulerTest.")):
         return "Core"
-    if name.startswith(("SunEventsTest.", "HelperTest.", "MutexLockTest.")):
+    if name.startswith(("SunEventsTest.", "HelperTest.", "MutexLockTest.", "SampleWindowTest.")):
         return "Utils"
     if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.")):
         return "HM"

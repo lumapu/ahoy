@@ -10,9 +10,6 @@
     #include "plugins/zeroExport/ZeroExport_Cfg.h"
     #include <esp_task_wdt.h>
 
-    #include "dataManager/DataRegistry.hpp"
-    #include "utils/Scheduler.hpp"
-
 ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     : id {id}
     , pos {0}

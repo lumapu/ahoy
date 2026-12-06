@@ -717,3 +717,28 @@ TEST_F(ZeroExportPowerTest, RegulatesAssignedPhasesEvenWhenTheirCorrectionsCance
     EXPECT_EQ(group.pid[2].getX(), -120);
     EXPECT_EQ(app.requests.size(), 2U);
 }
+
+TEST(ZeroExportConfigTest, ClearPowerResetsOnlySelectedChannel) {
+    ZeroExport_Cfg cfg(0);
+    cfg.pmValues = 2;
+
+    // Fill PowerSum until threshold is reached (pmIsChanged becomes true)
+    cfg.setPower(Powermeter_DataField::PowerSum, 100);
+    cfg.setPower(Powermeter_DataField::PowerSum, 200);
+    EXPECT_EQ(cfg.getPowerNewValues(Powermeter_DataField::PowerSum), 2);
+    EXPECT_TRUE(cfg.pmIsChanged);
+
+    // Also store a value for PowerL1
+    cfg.setPower(Powermeter_DataField::PowerL1, 50);
+
+    // Clear PowerSum only
+    cfg.clearPower(Powermeter_DataField::PowerSum);
+
+    EXPECT_EQ(cfg.getPowerNewValues(Powermeter_DataField::PowerSum), 0);
+    EXPECT_EQ(cfg.getPowerAvg(Powermeter_DataField::PowerSum), 0);
+    EXPECT_FALSE(cfg.pmIsChanged);
+
+    // PowerL1 must retain its buffered value
+    EXPECT_EQ(cfg.getPowerNewValues(Powermeter_DataField::PowerL1), 1);
+    EXPECT_EQ(cfg.getPower(Powermeter_DataField::PowerL1), 50);
+}

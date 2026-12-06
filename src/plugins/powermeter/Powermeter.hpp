@@ -48,6 +48,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         // bitmask of data fields to publish in acceptResult()
         static constexpr uint8_t AllFields = 0xFF;
         static constexpr uint8_t fieldBit(Powermeter_DataField f) { return 1U << static_cast<uint8_t>(f); }
+        static_assert(static_cast<unsigned>(Powermeter_DataField::EnergyExport) < 8, "updated mask too small");
 
     public:
         Powermeter(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
