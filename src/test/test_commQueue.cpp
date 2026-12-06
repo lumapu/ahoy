@@ -38,11 +38,18 @@ public:
 using QueueElement = TestableCommQueue::QueueElement;
 constexpr uint8_t DefaultAttempts = TestableCommQueue::DefaultAttempts;
 
+// HM serials (prefix 0x1141...); the real Inverter requires a serial number
+static AhoyLib::HmSerial makeSerial(uint64_t serial) {
+    AhoyLib::HmSerial s {};
+    s.u64 = serial;
+    return s;
+}
+
 class CommQueueTest : public ::testing::Test {
 protected:
     TestableCommQueue queue;
-    Inverter iv0;
-    Inverter iv1;
+    Inverter iv0 {makeSerial(0x114182001234ULL)};
+    Inverter iv1 {makeSerial(0x114182001235ULL)};
 
     void SetUp() override {
         mock_millis = 1000;

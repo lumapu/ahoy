@@ -31,16 +31,41 @@ class TestNrfRadio : public NrfRadio {
         bool callCheckIvSerial(const uint8_t buf[], Inverter* iv) { return checkIvSerial(buf, iv); }
 };
 
-Inverter makeTestInverter(uint8_t index, uint64_t radioId, AhoyLib::Generation gen = AhoyLib::Generation::HM) {
-    Inverter iv(index);
-    iv.info.generation   = gen;
-    iv.info.radioId.u64  = radioId;
-    iv.info.serial.u64   = 0x114182001234ULL;
-    iv.multiFrame.active = false;
-    iv.mAckCount         = 0u;
-    iv.mDtuTxCnt         = 0u;
-    return iv;
-}
+// Real Inverter, constructed in place (HeuristicInverter keeps a reference to its Inverter, so it must not be
+// copied or returned by value). The serial selects the generation: HM/MI enable the TX channel heuristics.
+class TestInverter : public Inverter {
+    public:
+        TestInverter(uint8_t index, uint64_t radioId, AhoyLib::Generation gen = AhoyLib::Generation::HM)
+            : Inverter(makeSerial(gen)) {
+            setIndex(index);
+            info.radioId.u64 = radioId;
+        }
+
+    private:
+        static AhoyLib::HmSerial makeSerial(AhoyLib::Generation gen) {
+            AhoyLib::HmSerial serial {};
+            serial.u64 = (gen == AhoyLib::Generation::MI) ? 0x104182001234ULL : 0x114182001234ULL;
+            return serial;
+        }
+};
+
+// Radio attached to an Inverter to observe what Inverter::send() hands to its radio.
+// It reports CMT so that HeuristicInverter never treats it as an NrfRadio.
+class SpyRadio : public Radio {
+    public:
+        struct Sent { Inverter* iv; HmPacketId pid; };
+
+        Type getRadioType() const override { return Type::CMT; }
+        bool isSupported(Generation) const override { return true; }
+        uint32_t loop(void) override { return 0u; }
+        String describeRxChannel(uint8_t, int8_t) override { return String(); }
+        void send(Inverter* iv, const HmPacketId pid, const PacketArgs&) override { sent.push_back({iv, pid}); }
+        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+        bool sendFirmware(Inverter*, uint8_t, const uint8_t*, uint8_t) override { return false; }
+        #endif
+
+        std::vector<Sent> sent;
+};
 
 class NrfRadioTest : public ::testing::Test {
     protected:
@@ -54,6 +79,10 @@ class NrfRadioTest : public ::testing::Test {
             getMockTask().reset();
 
             gpio_set_level(static_cast<gpio_num_t>(16), 1u);
+
+            // Inverter::multiFrame is static and uses ms-timers of the global Scheduler
+            Timer.setup();
+            Inverter::multiFrame.active = false;
         }
 };
 
@@ -153,7 +182,7 @@ TEST_F(NrfRadioTest, HandleIntrHandlesNullAndActiveTaskHandle) {
 
 TEST_F(NrfRadioTest, CheckIvSerialMatchesBytesOneThroughFour) {
     TestNrfRadio radio;
-    Inverter iv = makeTestInverter(0u, 0x000000AABBCCDDEEULL);
+    TestInverter iv(0u, 0x000000AABBCCDDEEULL);
 
     uint8_t matchingBuf[8] = {
         0x95u, iv.info.radioId.b[1], iv.info.radioId.b[2], iv.info.radioId.b[3], iv.info.radioId.b[4], 0u, 0u, 0u};
@@ -170,8 +199,8 @@ TEST_F(NrfRadioTest, CheckIvSerialMatchesBytesOneThroughFour) {
 TEST_F(NrfRadioTest, SendConfiguresRetriesTracksCountersAndLogsDebugModes) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv   = makeTestInverter(1u, 0x0000001122334455ULL);
-    iv.powerLevel = 2u;
+    TestInverter iv(1u, 0x0000001122334455ULL);
+    iv.setPowerLevel(2u);
     radio.setRetriesNext(7u);
 
     HmPacket::StatusCommandArgs defaultArgs {};
@@ -190,19 +219,19 @@ TEST_F(NrfRadioTest, SendConfiguresRetriesTracksCountersAndLogsDebugModes) {
     EXPECT_GT(getMockChip().txFifo.size(), txCountBeforeFast);
 
     // IvRssi must NOT increment mDtuTxCnt
-    iv.heuristics.txChannelId = 1u; // Force new channel so stop() + transmit() path runs
+    iv.heuristics.txRfChId = 1u; // Force new channel so stop() + transmit() path runs
     radio.send(&iv, HmPacketId::IvRssi, defaultArgs);
     EXPECT_EQ(iv.mDtuTxCnt, 2u);
 
     // WriteGridProfile forces 15 retries
     HmPacket::WriteMultiFrameArgs gridProfileArgs {};
-    iv.heuristics.txChannelId = 2u;
+    iv.heuristics.txRfChId = 2u;
     radio.send(&iv, HmPacketId::WriteGridProfile, gridProfileArgs);
     EXPECT_EQ(iv.mDtuTxCnt, 3u);
     EXPECT_EQ(getMockChip().regs[0x04] & 0x0Fu, 15u);
 
     // Retransmit subcommand (>= ALL_FRAMES) skips setRetries (keeps previous 15 retries)
-    iv.heuristics.txChannelId = 3u;
+    iv.heuristics.txRfChId = 3u;
     HmPacket::StatusCommandArgs retransmitArgs {};
     retransmitArgs.sub = ALL_FRAMES | 0x01u;
     radio.send(&iv, HmPacketId::StatusAndCommand, retransmitArgs);
@@ -236,7 +265,7 @@ TEST_F(NrfRadioTest, InnerLoopReturnsEarlyWhenIdleOrLastIvIsNull) {
 TEST_F(NrfRadioTest, InnerLoopRecoversMissedLevelTriggeredIrq) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv  = makeTestInverter(0u, 0x0000001122334455ULL);
+    TestInverter iv(0u, 0x0000001122334455ULL);
     radio.lastIv = &iv;
 
     // Simulate active-low IRQ pin held low without handleIntr() having been called
@@ -253,7 +282,7 @@ TEST_F(NrfRadioTest, InnerLoopRecoversMissedLevelTriggeredIrq) {
 TEST_F(NrfRadioTest, InnerLoopTxIrqTransitionsToRxWithCorrectGenerationOffset) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter hmIv = makeTestInverter(0u, 0x0000001122334455ULL, AhoyLib::Generation::HM);
+    TestInverter hmIv(0u, 0x0000001122334455ULL, AhoyLib::Generation::HM);
     radio.lastIv  = &hmIv;
 
     // HM generation uses RX channel offset 3
@@ -276,7 +305,7 @@ TEST_F(NrfRadioTest, InnerLoopTxIrqTransitionsToRxWithCorrectGenerationOffset) {
     // MI generation uses RX channel offset 2 and handles MAX_RT without incrementing mAckCount
     TestNrfRadio miRadio;
     miRadio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter miIv            = makeTestInverter(1u, 0x0000005544332211ULL, AhoyLib::Generation::MI);
+    TestInverter miIv(1u, 0x0000005544332211ULL, AhoyLib::Generation::MI);
     miRadio.lastIv           = &miIv;
     getMockChip().regs[0x07] = Nrf24::IrqMaxRt;
     miRadio.handleIntr();
@@ -289,12 +318,18 @@ TEST_F(NrfRadioTest, InnerLoopTxIrqTransitionsToRxWithCorrectGenerationOffset) {
 }
 
 TEST_F(NrfRadioTest, InnerLoopHandlesMultiFrameContinuationAndExpiration) {
+    constexpr uint32_t MultiFrameTimeoutMs = 3000u;
+
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv           = makeTestInverter(0u, 0x0000001122334455ULL);
-    iv.multiFrame.active  = true;
-    iv.multiFrame.pid     = HmPacketId::StatusAndCommand;
-    iv.multiFrame.elapsed = false;
+    TestInverter iv(0u, 0x0000001122334455ULL);
+    auto spy = std::make_shared<SpyRadio>();
+    iv.setRadio(spy);
+
+    // Real multi-frame state: active with a pending (not yet elapsed) scheduler timeout
+    uint8_t payload[1] = {0u};
+    iv.multiFrame.start(payload, sizeof(payload), HmPacketId::StatusAndCommand, MultiFrameTimeoutMs);
+
     HmPacket::StatusCommandArgs args {};
     radio.send(&iv, HmPacketId::StatusAndCommand, args);
     // Active, non-elapsed multiFrame triggers next iv->send() and stays out of RX mode
@@ -302,20 +337,25 @@ TEST_F(NrfRadioTest, InnerLoopHandlesMultiFrameContinuationAndExpiration) {
     radio.handleIntr();
     radio.runInnerLoop();
     EXPECT_FALSE(radio.nrfIsInRxMode);
-    EXPECT_EQ(iv.sendCallCount, 1u);
-    // Once multiFrame elapses, radio clears active flag and enters RX mode
-    iv.multiFrame.elapsed    = true;
+    ASSERT_EQ(spy->sent.size(), 1u);
+    EXPECT_EQ(spy->sent.front().iv, &iv);
+    EXPECT_EQ(spy->sent.front().pid, HmPacketId::StatusAndCommand);
+
+    // Once the multiFrame timeout elapses, radio clears active flag and enters RX mode
+    mock_millis += MultiFrameTimeoutMs + 1u;
+    Timer.loop();
     getMockChip().regs[0x07] = Nrf24::IrqTxDs;
     radio.handleIntr();
     radio.runInnerLoop();
     EXPECT_FALSE(iv.multiFrame.active);
     EXPECT_TRUE(radio.nrfIsInRxMode);
+    EXPECT_EQ(spy->sent.size(), 1u); // no further frame after expiration
 }
 
 TEST_F(NrfRadioTest, InnerLoopSwitchesRxChannelsOnTimeoutForNormalAndVersionRequests) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv = makeTestInverter(0u, 0x0000001122334455ULL);
+    TestInverter iv(0u, 0x0000001122334455ULL);
     HmPacket::StatusCommandArgs args {};
     // Normal request pendulates between rxChannelIndex and (rxChannelIndex + 4) % 5
     radio.send(&iv, HmPacketId::StatusAndCommand, args);
@@ -338,7 +378,7 @@ TEST_F(NrfRadioTest, InnerLoopSwitchesRxChannelsOnTimeoutForNormalAndVersionRequ
     EXPECT_FALSE(radio.rxPendular);
     EXPECT_EQ(radio.tempRxChannelIndex, 3u);
     // GetIvRFVersion steps sequentially (+1 % 5) across all channels
-    iv.heuristics.txChannelId = 1u;
+    iv.heuristics.txRfChId = 1u;
     radio.send(&iv, HmPacketId::GetIvRFVersion, args);
     getMockChip().regs[0x07] = Nrf24::IrqTxDs;
     radio.handleIntr();
@@ -352,7 +392,7 @@ TEST_F(NrfRadioTest, InnerLoopSwitchesRxChannelsOnTimeoutForNormalAndVersionRequ
 TEST_F(NrfRadioTest, InnerLoopRxProcessesFramesFiltersForeignInvertersAndFiresLastFrameCallback) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv = makeTestInverter(0u, 0x000000AABBCCDDEEULL);
+    TestInverter iv(0u, 0x000000AABBCCDDEEULL);
     HmPacket::StatusCommandArgs args {};
     uint8_t callbackFrame  = 0u;
     uint32_t callbackCount = 0u;
@@ -390,7 +430,7 @@ TEST_F(NrfRadioTest, InnerLoopRxProcessesFramesFiltersForeignInvertersAndFiresLa
     EXPECT_TRUE(radio.nrfIsInRxMode);
     EXPECT_FALSE(radio.isRxInit);
     EXPECT_EQ(callbackCount, 0u);
-    EXPECT_EQ(iv.fragmentCount, 1u);
+    EXPECT_EQ(iv.getFragmentCnt(), 1u);
     std::queue<packet_t> rxBatch1 = radio.takeReceivedFrames();
     ASSERT_EQ(rxBatch1.size(), 1u);
     EXPECT_EQ(rxBatch1.front().rssi, -63);
@@ -421,8 +461,8 @@ TEST_F(NrfRadioTest, InnerLoopRxProcessesFramesFiltersForeignInvertersAndFiresLa
 TEST_F(NrfRadioTest, InnerLoopRxStopsImmediatelyForSingleFragmentMissingRequest) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv              = makeTestInverter(0u, 0x000000AABBCCDDEEULL);
-    iv.singleFragmentMissing = true;
+    TestInverter iv(0u, 0x000000AABBCCDDEEULL);
+    iv.registerSingleFragmentMissingRequest();
     HmPacket::StatusCommandArgs args {};
     radio.send(&iv, HmPacketId::StatusAndCommand, args);
     getMockChip().regs[0x07] = Nrf24::IrqTxDs;
@@ -447,7 +487,7 @@ TEST_F(NrfRadioTest, InnerLoopRxStopsImmediatelyForSingleFragmentMissingRequest)
 TEST_F(NrfRadioTest, ConcurrentIrqAndInnerLoopRemainsRaceFree) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
-    Inverter iv  = makeTestInverter(0u, 0x0000001122334455ULL);
+    TestInverter iv(0u, 0x0000001122334455ULL);
     radio.lastIv = &iv;
 
     std::atomic<bool> stop {false};

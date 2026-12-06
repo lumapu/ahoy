@@ -2,15 +2,20 @@
 #include <optional>
 
 // Enable the plugin code only in this native test translation unit.
+#ifndef ENABLE_PLUGIN_POWERMETER
 #define ENABLE_PLUGIN_POWERMETER
+#endif
 #define ENABLE_PLUGIN_ZEROEXPORT
 
 #include "dataManager/DataRegistry.cpp"
 #include "dataManager/DataStore.cpp"
 #include "plugins/zeroExport/ZeroExport_Cfg.cpp"
 #include "plugins/zeroExport/ZeroExport_Cfg_Inverter.cpp"
+#include "hm/HmInverterCommunication.cpp"
+#include "hm/HeuristicInverter.cpp"
 
 #include "hm/HmSystem.hpp"
+#include "test/helpers/TestApp.hpp"
 #include "utils/ConfigRegistry.hpp"
 #include "utils/mqttHelper.h"
 #include "config/plugins/zeroExport/SettingZeroExport.h"
@@ -103,13 +108,33 @@ protected:
     const unsigned long previousMillis = mock_millis;
     const uint32_t previousTimestamp = Timer.getTimestamp();
     HmSystem system;
-    IApp app;
+    TestApp app;
     SettingZeroExport settings;
     ZeroExport plugin{&app, &system};
     const DataManagement::SubscriptionTopic topic =
         DataManagement::SubscriptionTopic::makePowermeter(7, PowerSum);
 
+    // The real Inverter derives availability from its heartbeat timestamp (0 = never seen) and
+    // "producing" from the last AC power value.
+    static void setAvailable(Inverter& iv, bool available) { iv.setHeartbeat(available ? Timer.getTimestamp() : 0); }
+    static void setProducing(Inverter& iv, bool producing) { iv.setAcPower(producing ? 100.0f : 0.0f); }
+
+    // Keep inverters that are currently alive within the heartbeat window while the test clock moves.
+    void refreshHeartbeats() {
+        for (const uint8_t id : {0, 1}) {
+            auto* iv = system.findInverterById(id);
+            if (iv->lastHeartbeat != 0)
+                iv->setHeartbeat(Timer.getTimestamp());
+        }
+    }
+
     void SetUp() override {
+        Timer.setTimestamp(1000); // a heartbeat of 0 would mean "never seen"
+        for (const uint8_t id : {0, 1}) {
+            auto* iv = system.findInverterById(id);
+            setAvailable(*iv, true);
+            setProducing(*iv, true);
+        }
         Data.clear();
         settings.enabled = true;
     }
@@ -147,6 +172,7 @@ protected:
     void advanceTo(uint32_t offsetSeconds) {
         Timer.setTimestamp(1000 + offsetSeconds);
         mock_millis = previousMillis + 10000 + 1000 * offsetSeconds;
+        refreshHeartbeats();
     }
 
     void sample(uint32_t offsetSeconds, float watts) {
@@ -274,7 +300,7 @@ TEST_F(ZeroExportPowerTest, DoesNotSendACommandFromExpiredMeterData) {
     group.powerTolerance = 5;
     auto& config = enableInverter(group, 200);
     auto* inverter = system.findInverterById(0);
-    inverter->available = false;
+    setAvailable(*inverter, false);
     plugin.setup(&settings);
 
     sample(0, 80);
@@ -282,7 +308,7 @@ TEST_F(ZeroExportPowerTest, DoesNotSendACommandFromExpiredMeterData) {
     EXPECT_TRUE(app.requests.empty());
     EXPECT_EQ(group.pid[0].getY(), 80);
 
-    inverter->available = true;
+    setAvailable(*inverter, true);
     advanceTo(PowerTtl);
     plugin.loop();
     EXPECT_TRUE(app.requests.empty());
@@ -341,7 +367,7 @@ TEST_F(ZeroExportPowerTest, StartsAndStopsTheInverterAndRestoresItsMinimumAfterA
     auto& config = enableInverter(group, 200);
     config.turnOff = true;
     auto* inverter = system.findInverterById(0);
-    inverter->producing = false;
+    setProducing(*inverter, false);
     plugin.setup(&settings);
 
     for (uint32_t second = 0; second < 6; ++second) {
@@ -355,7 +381,7 @@ TEST_F(ZeroExportPowerTest, StartsAndStopsTheInverterAndRestoresItsMinimumAfterA
     Timer.loop();
     EXPECT_EQ(config.waitAck, 119);
 
-    inverter->producing = true;
+    setProducing(*inverter, true);
     plugin.eventAckSetPower(inverter);
     ASSERT_EQ(app.requests.size(), 2U);
     EXPECT_EQ(app.requests.back().command, HmSubControlCmd::ActivePowerContr);

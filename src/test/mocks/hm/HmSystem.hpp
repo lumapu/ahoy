@@ -5,16 +5,25 @@
 
 #pragma once
 
-#include <vector>
-
 #include "hm/HmInverter.hpp"
 #include "hm/hmDefines.h"
 #include "hm/common/AhoyTypes.hpp"
 
-constexpr auto AbsolutNonPersistent = static_cast<uint16_t>(AhoyLib::ActivePowerControlType::AbsolutNonPersistent);
-
+// Slim stand-in for HmSystem: it only owns two real Inverter objects (index 0 and 1) and does
+// not pull in radios, MaxPower or the aggregation subscriber of the real HmSystem.
 class HmSystem {
 public:
+    HmSystem() : inverter(makeSerial(0x114182001234ULL)), secondInverter(makeSerial(0x114182001235ULL)) {
+        inverter.setIndex(0);
+        secondInverter.setIndex(1);
+        inverter.enable       = true;
+        secondInverter.enable = true;
+    }
+
+    // Inverter holds a reference-carrying HeuristicInverter and must stay where it was constructed.
+    HmSystem(const HmSystem&)            = delete;
+    HmSystem& operator=(const HmSystem&) = delete;
+
     Inverter* findInverterById(uint8_t id) {
         if (inverter.getIndex() == id)
             return &inverter;
@@ -22,21 +31,12 @@ public:
     }
 
 private:
-    Inverter inverter;
-    Inverter secondInverter{1};
-};
-
-class IApp {
-public:
-    struct Request {
-        HmSubControlCmd command;
-        uint16_t limitInTenthsOfWatts;
-    };
-    std::vector<Request> requests;
-    bool acceptRequest = true;
-
-    bool setControlRequest(Inverter* inverter, uint8_t command) {
-        requests.push_back({static_cast<HmSubControlCmd>(command), inverter->powerLimitSetPoint.first});
-        return acceptRequest;
+    static AhoyLib::HmSerial makeSerial(uint64_t serial) {
+        AhoyLib::HmSerial s {};
+        s.u64 = serial;
+        return s;
     }
+
+    Inverter inverter;
+    Inverter secondInverter;
 };
