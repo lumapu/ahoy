@@ -178,9 +178,8 @@ uint8_t ZeroExport_Cfg::getBufferIndex(Powermeter_DataField target) {
 
 void ZeroExport_Cfg::setPower(Powermeter_DataField target, int32_t power) {
     uint8_t i = getBufferIndex(target);
-    this->pmWindows[i].push(power, Timer.getTimestamp(), DataManagement::DataRegistry::DefaultTtlPowermeter);
-    if (this->pmWindows[i].validCount(Timer.getTimestamp(), DataManagement::DataRegistry::DefaultTtlPowermeter) >=
-        pmValues) {
+    this->pmWindows[i].push(power);
+    if (this->pmWindows[i].newSamplesCount() >= this->pmValues) {
         this->pmIsChanged = true;
     }
 }
@@ -192,23 +191,26 @@ int32_t ZeroExport_Cfg::getPower(Powermeter_DataField target) {
 
 int32_t ZeroExport_Cfg::getPowerMin(Powermeter_DataField target) {
     this->pmIsChanged = false;
-    return this->pmWindows[getBufferIndex(target)].consumeMin(this->pmValues);
+    return this->pmWindows[getBufferIndex(target)].consumeMin();
 }
 
 int32_t ZeroExport_Cfg::getPowerAvg(Powermeter_DataField target) {
     this->pmIsChanged = false;
-    return this->pmWindows[getBufferIndex(target)].consumeAvg(this->pmValues);
+    return this->pmWindows[getBufferIndex(target)].consumeAvg();
 }
 
 int32_t ZeroExport_Cfg::getPowerMax(Powermeter_DataField target) {
     this->pmIsChanged = false;
-    return this->pmWindows[getBufferIndex(target)].consumeMax(this->pmValues);
+    return this->pmWindows[getBufferIndex(target)].consumeMax();
 }
 
 uint8_t ZeroExport_Cfg::getPowerNewValues(Powermeter_DataField target) {
-    const uint32_t now = Timer.getTimestamp();
-    const uint32_t ttl = DataManagement::DataRegistry::DefaultTtlPowermeter;
-    return this->pmWindows[getBufferIndex(target)].validCount(now, ttl);
+    return this->pmWindows[getBufferIndex(target)].newSamplesCount();
+}
+
+void ZeroExport_Cfg::clearPower(Powermeter_DataField target) {
+    this->pmIsChanged = false;
+    this->pmWindows[getBufferIndex(target)].clear();
 }
 
 uint8_t ZeroExport_Cfg::getTemp(Powermeter_DataField target) { return 0; }

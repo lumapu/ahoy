@@ -70,6 +70,7 @@ class ZeroExport_Cfg {
         int32_t getPowerAvg(Powermeter_DataField target = Powermeter_DataField::PowerSum);
         int32_t getPowerMax(Powermeter_DataField target = Powermeter_DataField::PowerSum);
         uint8_t getPowerNewValues(Powermeter_DataField target = Powermeter_DataField::PowerSum);
+        void clearPower(Powermeter_DataField target = Powermeter_DataField::PowerSum);
 
         uint8_t getTemp(Powermeter_DataField target = Powermeter_DataField::PowerSum);
         uint8_t getRedTemp(Powermeter_DataField target = Powermeter_DataField::PowerSum);

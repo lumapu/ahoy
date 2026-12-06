@@ -4,6 +4,10 @@ import os
 
 
 def test_module(name):
+    if name.startswith(("SchedulerTest.")):
+        return "Core"
+    if name.startswith(("SunEventsTest.", "HelperTest.", "MutexLockTest.")):
+        return "Utils"
     if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.")):
         return "HM"
     if name.startswith(("ComponentControlTest.", "ComponentTest.")):
@@ -12,7 +16,7 @@ def test_module(name):
         return "Data Manager"
     if name.startswith(("MqttTopicTest.", "MqttPayloadTest.", "MqttSubscriberTest.")):
         return "MQTT"
-    if name.startswith(("HttpUrlParserTest.", "HttpHeaderParserTest.", "HttpHeaderParserDetailTest.", "HttpChunkedDecoderTest.", "HttpRequestBuilderTest.", "HttpTypesTest.", "BufferStreamTest.", "HttpClientQueueTest.")):
+    if name.startswith(("HttpUrlParserTest.", "HttpHeaderParserTest.", "HttpHeaderParserDetailTest.", "HttpChunkedDecoderTest.", "HttpRequestBuilderTest.", "HttpTypesTest.", "BufferStreamTest.", "HttpClientQueueTest.", "HttpRequestContextTest.", "AsyncTcpConnectionTest.", "TcpConnectionInterfaceTest.")):
         return "Http"
     if name.startswith(("Powermeter", "Shelly3EmHttpTest.", "ShellyPro3EmHttpTest.")):
         return "Power Meter"
@@ -38,7 +42,7 @@ def main():
         passed_count = 0
         failed_cases = []
         runner_error_count = 0
-        module_counts = {module: Counter() for module in ("HM", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
+        module_counts = {module: Counter() for module in ("Core", "Utils", "HM", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
 
         for suite in suites:
             cases = suite.get("test_cases") or suite.get("cases") or []

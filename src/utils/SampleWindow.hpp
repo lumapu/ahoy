@@ -12,97 +12,81 @@
 template <typename T, uint8_t MaxSize> //
 class SampleWindow {
     public:
-        struct Sample {
-                T value {};
-                uint32_t timestamp {0};
-        };
-
-    public:
         SampleWindow()
             : buffer {}
             , head {MaxSize - 1}
-            , count {0} //
+            , count {0}
+            , newCount {0} //
         {}
 
-        void push(T value, uint32_t timestamp, uint32_t ttl) {
-            purgeExpired(timestamp, ttl);
+        void push(T value) {
             this->head               = (this->head + 1) % MaxSize;
-            this->buffer[this->head] = {value, timestamp};
+            this->buffer[this->head] = value;
             if (this->count < MaxSize) {
                 this->count++;
             }
+            if (this->newCount < MaxSize) {
+                this->newCount++;
+            }
         }
 
-        uint8_t validCount(uint32_t now, uint32_t ttl) {
-            purgeExpired(now, ttl);
-            return this->count;
-        }
+        uint8_t newSamplesCount() const { return this->newCount; }
 
-        void clear() { this->count = 0; }
+        uint8_t validSamplesCount() const { return this->count; }
+
+        void clear() {
+            this->count    = 0;
+            this->newCount = 0;
+        }
 
         T consumeLatest() {
-            T val = this->buffer[this->head].value;
-            clear();
-            return val;
+            if (this->count == 0)
+                return T {};
+            this->newCount = 0;
+            return this->buffer[this->head];
         }
 
-        T consumeMin(uint8_t window) {
-            uint8_t n = effectiveWindow(window);
-            if (n == 0)
+        T consumeMin() {
+            if (this->count == 0)
                 return T {};
-            T res = atReverse(0).value;
-            for (uint8_t k = 1; k < n; ++k) {
-                res = std::min(res, atReverse(k).value);
+            T res = atReverse(0);
+            for (uint8_t k = 1; k < this->count; ++k) {
+                res = std::min(res, atReverse(k));
             }
-            clear();
+            this->newCount = 0;
             return res;
         }
 
-        T consumeMax(uint8_t window) {
-            uint8_t n = effectiveWindow(window);
-            if (n == 0)
+        T consumeMax() {
+            if (this->count == 0)
                 return T {};
-            T res = atReverse(0).value;
-            for (uint8_t k = 1; k < n; ++k) {
-                res = std::max(res, atReverse(k).value);
+            T res = atReverse(0);
+            for (uint8_t k = 1; k < this->count; ++k) {
+                res = std::max(res, atReverse(k));
             }
-            clear();
+            this->newCount = 0;
             return res;
         }
 
-        T consumeAvg(uint8_t window) {
-            uint8_t n = effectiveWindow(window);
-            if (n == 0)
+        T consumeAvg() {
+            if (this->count == 0)
                 return T {};
             int64_t sum = 0;
-            for (uint8_t k = 0; k < n; ++k) {
-                sum += atReverse(k).value;
+            for (uint8_t k = 0; k < this->count; ++k) {
+                sum += atReverse(k);
             }
-            clear();
-            return static_cast<T>(sum / n);
+            this->newCount = 0;
+            return static_cast<T>(sum / this->count);
         }
 
     private:
-        void purgeExpired(uint32_t now, uint32_t ttl) {
-            uint8_t valid = 0;
-            for (uint8_t k = 0; k < this->count; ++k) {
-                if ((now - atReverse(k).timestamp) < ttl) {
-                    valid++;
-                } else {
-                    break;
-                }
-            }
-            this->count = valid;
-        }
-
-        uint8_t effectiveWindow(uint8_t window) const { return std::min<uint8_t>({window, this->count, MaxSize}); }
-
-        const Sample& atReverse(uint8_t offset) const {
+        T atReverse(uint8_t offset) const {
             uint8_t idx = (this->head + MaxSize - offset) % MaxSize;
             return this->buffer[idx];
         }
 
-        std::array<Sample, MaxSize> buffer;
+        std::array<T, MaxSize> buffer;
         uint8_t head;
         uint8_t count;
+        uint8_t newCount;
 };
