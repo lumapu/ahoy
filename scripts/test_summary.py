@@ -18,6 +18,7 @@ def test_module(name):
         return "Power Meter"
     if name.startswith(("PidTest.", "ZeroExport", "AcReduction/AcFallschirmTest.")):
         return "Zero Export"
+    print(f"Group Other: {name}")
     return "Other"
 
 
