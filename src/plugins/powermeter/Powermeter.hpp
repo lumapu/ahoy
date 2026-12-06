@@ -45,6 +45,10 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
         enum class Phase { Sum, L1, L2, L3 };
 
+        // bitmask of data fields to publish in acceptResult()
+        static constexpr uint8_t AllFields = 0xFF;
+        static constexpr uint8_t fieldBit(Powermeter_DataField f) { return 1U << static_cast<uint8_t>(f); }
+
     public:
         Powermeter(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Powermeter() = default;
@@ -77,7 +81,7 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         bool parseResultValue(PowermeterCfg& pmCfg, const std::string& topic, const std::string& payload);
         bool parseResult(PowermeterCfg& pmCfg, const std::string& topic, const std::string& payload);
 
-        void acceptResult(PowermeterCfg& pmCfg);
+        void acceptResult(PowermeterCfg& pmCfg, uint8_t updated = AllFields);
 
         #if defined(ENABLE_MQTT)
         void sendData(PowermeterCfg* cfg);

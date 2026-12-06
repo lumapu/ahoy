@@ -738,27 +738,39 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
     }
     #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
+    uint8_t updated = AllFields; // types that do not track their fields publish everything
+
     switch (pmCfg.type) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP)
         case Powermeter_Type::Shelly_3EM_http: {
         #warning "TODO: Shelly_3EM_http - untested"
         #warning "TODO: Shelly_3EM_http - parsen"
+            updated = 0;
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_power", value))
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_power", value)) {
                 pmCfg.powerSum = value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[0].power", value))
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[0].power", value)) {
                 pmCfg.powerL1 = value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].power", value))
+                updated |= fieldBit(Powermeter_DataField::PowerL1);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].power", value)) {
                 pmCfg.powerL2 = value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].power", value))
+                updated |= fieldBit(Powermeter_DataField::PowerL2);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].power", value)) {
                 pmCfg.powerL3 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL3);
+            }
 
             float total0 = 0, total1 = 0, total2 = 0;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[0].total", total0) &&
                 evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].total", total1) &&
                 evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].total", total2)) {
                 pmCfg.consum = (total0 + total1 + total2) / 1000.0f;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
 
             float ret0 = 0, ret1 = 0, ret2 = 0;
@@ -766,6 +778,7 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[1].total_returned", ret1) &&
                 evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emeters[2].total_returned", ret2)) {
                 pmCfg.deliver = (ret0 + ret1 + ret2) / 1000.0f;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             break;
         }
@@ -775,24 +788,31 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Shelly_Pro_3EM_http: {
         #warning "TODO: Shelly_Pro_3EM_http - untested"
         #warning "TODO: Shelly_Pro_3EM_http - parsen"
+            updated = 0;
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.total_act_power", value)) {
                 pmCfg.powerSum = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.a_act_power", value)) {
                 pmCfg.powerL1 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL1);
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.b_act_power", value)) {
                 pmCfg.powerL2 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL2);
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.c_act_power", value)) {
                 pmCfg.powerL3 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL3);
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act", value)) {
                 pmCfg.consum = value / 1000;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "emdata:0.total_act_ret", value)) {
                 pmCfg.deliver = value / 1000;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             break;
         }
@@ -1291,7 +1311,7 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         }
     }
 
-    this->acceptResult(pmCfg);
+    this->acceptResult(pmCfg, updated);
 
     return false;
 }
@@ -1940,44 +1960,50 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
 }
     #endif /*ENABLE_MQTT*/
 
-void Powermeter::acceptResult(PowermeterCfg& pmCfg) {
-    Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerSum), pmCfg.powerSum,
-             DataRegistry::DefaultTtlPowermeter);
+void Powermeter::acceptResult(PowermeterCfg& pmCfg, uint8_t updated) {
+    if (updated & fieldBit(Powermeter_DataField::PowerSum))
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerSum), pmCfg.powerSum,
+                 DataRegistry::DefaultTtlPowermeter);
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerSum: %.3f", pmCfg.id, pmCfg.powerSum);
     #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
-    Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL1), pmCfg.powerL1,
-             DataRegistry::DefaultTtlPowermeter);
+    if (updated & fieldBit(Powermeter_DataField::PowerL1))
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL1), pmCfg.powerL1,
+                 DataRegistry::DefaultTtlPowermeter);
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerL1: %.3f", pmCfg.id, pmCfg.powerL1);
     #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
-    Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL2), pmCfg.powerL2,
-             DataRegistry::DefaultTtlPowermeter);
+    if (updated & fieldBit(Powermeter_DataField::PowerL2))
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL2), pmCfg.powerL2,
+                 DataRegistry::DefaultTtlPowermeter);
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerL2: %.3f", pmCfg.id, pmCfg.powerL2);
     #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
-    Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL3), pmCfg.powerL3,
-             DataRegistry::DefaultTtlPowermeter);
+    if (updated & fieldBit(Powermeter_DataField::PowerL3))
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::PowerL3), pmCfg.powerL3,
+                 DataRegistry::DefaultTtlPowermeter);
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc powerL3: %.3f", pmCfg.id, pmCfg.powerL3);
     #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
-    Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::EnergyImport), pmCfg.consum,
-             DataManagement::DataPoint::Infinity);
+    if (updated & fieldBit(Powermeter_DataField::EnergyImport))
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::EnergyImport), pmCfg.consum,
+                 DataManagement::DataPoint::Infinity);
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc consum: %.3f", pmCfg.id, pmCfg.consum);
     #endif /*ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS*/
 
-    Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::EnergyExport), pmCfg.deliver,
-             DataManagement::DataPoint::Infinity);
+    if (updated & fieldBit(Powermeter_DataField::EnergyExport))
+        Data.set(SubscriptionTopic::makePowermeter(pmCfg.id, Powermeter_DataField::EnergyExport), pmCfg.deliver,
+                 DataManagement::DataPoint::Infinity);
 
     #if defined(ENABLE_PLUGIN_POWERMETER_DIAGNOSTICS)
     Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d parseDoc deliver: %.3f", pmCfg.id, pmCfg.deliver);

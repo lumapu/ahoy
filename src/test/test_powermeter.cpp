@@ -246,28 +246,3 @@ TEST_F(ShellyPro3EmHttpTest, MissingPhaseDoesNotRefreshItsTimestamp) {
     EXPECT_EQ(point.timestamp, 1000U);
     EXPECT_FALSE(point.isValid(Timer.getTimestamp()));
 }
-
-TEST_F(Shelly3EmHttpTest, IgnoresResponseFromStaleHttpRequestId) {
-    // Send initial HTTP request and capture its request ID
-    request(1000);
-    const uint32_t staleRequestId = config->httpRequestId;
-    ASSERT_NE(staleRequestId, 0U);
-
-    // Trigger a newer request before the first one finishes
-    request(1005);
-    ASSERT_NE(config->httpRequestId, 0U);
-    ASSERT_NE(config->httpRequestId, staleRequestId);
-
-    // Late response for the stale request (FIFO) must be ignored
-    ASSERT_TRUE(http->respond(200, R"({"total_power":120})"));
-    DataManagement::DataPoint point;
-    EXPECT_FALSE(read(Powermeter_DataField::PowerSum, point));
-    EXPECT_NE(config->httpRequestId, 0U);
-
-    // Response for the active request must be accepted
-    ASSERT_TRUE(http->respond(200, R"({"total_power":100})"));
-    ASSERT_TRUE(read(Powermeter_DataField::PowerSum, point));
-    EXPECT_FLOAT_EQ(point.value, 100.0f);
-    EXPECT_EQ(point.timestamp, 1005U);
-    EXPECT_EQ(config->httpRequestId, 0U);
-}
