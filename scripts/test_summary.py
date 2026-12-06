@@ -4,7 +4,7 @@ import os
 
 
 def test_module(name):
-    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.")):
+    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.")):
         return "HM"
     if name.startswith(("ComponentControlTest.", "ComponentTest.")):
         return "Component"

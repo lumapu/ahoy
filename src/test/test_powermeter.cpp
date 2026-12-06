@@ -37,50 +37,49 @@ TEST(PowermeterJsonTest, DistinguishesZeroFromMissingOrInvalidPower) {
 
 namespace {
 class Shelly3EmHttpTest : public ::testing::Test {
-protected:
-    static constexpr uint8_t MeterId = 7;
-    static constexpr auto Ttl = DataManagement::DataRegistry::DefaultTtlPowermeter;
-    const unsigned long previousMillis = mock_millis;
-    const uint32_t previousTimestamp = Timer.getTimestamp();
-    std::shared_ptr<HttpClientQueue> http = std::make_shared<HttpClientQueue>();
-    SettingPowermeter settings;
-    unsigned updates = 0;
-    Powermeter meter{nullptr, nullptr, http, [this] { ++updates; }};
-    PowermeterCfg* config = meter.addCfg(std::make_unique<PowermeterCfg>(MeterId));
+    protected:
+        static constexpr uint8_t MeterId      = 7;
+        static constexpr auto Ttl             = DataManagement::DataRegistry::DefaultTtlPowermeter;
+        const unsigned long previousMillis    = mock_millis;
+        const uint32_t previousTimestamp      = Timer.getTimestamp();
+        std::shared_ptr<HttpClientQueue> http = std::make_shared<HttpClientQueue>();
+        SettingPowermeter settings;
+        unsigned updates = 0;
+        Powermeter meter {nullptr, nullptr, http, [this] { ++updates; }};
+        PowermeterCfg* config = meter.addCfg(std::make_unique<PowermeterCfg>(MeterId));
 
-    void SetUp() override {
-        Data.clear();
-        settings.enabled = true;
-        config->enabled = true;
-        config->type = Powermeter_Type::Shelly_3EM_http;
-        config->url = "http://meter.example/status";
-        meter.setup(&settings);
-    }
+        void SetUp() override {
+            Data.clear();
+            settings.enabled = true;
+            config->enabled  = true;
+            config->type     = Powermeter_Type::Shelly_3EM_http;
+            config->url      = "http://meter.example/status";
+            meter.setup(&settings);
+        }
 
-    void TearDown() override {
-        Data.clear();
-        mock_millis = previousMillis;
-        Timer.setTimestamp(previousTimestamp);
-        mock_psram_present = false;
-        ESP = {};
-    }
+        void TearDown() override {
+            Data.clear();
+            mock_millis = previousMillis;
+            Timer.setTimestamp(previousTimestamp);
+            mock_psram_present = false;
+            ESP                = {};
+        }
 
-    void request(uint32_t timestamp) {
-        Timer.setTimestamp(timestamp);
-        mock_millis += 10000;
-        config->state = Powermeter_State::SEND_REQUEST;
-        config->wait = 0;
-        meter.loop();
-    }
+        void request(uint32_t timestamp) {
+            Timer.setTimestamp(timestamp);
+            mock_millis += 10000;
+            config->state = Powermeter_State::SEND_REQUEST;
+            meter.loop();
+        }
 
-    void sample(uint32_t timestamp, const std::string& payload, int status = 200) {
-        request(timestamp);
-        ASSERT_TRUE(http->respond(status, payload));
-    }
+        void sample(uint32_t timestamp, const std::string& payload, int status = 200) {
+            request(timestamp);
+            ASSERT_TRUE(http->respond(status, payload));
+        }
 
-    bool read(Powermeter_DataField field, DataManagement::DataPoint& point) const {
-        return Data.getData(DataManagement::SubscriptionTopic::makePowermeter(MeterId, field), point);
-    }
+        bool read(Powermeter_DataField field, DataManagement::DataPoint& point) const {
+            return Data.getData(DataManagement::SubscriptionTopic::makePowermeter(MeterId, field), point);
+        }
 };
 } // namespace
 
@@ -186,9 +185,9 @@ TEST_F(Shelly3EmHttpTest, SchedulesRequestsAndRetriesAfterTimeout) {
 
 TEST_F(Shelly3EmHttpTest, IgnoresResponseAfterConfigurationReplacement) {
     request(1000);
-    auto replacement = std::make_unique<PowermeterCfg>(MeterId);
+    auto replacement     = std::make_unique<PowermeterCfg>(MeterId);
     replacement->enabled = true;
-    replacement->type = Powermeter_Type::Shelly_3EM_http;
+    replacement->type    = Powermeter_Type::Shelly_3EM_http;
     ASSERT_TRUE(meter.replaceCfg(std::move(replacement)));
     config = meter.findCfgById(MeterId);
 
@@ -202,15 +201,15 @@ TEST_F(Shelly3EmHttpTest, IgnoresResponseAfterConfigurationReplacement) {
 }
 
 TEST_F(Shelly3EmHttpTest, PublishesWithPsramAndPreservesPreviousDataOnLowMemory) {
-    settings.debug = true;
+    settings.debug     = true;
     mock_psram_present = true;
-    ESP.freePsram = 4096;
+    ESP.freePsram      = 4096;
     ASSERT_NO_FATAL_FAILURE(sample(1000, R"({"total_power":120})"));
 
     ESP.freePsram = 0;
     ASSERT_NO_FATAL_FAILURE(sample(1001, R"({"total_power":90})"));
     mock_psram_present = false;
-    ESP.maxAllocHeap = 0;
+    ESP.maxAllocHeap   = 0;
     ASSERT_NO_FATAL_FAILURE(sample(1002, R"({"total_power":80})"));
 
     DataManagement::DataPoint point;
@@ -220,11 +219,11 @@ TEST_F(Shelly3EmHttpTest, PublishesWithPsramAndPreservesPreviousDataOnLowMemory)
 }
 
 class ShellyPro3EmHttpTest : public Shelly3EmHttpTest {
-protected:
-    void SetUp() override {
-        Shelly3EmHttpTest::SetUp();
-        config->type = Powermeter_Type::Shelly_Pro_3EM_http;
-    }
+    protected:
+        void SetUp() override {
+            Shelly3EmHttpTest::SetUp();
+            config->type = Powermeter_Type::Shelly_Pro_3EM_http;
+        }
 };
 
 TEST_F(ShellyPro3EmHttpTest, PublishesOneWattAndRefreshesItsTimestamp) {
@@ -246,4 +245,29 @@ TEST_F(ShellyPro3EmHttpTest, MissingPhaseDoesNotRefreshItsTimestamp) {
     EXPECT_FLOAT_EQ(point.value, 80.0f);
     EXPECT_EQ(point.timestamp, 1000U);
     EXPECT_FALSE(point.isValid(Timer.getTimestamp()));
+}
+
+TEST_F(Shelly3EmHttpTest, IgnoresResponseFromStaleHttpRequestId) {
+    // Send initial HTTP request and capture its request ID
+    request(1000);
+    const uint32_t staleRequestId = config->httpRequestId;
+    ASSERT_NE(staleRequestId, 0U);
+
+    // Trigger a newer request before the first one finishes
+    request(1005);
+    ASSERT_NE(config->httpRequestId, 0U);
+    ASSERT_NE(config->httpRequestId, staleRequestId);
+
+    // Late response for the stale request (FIFO) must be ignored
+    ASSERT_TRUE(http->respond(200, R"({"total_power":120})"));
+    DataManagement::DataPoint point;
+    EXPECT_FALSE(read(Powermeter_DataField::PowerSum, point));
+    EXPECT_NE(config->httpRequestId, 0U);
+
+    // Response for the active request must be accepted
+    ASSERT_TRUE(http->respond(200, R"({"total_power":100})"));
+    ASSERT_TRUE(read(Powermeter_DataField::PowerSum, point));
+    EXPECT_FLOAT_EQ(point.value, 100.0f);
+    EXPECT_EQ(point.timestamp, 1005U);
+    EXPECT_EQ(config->httpRequestId, 0U);
 }
