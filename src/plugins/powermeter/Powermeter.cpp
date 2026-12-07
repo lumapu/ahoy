@@ -190,9 +190,6 @@ uint32_t Powermeter::loop() {
                         if (!pmCfg) {
                             Log.error(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request pmCfg not found", pmCfgId);
-                            pmCfg->nextState = Powermeter_State::FAILED;
-                            pmCfg->nextExec  = noWaitTime;
-                            this->triggerImmediateRun();
                             return;
                         }
 
