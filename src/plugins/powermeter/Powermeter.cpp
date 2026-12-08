@@ -839,24 +839,31 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
         #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - untested"
         #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - parsen"
+            updated = 0;
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value) && std::isfinite(value)) {
                 pmCfg.powerSum = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "a_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "a_act_power", value) && std::isfinite(value)) {
                 pmCfg.powerL1 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL1);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "b_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "b_act_power", value) && std::isfinite(value)) {
                 pmCfg.powerL2 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL2);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "c_act_power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "c_act_power", value) && std::isfinite(value)) {
                 pmCfg.powerL3 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL3);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "consumed_energy", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "consumed_energy", value) && std::isfinite(value)) {
                 pmCfg.consum = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "returned_energy", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "returned_energy", value) && std::isfinite(value)) {
                 pmCfg.deliver = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             break;
         }
@@ -893,9 +900,11 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Tasmota_http: {
         #warning "TODO: Tibber_http - untested"
         #warning "TODO: Tibber_http - parsen"
+            updated = 0;
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Power", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Power", value) && std::isfinite(value)) {
                 pmCfg.powerSum = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
                 pmCfg.values["U1"] = value;
@@ -927,11 +936,13 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 pmCfg.values["c3"] = value;
             }
             // pmCfg.powerL3 = pmCfg.values["U3"] * pmCfg.values["I3"] * pmCfg.values["c3"];
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Total", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Total", value) && std::isfinite(value)) {
                 pmCfg.consum = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Supply", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Supply", value) && std::isfinite(value)) {
                 pmCfg.deliver = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             break;
         }
@@ -989,24 +1000,31 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Tasmota_Ottelo_Tas_http: {
         #warning "TODO: Tasmota_Ottelo_Tas_http - untested"
         #warning "TODO: Tasmota_Ottelo_Tas_http - parsen"
+            updated = 0;
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[1]", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[1]", value) && std::isfinite(value)) {
                 pmCfg.powerSum = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[4]", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[4]", value) && std::isfinite(value)) {
                 pmCfg.powerL1 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL1);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[5]", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[5]", value) && std::isfinite(value)) {
                 pmCfg.powerL2 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL2);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[6]", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[6]", value) && std::isfinite(value)) {
                 pmCfg.powerL3 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL3);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[2]", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[2]", value) && std::isfinite(value)) {
                 pmCfg.consum = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[3]", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "script.sml[3]", value) && std::isfinite(value)) {
                 pmCfg.deliver = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             break;
         }
@@ -1043,24 +1061,31 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Tasmota_Ottelo_Tc_http: {
         #warning "TODO: Tasmota_Ottelo_Tc_http - untested"
         #warning "TODO: Tasmota_Ottelo_Tc_http - parsen"
+            updated = 0;
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml1", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml1", value) && std::isfinite(value)) {
                 pmCfg.powerSum = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml4", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml4", value) && std::isfinite(value)) {
                 pmCfg.powerL1 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL1);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml5", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml5", value) && std::isfinite(value)) {
                 pmCfg.powerL2 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL2);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml6", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml6", value) && std::isfinite(value)) {
                 pmCfg.powerL3 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL3);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml2", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml2", value) && std::isfinite(value)) {
                 pmCfg.consum = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml3", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "sml3", value) && std::isfinite(value)) {
                 pmCfg.deliver = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             break;
         }
@@ -1103,6 +1128,7 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Shrdzm_http: {
         #warning "TODO: Shrdzm_http - untested"
         #warning "TODO: Shrdzm_http - parsen"
+            updated = 0;
             float value;
             // U = Spannung, I = Strom, P = Leistung, S = Scheinleistung, Q = Blindleistung, W = Arbeit, c = consum, d =
             // deliver 1.7.0 = +P 2.7.0 = -P 1.8.0 = WPc kWh Bezug 2.8.0 = WPd kWh Einspeisung 3.8.0 = WQc kVAr Bezug
@@ -1184,9 +1210,10 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
             //                      pmCfg.getValue<float>("I3").value_or(0.0f) *
             //                      pmCfg.getValue<float>("cosPhi3").value_or(0.0f);
 
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value) && std::isfinite(value)) {
                 pmCfg.values["P"] = value;
                 pmCfg.powerSum    = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
             // pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0");
             // if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
@@ -1195,14 +1222,16 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
             // pmCfg.powerL1 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L1");
             // pmCfg.powerL2 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L2");
             // pmCfg.powerL3 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L3");
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0", value) && std::isfinite(value)) {
                 pmCfg.values["WPc"] = value;
                 pmCfg.consum        = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
             // pmCfg.consum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0");
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0", value) && std::isfinite(value)) {
                 pmCfg.values["WPd"] = value;
                 pmCfg.deliver       = value;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
             // pmCfg.deliver = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0");
 
@@ -1223,6 +1252,7 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Ecotracker_http: {
         #warning "TODO: Ecotracker_http - untested"
         #warning "TODO: Ecotracker_http - parsen"
+            updated = 0;
             // pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "power");
             // pmCfg.powerL1 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase1");
             // pmCfg.powerL2 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase2");
@@ -1241,6 +1271,7 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         case Powermeter_Type::Userdefined_Json_http: {
         #warning "TODO: Userdefined_Json_http - untested"
         #warning "TODO: Userdefined_Json_http - parsen"
+            updated = 0;
             //                                         // pmCfg.powerSum =
             //                                         evaluateJsonExpression(static_cast<JsonDocument&>(doc),
             //                                         "StatusSNS.ENERGY.Power");
@@ -1307,18 +1338,20 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 }
 
 bool Powermeter::parseResultSml(PowermeterCfg& pmCfg, const std::string& payload) {
+    uint8_t updated = AllFields;
     switch (pmCfg.type) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
         case Powermeter_Type::Tibber_http: {
         #warning "TODO: Tibber_http - untested"
         #warning "TODO: Tibber_http - parsen"
-            float _powerMeterTotal  = 0.0;
-            float _powerMeter1Power = 0.0;
-            float _powerMeter2Power = 0.0;
-            float _powerMeter3Power = 0.0;
-            float _powerMeterImport = 0.0;
-            float _powerMeterExport = 0.0;
+            updated = 0;
+            float _powerMeterTotal  = NAN;
+            float _powerMeter1Power = NAN;
+            float _powerMeter2Power = NAN;
+            float _powerMeter3Power = NAN;
+            float _powerMeterImport = NAN;
+            float _powerMeterExport = NAN;
 
             const std::list<OBISHandler> smlHandlerList {
                 {{0x01, 0x00, 0x10, 0x07, 0x00, 0xff},
@@ -1353,12 +1386,30 @@ bool Powermeter::parseResultSml(PowermeterCfg& pmCfg, const std::string& payload
                         }
                         break;
                     case SML_FINAL:
-                        pmCfg.powerSum = _powerMeterTotal;
-                        pmCfg.powerL1  = _powerMeter1Power;
-                        pmCfg.powerL2  = _powerMeter2Power;
-                        pmCfg.powerL3  = _powerMeter3Power;
-                        pmCfg.consum   = _powerMeterImport / 1000.0f; // Wh -> kWh
-                        pmCfg.deliver  = _powerMeterExport / 1000.0f; // Wh -> kWh
+                        if (std::isfinite(_powerMeterTotal)) {
+                            pmCfg.powerSum = _powerMeterTotal;
+                            updated |= fieldBit(Powermeter_DataField::PowerSum);
+                        }
+                        if (std::isfinite(_powerMeter1Power)) {
+                            pmCfg.powerL1  = _powerMeter1Power;
+                            updated |= fieldBit(Powermeter_DataField::PowerL1);
+                        }
+                        if (std::isfinite(_powerMeter2Power)) {
+                            pmCfg.powerL2  = _powerMeter2Power;
+                            updated |= fieldBit(Powermeter_DataField::PowerL2);
+                        }
+                        if (std::isfinite(_powerMeter3Power)) {
+                            pmCfg.powerL3  = _powerMeter3Power;
+                            updated |= fieldBit(Powermeter_DataField::PowerL3);
+                        }
+                        if (std::isfinite(_powerMeterImport)) {
+                            pmCfg.consum   = _powerMeterImport / 1000.0f; // Wh -> kWh
+                            updated |= fieldBit(Powermeter_DataField::EnergyImport);
+                        }
+                        if (std::isfinite(_powerMeterExport)) {
+                            pmCfg.deliver  = _powerMeterExport / 1000.0f; // Wh -> kWh
+                            updated |= fieldBit(Powermeter_DataField::EnergyExport);
+                        }
                         break;
                     default:
                         break;
@@ -1380,7 +1431,7 @@ bool Powermeter::parseResultSml(PowermeterCfg& pmCfg, const std::string& payload
         }
     }
 
-    this->acceptResult(pmCfg);
+    this->acceptResult(pmCfg, updated);
 
     return false;
 }
