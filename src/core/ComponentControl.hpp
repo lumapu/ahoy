@@ -96,7 +96,8 @@ class ComponentControl {
                         uint32_t startTime = millis();
                         if(component->getSetupTime() == 0) { // only once during lifetime
                             (component->setupCallback)();
-                            component->setSetupTime(millis() - startTime);
+                            const uint32_t elapsed = millis() - startTime;
+                            component->setSetupTime(elapsed == 0 ? 1 : elapsed);
                         }
                     }
                     //Log.info(DebugPrint::Function::System, "Registered component: %s, free heap: %u bytes", component->getName().c_str(), ESP.getFreeHeap());
