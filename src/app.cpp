@@ -465,8 +465,26 @@ void app::setup() {
 void app::loop(void) {
     healthMonitor.onLoopStart();
     componentLoop();
+    if (this->rebootDue)
+        rebootNow();
     this->httpQueue->loop();
     healthMonitor.onLoopEnd();
+}
+
+void app::rebootNow() {
+    this->rebootDue = false;
+    Log.warn(DebugPrint::Function::System, "Rebooting...");
+    componentLastWill();
+    mNetwork->prepareReboot();
+    Timer.resetTicker();
+    LittleFS.end();
+    LittleFs::instance().stop();
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect(false, false);
+    delay(200);
+    WiFi.mode(WIFI_OFF);
+    delay(800);
+    ESP.restart();
 }
 
 void app::onNetwork(bool connected) {

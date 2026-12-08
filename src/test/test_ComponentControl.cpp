@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <ArduinoJson.h>
 #include "core/ComponentControl.hpp"
+#include "utils/Scheduler.hpp"
 
 namespace {
 
@@ -110,6 +111,46 @@ TEST_F(ComponentControlTest, ComponentSetupRunsOnceAndFeedsWatchdog) {
     ctrl.componentSetup();
     EXPECT_EQ(setupCount1, 1);
     EXPECT_EQ(setupCount2, 1);
+}
+
+TEST_F(ComponentControlTest, SetupAtUnchangedMillisOnlyRunsOnce) {
+    MockComponent comp(Component::Type::Led);
+    int setupCalls = 0;
+    const auto now = mock_millis;
+    ctrl.registerComponent(&comp, [&]() { ++setupCalls; });
+
+    ctrl.componentSetup();
+    ctrl.componentSetup();
+    EXPECT_EQ(mock_millis, now);
+    EXPECT_EQ(setupCalls, 1);
+
+    ctrl.reconfigureComponent(Component::Type::Led);
+    EXPECT_EQ(setupCalls, 2);
+    ctrl.componentSetup();
+    EXPECT_EQ(setupCalls, 2);
+}
+
+TEST_F(ComponentControlTest, SecondSetupPreservesSchedulerTimers) {
+    Scheduler scheduler;
+    MockComponent later(Component::Type::Dtu);
+    ctrl.registerComponent(&scheduler, [&]() { scheduler.setup(); });
+    ctrl.componentSetup();
+
+    int seconds = 0;
+    scheduler.everySec([&]() { ++seconds; }, "early ticker");
+    const auto msTimer = scheduler.registerMsTimer(5);
+
+    int laterSetups = 0;
+    ctrl.registerComponent(&later, [&]() { ++laterSetups; });
+    ctrl.componentSetup();
+    EXPECT_EQ(laterSetups, 1);
+
+    mock_millis += 5;
+    scheduler.loop();
+    EXPECT_TRUE(scheduler.isMsTimerElapsed(msTimer));
+    mock_millis += 995;
+    scheduler.loop();
+    EXPECT_EQ(seconds, 1);
 }
 
 TEST_F(ComponentControlTest, ReconfigureComponentFoundAndNotFound) {

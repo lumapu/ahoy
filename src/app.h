@@ -278,22 +278,7 @@ class app : public IApp, ComponentControl {
         }
 
         void setRebootFlag() override {
-            Timer.once(
-                [this]() {
-                    Log.warn(DebugPrint::Function::System, "Rebooting...");
-                    componentLastWill();
-                    mNetwork->prepareReboot();
-                    Timer.resetTicker();
-                    LittleFS.end();
-                    LittleFs::instance().stop();
-                    WiFi.setAutoReconnect(false);
-                    WiFi.disconnect(false, false);
-                    delay(200);
-                    WiFi.mode(WIFI_OFF);
-                    delay(800);
-                    ESP.restart();
-                },
-                2, "Reboot");
+            Timer.once([this]() { this->rebootDue = true; }, 2, "Reboot");
         }
 
         void setUpdateState() override {
@@ -442,6 +427,7 @@ class app : public IApp, ComponentControl {
                 setRebootFlag();
         }
 
+        void rebootNow();
         void onNtpUpdate(uint32_t utcTimestamp);
 
         bool setControlRequest(Inverter* iv, HmSubControlCmd cmd) { return mCommunication.setControlRequest(iv, cmd); }
@@ -458,6 +444,7 @@ class app : public IApp, ComponentControl {
     private:
         Failsafe failsafe;
         HealthMonitor healthMonitor;
+        bool rebootDue {false};
         HmSystem mSys;
         Communication mCommunication;
 

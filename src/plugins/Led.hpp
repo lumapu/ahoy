@@ -41,8 +41,9 @@ class Led : public Component {
             this->config = config;
 
             // run timer only every 3rd inverter loop
-            if(this->config.led[0] == DEF_PIN_OFF) {
-                Timer.cancelTimer(this->idTimer);
+            this->idTimer = Timer.cancelTimer(this->idTimer);
+            if (this->config.led[0] != DEF_PIN_OFF || this->config.led[1] != DEF_PIN_OFF ||
+                this->config.led[2] != DEF_PIN_OFF) {
                 this->idTimer = Timer.every([this]() { innerLoop(); }, interval * 3, "Led");
             }
 
@@ -66,7 +67,7 @@ class Led : public Component {
                     ivIsOn = true;
             });
 
-            if (ivIsOn) {
+            if (ivIsOn && this->config.led[0] != DEF_PIN_OFF) {
                 // turn on when at least one inverter is producing
                 analogWrite(this->config.led[0], led_on);
             }

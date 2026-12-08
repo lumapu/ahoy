@@ -59,7 +59,8 @@ void Communication::setup(uint16_t sendInterval, bool serialDebug, bool privacyM
     this->cbPwrPowerAck  = cbPowerAck;
     this->cbPwrRebootAck = cbRebootAck;
 
-    this->radioWaitTimeId = Timer.registerMsTimer(0);
+    if (this->radioWaitTimeId == Scheduler::InvalidTimerId)
+        this->radioWaitTimeId = Timer.registerMsTimer(0);
 }
 
 void Communication::requestPause(bool pause) {

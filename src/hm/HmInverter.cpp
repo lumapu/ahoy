@@ -258,7 +258,8 @@ void Inverter::send(const HmPacketId pid, const uint8_t sub) {
                                                   .len     = chunkLen};
             this->multiFrame.frameId++;
             this->multiFrame.offset += chunkLen;
-            this->multiFrame.active = !lastFrame;
+            if (lastFrame)
+                this->multiFrame.finish();
         };
 
         if (HmPacketId::StatusAndCommand == pid) {

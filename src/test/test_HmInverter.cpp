@@ -427,7 +427,11 @@ TEST_F(HmInverterTest, SendDispatchesAllPacketTypesAndMultiFrameChunks) {
 TEST_F(HmInverterTest, MultiFrameTimeoutResetsActiveFlag) {
     Timer.resetTicker();
     std::array<uint8_t, 10> buf {};
+    unsigned secondTicks = 0;
+    const auto secondTimer = Timer.everySec([&]() { ++secondTicks; }, "unrelated");
     Inverter::multiFrame.start(buf.data(), 10u, HmPacketId::WriteGridProfile, 1000u);
+    const auto timeoutSlot = Inverter::multiFrame.idTimerTimeout;
+    ASSERT_EQ(timeoutSlot, secondTimer);
     EXPECT_TRUE(Inverter::multiFrame.active);
 
     mock_millis = 500u;
@@ -439,6 +443,33 @@ TEST_F(HmInverterTest, MultiFrameTimeoutResetsActiveFlag) {
     Timer.loop();
     EXPECT_TRUE(Inverter::multiFrame.isElapsed());
     EXPECT_FALSE(Inverter::multiFrame.active);
+    EXPECT_EQ(Timer.registerMsTimer(0), timeoutSlot);
+
+    const auto priorTicks = secondTicks;
+    mock_millis += 1000u;
+    Timer.loop();
+    EXPECT_EQ(secondTicks, priorTicks + 1);
+    Timer.resetTicker();
+}
+
+TEST_F(HmInverterTest, FinalGridProfileFrameReleasesMillisecondTimer) {
+    Timer.resetTicker();
+    Inverter inv(kSerialHm2Ch);
+    auto radio = std::make_shared<MockRadio>();
+    inv.setRadio(radio);
+    std::array<uint8_t, 30> profile {};
+    inv.addGridProfile(profile.data(), static_cast<uint8_t>(profile.size()));
+
+    inv.send(HmPacketId::WriteGridProfile, 0u);
+    ASSERT_TRUE(Inverter::multiFrame.active);
+    const auto timeoutSlot = Inverter::multiFrame.idTimerTimeout;
+    ASSERT_NE(timeoutSlot, Scheduler::InvalidTimerId);
+    for (unsigned frame = 0; frame < 10 && Inverter::multiFrame.active; ++frame)
+        inv.send(HmPacketId::WriteGridProfile, 0u);
+
+    EXPECT_FALSE(Inverter::multiFrame.active);
+    EXPECT_EQ(Timer.registerMsTimer(0), timeoutSlot);
+    Timer.resetTicker();
 }
 // -----------------------------------------------------------------------------
 // Device Control Commands & Persistent Power Limit Firmware Upgrade

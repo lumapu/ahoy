@@ -117,11 +117,15 @@ class Inverter : public HmInverterCommunication {
                     this->idTimerTimeout = Timer.registerMsTimer(timeout);
                 }
 
+                void finish() {
+                    this->active = false;
+                    Timer.unregisterMsTimer(this->idTimerTimeout);
+                    this->idTimerTimeout = Scheduler::InvalidTimerId;
+                }
+
                 bool isElapsed() {
                     if (Timer.isMsTimerElapsed(this->idTimerTimeout)) {
-                        this->active = false;
-                        Timer.cancelTimer(this->idTimerTimeout);
-                        this->idTimerTimeout = Scheduler::InvalidTimerId;
+                        finish();
                         return true;
                     }
                     return false;
