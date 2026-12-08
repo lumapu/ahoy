@@ -112,7 +112,7 @@ uint32_t Powermeter::loop() {
                 //            } else {}
 
                 pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                pmCfg.nextExec  = minWaitTime;
+                pmCfg.nextExec  = MinWaitTime;
                 break;
             }
 
@@ -125,13 +125,9 @@ uint32_t Powermeter::loop() {
                 Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - Request failed, retrying ...", pmCfg.id);
                 pmCfg.nextState = Powermeter_State::ERROR;
 
-                uint32_t refresh  = 1000 * pmCfg.refresh;
-                uint32_t waitTime = minWaitTime / 2;
-                if (refresh < waitTime)
-                    refresh = waitTime;
-
-                pmCfg.nextExec =
-                    refresh - std::min(static_cast<int32_t>(Tsp - pmCfg.startTsp), static_cast<int32_t>(0));
+                const uint32_t refresh = std::max(static_cast<uint32_t>(1000 * pmCfg.refresh), MinWaitTime / 2);
+                const auto elapsed     = (Tsp > pmCfg.startTsp) ? (Tsp - pmCfg.startTsp) : 0;
+                pmCfg.nextExec         = (refresh > elapsed) ? (refresh - elapsed) : 0;
                 break;
             }
 
@@ -149,13 +145,9 @@ uint32_t Powermeter::loop() {
                           pmCfg.errorState);
                 pmCfg.nextState = Powermeter_State::SEND_REQUEST;
 
-                uint32_t refresh  = 1000 * pmCfg.refresh;
-                uint32_t waitTime = minWaitTime / 2;
-                if (refresh < waitTime)
-                    refresh = waitTime;
-
-                pmCfg.nextExec =
-                    refresh - std::min(static_cast<int32_t>(Tsp - pmCfg.startTsp), static_cast<int32_t>(0));
+                const uint32_t refresh = std::max(static_cast<uint32_t>(1000 * pmCfg.refresh), MinWaitTime / 2);
+                const auto elapsed     = (Tsp > pmCfg.startTsp) ? (Tsp - pmCfg.startTsp) : 0;
+                pmCfg.nextExec         = (refresh > elapsed) ? (refresh - elapsed) : 0;
                 break;
             }
 
@@ -166,7 +158,7 @@ uint32_t Powermeter::loop() {
                     pmCfg.httpRequestId = 0;
                 }
                 pmCfg.nextState = Powermeter_State::FAILED;
-                pmCfg.nextExec  = noWaitTime;
+                pmCfg.nextExec  = NoWaitTime;
                 break;
             }
 
@@ -197,7 +189,7 @@ uint32_t Powermeter::loop() {
                             Log.debug(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request pmCfgGeneration not found", pmCfgId);
                             pmCfg->nextState = Powermeter_State::FAILED;
-                            pmCfg->nextExec  = noWaitTime;
+                            pmCfg->nextExec  = NoWaitTime;
                             this->triggerImmediateRun();
                             return;
                         }
@@ -206,7 +198,7 @@ uint32_t Powermeter::loop() {
                             Log.debug(DebugPrint::Function::Powermeter, "httpCallback: cfg: %d - request %u cancelled",
                                       pmCfgId, static_cast<unsigned>(queueId));
                             pmCfg->nextState = Powermeter_State::FAILED;
-                            pmCfg->nextExec  = noWaitTime;
+                            pmCfg->nextExec  = NoWaitTime;
                             this->triggerImmediateRun();
                             return;
                         }
@@ -216,7 +208,7 @@ uint32_t Powermeter::loop() {
                                       "httpCallback: cfg: %d - ignoring stale request %u (current: %u)", pmCfgId,
                                       static_cast<unsigned>(queueId), static_cast<unsigned>(pmCfg->httpRequestId));
                             pmCfg->nextState = Powermeter_State::FAILED;
-                            pmCfg->nextExec  = noWaitTime;
+                            pmCfg->nextExec  = NoWaitTime;
                             this->triggerImmediateRun();
                             return;
                         }
@@ -227,7 +219,7 @@ uint32_t Powermeter::loop() {
                                       "httpCallback: cfg: %d - Request %d received error: %d", pmCfg->id, queueId,
                                       returnCode);
                             pmCfg->nextState = Powermeter_State::FAILED;
-                            pmCfg->nextExec  = noWaitTime;
+                            pmCfg->nextExec  = NoWaitTime;
                             this->triggerImmediateRun();
                             return;
                         }
@@ -236,7 +228,7 @@ uint32_t Powermeter::loop() {
                             Log.error(DebugPrint::Function::Powermeter,
                                       "httpCallback: cfg: %d - Request received empty payload", pmCfg->id);
                             pmCfg->nextState = Powermeter_State::FAILED;
-                            pmCfg->nextExec  = noWaitTime;
+                            pmCfg->nextExec  = NoWaitTime;
                             this->triggerImmediateRun();
                             return;
                         }
@@ -244,7 +236,7 @@ uint32_t Powermeter::loop() {
                         parseResult(*pmCfg, "", payload);
 
                         pmCfg->nextState = Powermeter_State::OK;
-                        pmCfg->nextExec  = noWaitTime;
+                        pmCfg->nextExec  = NoWaitTime;
 
                         if (this->cfg->debug) {
                             Log.debug(DebugPrint::Function::Powermeter,
@@ -272,7 +264,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_3EM_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/status";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP*/
@@ -290,7 +282,7 @@ uint32_t Powermeter::loop() {
                             this->mqtt->subscribeExtern(topic + "/emeter/+/total_returned", PubMqtt::QOS_2);
                         }
                         pmCfg.nextState = Powermeter_State::DO_NOTHING;
-                        pmCfg.nextExec  = maxWaitTime;
+                        pmCfg.nextExec  = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT*/
@@ -302,7 +294,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Shelly_Pro_3EM_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/rpc/Shelly.GetStatus?id=0";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP*/
@@ -319,7 +311,7 @@ uint32_t Powermeter::loop() {
                             this->mqtt->subscribeExtern(topic + "/status/emdata:0", PubMqtt::QOS_2);
                         }
                         pmCfg.nextState = Powermeter_State::DO_NOTHING;
-                        pmCfg.nextExec  = maxWaitTime;
+                        pmCfg.nextExec  = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT*/
@@ -332,7 +324,7 @@ uint32_t Powermeter::loop() {
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" +
                                           cfgStr(pmCfg.config["script_id"]) + "/ahoy";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP*/
@@ -348,7 +340,7 @@ uint32_t Powermeter::loop() {
                             this->mqtt->subscribeExtern(topic + "/ahoy", PubMqtt::QOS_2);
                         }
                         pmCfg.nextState = Powermeter_State::DO_NOTHING;
-                        pmCfg.nextExec  = maxWaitTime;
+                        pmCfg.nextExec  = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT*/
@@ -360,7 +352,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/cm?cmnd=status%2010";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP*/
@@ -376,7 +368,7 @@ uint32_t Powermeter::loop() {
                             this->mqtt->subscribeExtern(topic + "/SENSOR", PubMqtt::QOS_2);
                         }
                         pmCfg.nextState = Powermeter_State::DO_NOTHING;
-                        pmCfg.nextExec  = maxWaitTime;
+                        pmCfg.nextExec  = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT*/
@@ -389,7 +381,7 @@ uint32_t Powermeter::loop() {
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) +
                                           "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP*/
@@ -399,7 +391,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... untested")
         #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... check topic")
         #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... topic -> values")
-                        pmCfg.nextExec = maxWaitTime;
+                        pmCfg.nextExec = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT*/
@@ -411,7 +403,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Tasmota_Ottelo_Tc_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/pwr";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP*/
@@ -427,7 +419,7 @@ uint32_t Powermeter::loop() {
                             this->mqtt->subscribeExtern(topic + "/SENSOR", PubMqtt::QOS_2);
                         }
                         pmCfg.nextState = Powermeter_State::DO_NOTHING;
-                        pmCfg.nextExec  = maxWaitTime;
+                        pmCfg.nextExec  = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
@@ -446,7 +438,7 @@ uint32_t Powermeter::loop() {
                         // version #261-79bc02af
                         pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/node_data.json?node_id=" + nodeId;
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP*/
@@ -461,7 +453,7 @@ uint32_t Powermeter::loop() {
                         std::string pass = cfgStr(pmCfg.config["pass"]);
                         pmCfg.url        = "http://" + fqdn + "/getLastData?user=" + user + "&password=" + pass;
                         pmCfg.nextState  = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec   = noWaitTime;
+                        pmCfg.nextExec   = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP*/
@@ -474,7 +466,7 @@ uint32_t Powermeter::loop() {
                         // pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/v1/json"; // alt
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/pwr";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
@@ -485,7 +477,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Userdefined_mqtt ... check topic")
         #warning ("TODO: Userdefined_mqtt ... topic -> values")
                         //     url = "";
-                        pmCfg.nextExec = maxWaitTime;
+                        pmCfg.nextExec = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
@@ -497,7 +489,7 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Userdefined_Json_http ... url -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]);
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         //     url = "";
                         break;
                     }
@@ -509,14 +501,14 @@ uint32_t Powermeter::loop() {
         #warning ("TODO: Userdefined_Json_mqtt ... check topic")
         #warning ("TODO: Userdefined_Json_mqtt ... topic -> values")
                         //     url = "";
-                        pmCfg.nextExec = maxWaitTime;
+                        pmCfg.nextExec = MaxWaitTime;
                         break;
                     }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
 
                     default: {
                         pmCfg.nextState = Powermeter_State::ERROR;
-                        pmCfg.nextExec  = maxWaitTime;
+                        pmCfg.nextExec  = MaxWaitTime;
                         break;
                     }
                 }
@@ -601,13 +593,13 @@ uint32_t Powermeter::loop() {
     #warning ("TODO: Errorhandling implementieren.")
     #warning "TODO: compiler error when no pm is enabled ?"
                         pmCfg.nextState = Powermeter_State::INIT;
-                        pmCfg.nextExec  = noWaitTime;
+                        pmCfg.nextExec  = NoWaitTime;
                         break;
                     case Powermeter_Type::NONE:
                     default: {
     #warning ("TODO: Errorhandling implementieren.")
                         // pmCfg.nextState = Powermeter_State::ERROR;
-                        pmCfg.nextExec = maxWaitTime;
+                        pmCfg.nextExec = MaxWaitTime;
                         break;
                     }
                 }
@@ -618,10 +610,10 @@ uint32_t Powermeter::loop() {
             default: {
                 if (pmCfg.enabled) {
                     pmCfg.startTsp  = Tsp;
-                    pmCfg.nextExec  = noWaitTime;
+                    pmCfg.nextExec  = NoWaitTime;
                     pmCfg.nextState = Powermeter_State::ENABLED;
                 } else {
-                    pmCfg.nextExec = maxWaitTime;
+                    pmCfg.nextExec = MaxWaitTime;
                 }
                 break;
             }
@@ -642,7 +634,7 @@ uint32_t Powermeter::loop() {
         (this->newDataCb)();
     }
 
-    uint32_t nextExec = maxWaitTime;
+    uint32_t nextExec = MaxWaitTime;
     this->forEachCfg([this, &nextExec](PowermeterCfg& pmCfg) {
         if (nextExec > pmCfg.nextExec)
             nextExec = pmCfg.nextExec;
@@ -2019,7 +2011,7 @@ void Powermeter::acceptResult(PowermeterCfg& pmCfg, uint8_t updated) {
 
     #warning ("TODO: State bei mqtt nicht ändern bzw damit mqtt check realisieren.")
     pmCfg.nextState = Powermeter_State::OK;
-    pmCfg.nextExec  = noWaitTime;
+    pmCfg.nextExec  = NoWaitTime;
 }
 
     #if defined(ENABLE_MQTT)

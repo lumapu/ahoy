@@ -35,9 +35,9 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         using DataRegistry      = DataManagement::DataRegistry;
 
     private:                                           /* types */
-        static constexpr uint32_t noWaitTime  = 0;     // milliseconds
-        static constexpr uint32_t minWaitTime = 1000;  // milliseconds
-        static constexpr uint32_t maxWaitTime = 60000; // milliseconds
+        static constexpr uint32_t NoWaitTime  = 0;     // milliseconds
+        static constexpr uint32_t MinWaitTime = 1000;  // milliseconds
+        static constexpr uint32_t MaxWaitTime = 60000; // milliseconds
 
         static constexpr uint16_t HttpCodeOk = 200;
 
