@@ -39,6 +39,7 @@ ZeroExport_Cfg::ZeroExport_Cfg(uint8_t id)
     , Kp {50}
     , Ki {0}
     , Kd {0}
+    , prioFunction {SortFilter::LimitProzent}
 
     , sleep {false}
     , pm_peviousTsp {0}

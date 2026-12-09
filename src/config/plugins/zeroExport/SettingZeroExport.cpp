@@ -26,7 +26,7 @@ void SettingZeroExport::toJson(JsonObject obj, bool includePassword) {
     obj["enabled"] = this->enabled;
     // obj["log_over_webserial"] = this->log_over_webserial;
     // obj["log_over_mqtt"] = this->log_over_mqtt;
-    obj["debug"]     = this->debug;
+    obj["debug"]   = this->debug;
     JsonArray cfgs = obj["cfgs"].to<JsonArray>();
     if (nullptr != this->ze) {
         ze->sortBy(&ZeroExport_Cfg::pos);
@@ -89,10 +89,13 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
     // getVal<bool>(obj, "log_over_mqtt", &this->log_over_mqtt);
     getVal<bool>(obj, "debug", &this->debug);
     if (!obj["cfgs"].isNull()) {
-        int8_t pos = -2;
         for (uint8_t i = 0; i < obj["cfgs"].size(); i++) {
             JsonObject cfg = obj["cfgs"][i];
-            uint8_t id        = 255;
+            if (cfg.isNull())
+                continue;
+
+            uint8_t id = 255;
+            int8_t pos = -2;
             getVal<uint8_t>(cfg, "id", &id);
             getVal<int8_t>(cfg, "pos", &pos);
 
@@ -106,12 +109,31 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                 getVal<bool>(cfg, "modified", &modified);
 
                 if (modified) {
+                    // keep config, if inverters in group not available any more, config will be disabled automatically
+                    if (!fromFile && oldCfg != nullptr) {
+                        const JsonVariantConst pmId    = cfg["pmId"];
+                        const JsonArrayConst inverters = cfg["inverters"];
+                        bool complete                  = !pmId.isNull() && pmId != "" && !inverters.isNull();
+                        for (JsonObjectConst iv : inverters)
+                            complete = complete && !iv["id"].isNull();
+
+                        if (!complete) {
+                            oldCfg->enabled = false;
+                            Log.warn(DebugPrint::Function::ZeroExport, "Ignoring incomplete configuration for group %u",
+                                     id);
+                            continue;
+                        }
+                    }
+
                     if (255 == id)
                         id = this->ze->getNextId();
 
                     // Create a new temporary configuration
                     auto grp = std::make_unique<ZeroExport_Cfg>(id);
-                    grp->pos = pos;
+                    if (pos >= 0)
+                        grp->pos = pos;
+                    else if (oldCfg != nullptr)
+                        grp->pos = oldCfg->pos;
 
                     // General
                     getVal<bool>(cfg, "enabled", &grp->enabled);
@@ -172,7 +194,7 @@ void SettingZeroExport::fromJson(JsonObject obj, bool fromFile) {
                         this->ze->replaceCfg(std::move(grp));
                     else
                         this->ze->addCfg(std::move(grp));
-                } else
+                } else if (oldCfg != nullptr && pos >= 0)
                     oldCfg->pos = pos;
             }
         }
