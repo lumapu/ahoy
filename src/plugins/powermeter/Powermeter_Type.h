@@ -90,7 +90,6 @@ enum class Powermeter_Type : uint8_t {
 
 enum class Powermeter_State : uint8_t {
     NONE = 0U,
-    ENABLED,
     INIT,
     SEND_REQUEST,
     WAIT_FOR_RESPONSE,
