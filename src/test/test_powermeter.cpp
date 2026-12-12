@@ -55,6 +55,7 @@ class Shelly3EmHttpTest : public ::testing::Test {
             config->type     = Powermeter_Type::Shelly_3EM_http;
             config->url      = "http://meter.example/status";
             meter.setup(&settings);
+            meter.onNetworkConnectionChanged(true);
         }
 
         void TearDown() override {

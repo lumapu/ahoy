@@ -337,6 +337,7 @@ void WebSocket::payloadEventPowermeter() {
         cfgObj["powerL3"]  = cfg.powerL3;
         cfgObj["consum"]   = cfg.consum;
         cfgObj["deliver"]  = cfg.deliver;
+        cfgObj["hasError"] = (cfg.errorState >= Powermeter::MaxErrorNum);
 
         return true;
     });

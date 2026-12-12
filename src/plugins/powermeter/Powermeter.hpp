@@ -31,6 +31,8 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
         using NewDataCb                                = std::function<void(void)>;
         static constexpr uint32_t DeferedDeleteTimeout = 10 * 1000; // milliseconds
 
+        static constexpr uint8_t MaxErrorNum = 3;
+
         using SubscriptionTopic = DataManagement::SubscriptionTopic;
         using DataRegistry      = DataManagement::DataRegistry;
 
