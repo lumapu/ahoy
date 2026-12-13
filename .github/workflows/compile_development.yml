@@ -18,6 +18,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+  lint:
+    name: Check Code Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Clang-Format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-17
+
+      - name: Check Clang-Format
+        run: |
+          find src -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.hpp" \) -print0 | xargs -0 clang-format-17 --style=file --dry-run -Werror
+
   unit-test:
     name: Unit Tests
     runs-on: ubuntu-latest

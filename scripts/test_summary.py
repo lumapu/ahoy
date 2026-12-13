@@ -4,16 +4,14 @@ import os
 
 
 def test_module(name):
-    if name.startswith(("SchedulerTest.")):
+    if name.startswith(("SchedulerTest.", "ComponentControlTest.", "ComponentTest.")):
         return "Core"
     if name.startswith(("SunEventsTest.", "HelperTest.", "MutexLockTest.", "SampleWindowTest.", "JsonHelperTest.", "MaxPowerTest.", "FreeRtosMutexTest.")):
         return "Utils"
     if name.startswith(("WiFiDnsResolverTest.", "EspOtaFlasherTest.")):
         return "Network"
-    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.", "InverterProcessorTest.")):
+    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.", "InverterProcessorTest.", "CommunicationTest.")):
         return "Inverter"
-    if name.startswith(("ComponentControlTest.", "ComponentTest.")):
-        return "Component"
     if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.", "DataRegistryTest.", "DataPointTest.", "DataStoreTest.")):
         return "Data Manager"
     if name.startswith(("MqttTopicTest.", "MqttPayloadTest.", "MqttSubscriberTest.")):
@@ -44,7 +42,7 @@ def main():
         passed_count = 0
         failed_cases = []
         runner_error_count = 0
-        module_counts = {module: Counter() for module in ("Core", "Utils", "Network", "Inverter", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
+        module_counts = {module: Counter() for module in ("Core", "Utils", "Network", "Inverter", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
 
         for suite in suites:
             cases = suite.get("test_cases") or suite.get("cases") or []
