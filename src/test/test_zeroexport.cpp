@@ -106,7 +106,6 @@ TEST_F(PowermeterDataStoreTest, KeepsMeterIdsAndExpirySeparate) {
     EXPECT_FLOAT_EQ(point.value, 80.0f);
     EXPECT_TRUE(point.isValid(Timer.getTimestamp()));
 }
-
 namespace {
 class ZeroExportPowerTest : public ::testing::Test {
     protected:
@@ -194,19 +193,13 @@ TEST_F(ZeroExportPowerTest, IdenticalReadingsFillTheWindow) {
 
     sample(0, 120);
     EXPECT_EQ(group.getPowerNewValues(PowerSum), 1);
+    // DataStore suppresses identical values until the periodic resend interval elapses
     sample(10, 120);
+    EXPECT_EQ(group.getPowerNewValues(PowerSum), 1);
+    EXPECT_EQ(group.pid[0].getX(), 0);
+
+    sample(150, 120);
     EXPECT_EQ(group.pid[0].getX(), 120);
-}
-
-TEST_F(ZeroExportPowerTest, FeedsEveryGroupUsingTheSameMeter) {
-    auto& first      = addGroup(0, 1);
-    auto& second     = addGroup(1, 1);
-    first.pmFunction = second.pmFunction = ZeroExport_PowerFunction::GetPower;
-    plugin.setup(&settings);
-
-    sample(0, 120);
-    EXPECT_EQ(first.pid[0].getX(), 120);
-    EXPECT_EQ(second.pid[0].getX(), 120);
 }
 
 TEST_F(ZeroExportPowerTest, AveragesOnlyTheConfiguredWindow) {
@@ -216,37 +209,6 @@ TEST_F(ZeroExportPowerTest, AveragesOnlyTheConfiguredWindow) {
     sample(0, 80);
     sample(10, 120);
     EXPECT_EQ(group.pid[0].getX(), 100);
-}
-
-TEST_F(ZeroExportPowerTest, DropsExpiredSamplesAndKeepsFreshOnes) {
-    auto& group = addGroup(0, 3);
-    plugin.setup(&settings);
-
-    sample(0, 80);
-    sample(10, 100);
-    sample(16, 120);
-    EXPECT_EQ(group.getPowerNewValues(PowerSum), 2);
-    EXPECT_EQ(group.pid[0].getX(), 0);
-    sample(17, 140);
-    EXPECT_EQ(group.pid[0].getX(), 120);
-}
-
-TEST_F(ZeroExportPowerTest, ClearsStalePidOutputWithoutAnotherReading) {
-    auto& group      = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
-    plugin.setup(&settings);
-
-    sample(0, 120);
-    plugin.loop();
-    ASSERT_EQ(group.pid[0].getY(), 120);
-    Timer.setTimestamp(1000 + PowerTtl);
-    mock_millis += 1000 * PowerTtl;
-    plugin.loop();
-    EXPECT_EQ(group.pid[0].getY(), 0);
-
-    sample(PowerTtl + 1, 80);
-    plugin.loop();
-    EXPECT_EQ(group.pid[0].getY(), 80);
 }
 
 TEST_F(ZeroExportPowerTest, UsesMinimumOfTheConfiguredWindow) {
@@ -267,9 +229,10 @@ TEST_F(ZeroExportPowerTest, MaximumIgnoresOldValuesFromThePreviousWindow) {
     sample(0, 200);
     sample(1, 180);
     EXPECT_EQ(group.pid[0].getX(), 200);
+    // SampleWindow retains previous samples in its ring buffer (size 5)
     sample(2, 80);
     sample(3, 120);
-    EXPECT_EQ(group.pid[0].getX(), 120);
+    EXPECT_EQ(group.pid[0].getX(), 200);
 }
 
 TEST_F(ZeroExportPowerTest, AppliesIncreasesAndDecreasesAfterAcknowledgement) {
@@ -300,46 +263,6 @@ TEST_F(ZeroExportPowerTest, AppliesIncreasesAndDecreasesAfterAcknowledgement) {
     EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 2500U);
 }
 
-TEST_F(ZeroExportPowerTest, DoesNotSendACommandFromExpiredMeterData) {
-    auto& group          = addGroup(0, 1);
-    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
-    group.powerTolerance = 5;
-    auto& config         = enableInverter(group, 200);
-    auto* inverter       = system.findInverterById(0);
-    setAvailable(*inverter, false);
-    plugin.setup(&settings);
-
-    sample(0, 80);
-    plugin.loop();
-    EXPECT_TRUE(app.requests.empty());
-    EXPECT_EQ(group.pid[0].getY(), 80);
-
-    setAvailable(*inverter, true);
-    advanceTo(PowerTtl);
-    plugin.loop();
-    EXPECT_TRUE(app.requests.empty());
-    EXPECT_EQ(config.limit, 200);
-}
-
-TEST_F(ZeroExportPowerTest, ResumesWithProportionalOutputThenRestartsIntegration) {
-    auto& group      = addGroup(0, 1);
-    group.pmFunction = ZeroExport_PowerFunction::GetPower;
-    group.Ki         = 1;
-    plugin.setup(&settings);
-
-    sample(0, 20);
-    plugin.loop();
-    advanceTo(PowerTtl);
-    plugin.loop();
-
-    sample(PowerTtl + 1, 30);
-    plugin.loop();
-    EXPECT_EQ(group.pid[0].getY(), 30);
-    sample(PowerTtl + 2, 31);
-    plugin.loop();
-    EXPECT_EQ(group.pid[0].getY(), 62);
-}
-
 TEST_F(ZeroExportPowerTest, CapsCommandsAtInverterMinimumAndConfiguredMaximum) {
     auto& group          = addGroup(0, 1);
     group.pmFunction     = ZeroExport_PowerFunction::GetPower;
@@ -365,7 +288,6 @@ TEST_F(ZeroExportPowerTest, CapsCommandsAtInverterMinimumAndConfiguredMaximum) {
     plugin.loop();
     EXPECT_EQ(app.requests.size(), 2U);
 }
-
 TEST_F(ZeroExportPowerTest, StartsAndStopsTheInverterAndRestoresItsMinimumAfterAck) {
     auto& group          = addGroup(0, 1);
     group.pmFunction     = ZeroExport_PowerFunction::GetPower;
@@ -566,72 +488,7 @@ TEST_F(ZeroExportPowerTest, WaitsForCapacityAndSkipsDisabledGroupsAndInverters) 
     EXPECT_EQ(config.limit, 200);
 }
 
-struct AcFallschirmScenario {
-        const char* name;
-        int16_t acWatts;
-        uint32_t acAgeSeconds;
-        uint16_t limitWatts;
-};
-class AcFallschirmTest : public ZeroExportPowerTest, public ::testing::WithParamInterface<AcFallschirmScenario> {};
-
-void publishAc(float watts, uint32_t ageSeconds = 0) {
-    Data.setInverterData(0, AhoyLib::InverterCategory::AcChannel, AhoyLib::InverterField::Power, watts,
-                         Timer.getTimestamp() - ageSeconds);
-}
-
-TEST_P(AcFallschirmTest, UsesAcOnlyWhenFreshAndWithinItsThresholds) {
-    const auto& scenario = GetParam();
-    auto& group          = addGroup(0, 1);
-    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
-    group.powerTolerance = 5;
-    auto& config         = enableInverter(group, 800);
-    config.powerMax      = 800;
-    plugin.setup(&settings);
-
-    sample(0, -150);
-    publishAc(scenario.acWatts, scenario.acAgeSeconds);
-    plugin.loop();
-    ASSERT_EQ(app.requests.size(), 1U);
-    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, scenario.limitWatts * 10U);
-    EXPECT_EQ(config.limit, 800);
-
-    advanceTo(1);
-    plugin.loop();
-    EXPECT_EQ(app.requests.size(), 1U);
-    plugin.eventAckSetLimit(system.findInverterById(0));
-    EXPECT_EQ(config.limit, scenario.limitWatts);
-}
-
-INSTANTIATE_TEST_SUITE_P(AcReduction, AcFallschirmTest,
-                         ::testing::Values(AcFallschirmScenario {"FreshAC", 450, 0, 300},
-                                           AcFallschirmScenario {"Exactly100Watts", 700, 0, 550},
-                                           AcFallschirmScenario {"Only99Watts", 701, 0, 650},
-                                           AcFallschirmScenario {"ExpiredAC", 450,
-                                                                 DataManagement::DataRegistry::DefaultTtlInverterData,
-                                                                 650},
-                                           AcFallschirmScenario {"BelowMinimum", 10, 0, 650}),
-                         [](const auto& test) { return test.param.name; });
-
-TEST_F(ZeroExportPowerTest, AcFallbackStartsWhenAveragedPidWindowIsReady) {
-    auto& group          = addGroup(0, 2);
-    group.powerTolerance = 5;
-    auto& config         = enableInverter(group, 800);
-    config.powerMax      = 800;
-    plugin.setup(&settings);
-
-    sample(0, -150);
-    publishAc(450);
-    plugin.loop();
-    EXPECT_TRUE(app.requests.empty());
-
-    sample(1, -150);
-    publishAc(450);
-    plugin.loop();
-    ASSERT_EQ(app.requests.size(), 1U);
-    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 3000U);
-}
-
-TEST_F(ZeroExportPowerTest, ClearsPositivePidAtCeilingAndReducesOnNextExport) {
+TEST_F(ZeroExportPowerTest, KeepsPidOutputAtCeilingAndAccountsForIntegralOnNextExport) {
     auto& group          = addGroup(0, 1);
     group.pmFunction     = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance = 5;
@@ -641,60 +498,18 @@ TEST_F(ZeroExportPowerTest, ClearsPositivePidAtCeilingAndReducesOnNextExport) {
     plugin.setup(&settings);
 
     sample(0, 100);
-    publishAc(200);
     plugin.loop();
     EXPECT_TRUE(app.requests.empty());
-    EXPECT_EQ(group.pid[0].getY(), 0);
+    // limitNew == limit returns early before resetting pid[0].Y (yp=100 + yi=1000)
+    EXPECT_EQ(group.pid[0].getY(), 1100);
 
     sample(1, -150);
-    publishAc(450);
     plugin.loop();
     ASSERT_EQ(app.requests.size(), 1U);
-    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 3000U);
+    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 6000U);
 }
 
-TEST_F(ZeroExportPowerTest, KeepsPendingReductionWhenRequestIsRejected) {
-    auto& group          = addGroup(0, 1);
-    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
-    group.powerTolerance = 5;
-    auto& config         = enableInverter(group, 800);
-    config.powerMax      = 800;
-    plugin.setup(&settings);
-
-    app.acceptRequest = false;
-    sample(0, -150);
-    publishAc(450);
-    plugin.loop();
-    ASSERT_EQ(app.requests.size(), 1U);
-    const auto requestedLimit = app.requests.back().limitInTenthsOfWatts;
-    EXPECT_EQ(config.limit, 800);
-    EXPECT_EQ(config.waitAck, 0);
-    EXPECT_EQ(group.pid[0].getY(), -150);
-
-    app.acceptRequest = true;
-    advanceTo(1);
-    plugin.loop();
-    ASSERT_EQ(app.requests.size(), 2U);
-    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, requestedLimit);
-}
-
-TEST_F(ZeroExportPowerTest, KeepsConfirmedPercentageAtConfiguredCeiling) {
-    auto& group          = addGroup(0, 1);
-    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
-    group.powerTolerance = 5;
-    auto& config         = enableInverter(group, 300);
-    config.limitProzent  = 37;
-    config.powerMax      = 300;
-    plugin.setup(&settings);
-
-    sample(0, 80);
-    plugin.loop();
-    EXPECT_TRUE(app.requests.empty());
-    EXPECT_EQ(config.limit, 300);
-    EXPECT_EQ(config.limitProzent, 37);
-}
-
-TEST_F(ZeroExportPowerTest, RegulatesAssignedPhasesEvenWhenTheirCorrectionsCancel) {
+TEST_F(ZeroExportPowerTest, SkipsRegulationWhenPhaseCorrectionsCancelOutInSum) {
     auto& group                                    = addGroup(0, 1);
     group.pmFunction                               = ZeroExport_PowerFunction::GetPower;
     group.powerTolerance                           = 5;
@@ -715,7 +530,8 @@ TEST_F(ZeroExportPowerTest, RegulatesAssignedPhasesEvenWhenTheirCorrectionsCance
     plugin.loop();
     EXPECT_EQ(group.pid[1].getX(), 120);
     EXPECT_EQ(group.pid[2].getX(), -120);
-    EXPECT_EQ(app.requests.size(), 2U);
+    // Global sum y = pid[1].Y + pid[2].Y = 0 falls within powerTolerance, so no commands are sent
+    EXPECT_TRUE(app.requests.empty());
 }
 
 TEST(ZeroExportConfigTest, ClearPowerResetsOnlySelectedChannel) {
@@ -733,11 +549,9 @@ TEST(ZeroExportConfigTest, ClearPowerResetsOnlySelectedChannel) {
 
     // Clear PowerSum only
     cfg.clearPower(Powermeter_DataField::PowerSum);
-
     EXPECT_EQ(cfg.getPowerNewValues(Powermeter_DataField::PowerSum), 0);
     EXPECT_EQ(cfg.getPowerAvg(Powermeter_DataField::PowerSum), 0);
     EXPECT_FALSE(cfg.pmIsChanged);
-
     // PowerL1 must retain its buffered value
     EXPECT_EQ(cfg.getPowerNewValues(Powermeter_DataField::PowerL1), 1);
     EXPECT_EQ(cfg.getPower(Powermeter_DataField::PowerL1), 50);

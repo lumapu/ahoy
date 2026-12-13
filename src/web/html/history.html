@@ -63,11 +63,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function parse(obj) {
             if (!obj || !Array.isArray(obj.value)) return;
 
-            const rawValue = obj.value;
-            // UTC -> Lokalzeit mit der tatsächlichen Zeitzone des Browsers (Sommer-/Winterzeit),
-            // passend zum Jetzt-Marker; das feste obj.offsetHours stimmt nur in der Sommerzeit.
-            const offsetHours = new Date().getTimezoneOffset() / 60;
-            obj.value = rotateToLocalTime(rawValue, offsetHours);
+            obj.value = rotateToLocalTime(obj.value, obj.offsetHours);
 
             if (obj.type == "graphPower") {
                 obj.debug = false;
@@ -168,16 +164,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             if (obj.type == "graphYield") {
                 obj.debug = false;
 
-                // Prognosewerte sind bereits nach lokaler Stunde indiziert (Index h = Ertrag der
-                // Stunde, die um h Uhr endet) -> feste Verschiebung um 1 h, unabhängig von der Zeitzone.
-                const forecastValue = rotateToLocalTime(rawValue, 1);
-
                 obj.dataMax = 0
 
                 obj.solar = [];
                 obj.solarMin = 999999999;
                 obj.solarMax = 0;
-                obj.solarSum = 0;
 
                 obj.solarFc = [];
                 obj.solarFcMax = 0;
@@ -193,12 +184,9 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 for (let i = 0; i < obj.value.length; i++) {
                     const data = obj.value[i] || {};
                     const lastData = obj.value[((i > 0) ? (i - 1) : (obj.value.length - 1))] || {};
-                    const forecastData = forecastValue[i] || {};
-                    const forecastLastData = forecastValue[((i > 0) ? (i - 1) : (forecastValue.length - 1))] || {};
 
                     const solar = Math.round(((data.solar || 0) - (lastData.solar || 0)));
                     obj.solar[i] = solar > 0 ? solar : 0;
-                    obj.solarSum += obj.solar[i];
                     if (solar > 0) obj.drawSolar = true;
                     if (solar > obj.dataMax) {
                         obj.dataMax = solar;
@@ -211,7 +199,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         obj.indexSelected = i;
                     }
 
-                    const solarFc = Math.round((forecastData.solarFc || 0) / 1000);
+                    const solarFc = Math.round(((data.solarFc || 0) - (lastData.solarFc || 0)));
                     obj.solarFc[i] = solarFc > 0 ? solarFc : 0;
                     if (solarFc > 0) obj.drawSolarFc = true;
                     if (solarFc > obj.dataMax) {
@@ -225,7 +213,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                         obj.dataMax = cons;
                     }
 
-                    const consFc = Math.round(((forecastData.consFc || 0) - (forecastLastData.consFc || 0)));
+                    const consFc = Math.round(((data.consFc || 0) - (lastData.consFc || 0)));
                     obj.consFc[i] = consFc > 0 ? consFc : 0;
                     if (consFc > 0) obj.drawConsFc = true;
                     if (consFc > obj.dataMax) {
@@ -236,16 +224,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 // max
                 obj.max = obj.solarMax;
                 obj.maxUnit = "Wh";
-                obj.scaleMax = obj.dataMax; // Y-Skala über alle Reihen (Ist + Prognose)
 
-                // last: zuletzt abgeschlossene Stunde vor "Jetzt" (nicht vor dem Maximum)
-                const indexNow = getIndexNow(obj);
-                obj.last = obj.solar[((indexNow > 0) ? (indexNow - 1) : (obj.solar.length - 1))] || 0;
+                // last
+                obj.last = obj.solar[((obj.indexSelected > 0) ? (obj.indexSelected - 1) : (obj.solar.length - 1))] || 0;
                 obj.lastUnit = "Wh";
 
-                // yieldDay: Summe aller Stundenbalken = Ertrag der letzten 24 h
-                // (solarMax/solarMin sind hier Stundenwerte, keine Zählerstände)
-                obj.yieldDay = obj.solarSum;
+                // yieldDay
+                obj.yieldDay = obj.solarMax - obj.solarMin;
                 obj.yieldDayUnit = "Wh";
 
                 // graph
@@ -401,13 +386,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             // Y Schrittweite
             s.y_mul = 10;
-            const scaleMax = obj.scaleMax || obj.max;
-            while (s.y_mul * 10 <= scaleMax) {
+            while (s.y_mul * 10 <= obj.max) {
                 s.y_mul += (s.y_mul < 100) ? 10 : 100;
             }
 
             // Y Max
-            s.y_step = Math.ceil(scaleMax / s.y_mul);
+            s.y_step = Math.ceil(obj.max / s.y_mul);
             s.y_max = s.y_mul * s.y_step;
             s.y_max = Math.ceil(s.y_max * 1.1);
             if (s.y_max < 100) s.y_max = 100;
@@ -417,8 +401,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
         function drawGrid(obj, scale) {
             let g = [];
-
-            const xNow = obj.graph.grid.data.x + (getIndexNow(obj) * obj.graph.grid.data.divX);
 
             // X-Achse
             g.push(mlNs("line", {
@@ -533,7 +515,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
             // Now
             g.push(mlNs("rect", {
-                x: (xNow - (obj.graph.grid.data.divX / 2)),
+                x: (obj.graph.grid.data.x + (obj.indexSelected * obj.graph.grid.data.divX) - (obj.graph.grid.data.divX / 2)),
                 y: obj.graph.grid.data.y,
                 width: obj.graph.grid.data.divX,
                 height: obj.graph.grid.data.height,
@@ -541,7 +523,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 // fill: "rgb(238, 238, 238)"
             }));
             g.push(mlNs("text", {
-                x: xNow,
+                x: (obj.graph.grid.data.x + (obj.indexSelected * obj.graph.grid.data.divX)),
                 y: obj.graph.y + 15,
                 // "font-size": 6,
                 "text-anchor": "middle"
@@ -550,18 +532,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             return g;
         }
 
-        // Slot-Index von "Jetzt" (Lokalzeit) aus dem letzten Zeitstempel;
-        // ohne gültigen Zeitstempel wird der bisherige indexSelected verwendet.
-        function getIndexNow(obj) {
-            if (!obj.lastValueTs || obj.lastValueTs <= 100000) return obj.indexSelected;
-            const localTs = obj.lastValueTs - (new Date().getTimezoneOffset() * 60);
-            return Math.floor((localTs % 86400) / (86400 / obj.value.length));
-        }
-
         function drawTimeline(obj, scale) {
             let t = [];
 
-            const x = getIndexNow(obj) * obj.graph.grid.data.divX;
+            const offsetSeconds = new Date().getTimezoneOffset() * -60;
+            const localLastValueTs = obj.lastValueTs + offsetSeconds;
+            const x = obj.graph.grid.data.width * (localLastValueTs % 86400) / 86400;
             t.push(mlNs("line", {
                 x1: obj.graph.grid.data.x + x,
                 y1: obj.graph.grid.y,
@@ -981,14 +957,17 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 const widthBarLeft = (widthBar - 2) / 2;
                 const widthBarRight = (widthBar - 2) / 2;
 
+                const value = obj.value[indexX] || {}
+                const valueLast = obj.value[(indexX > 0) ? indexX - 1 : (obj.value.length - 1)] || {}
+
                 let barX = 0;
                 let barY = 0;
-                let barWidth = 0;
+                let barWitdh = 0;
                 let barHeight = 0;
 
                 // Verbrauchtsprognose
                 if (obj.drawConsFc) {
-                    const heightBarConsFc = Math.max((obj.consFc[indexX] || 0) / div, 0.5);
+                    const heightBarConsFc = Math.max(((value.consFc || 0) - (valueLast.consFc || 0)) / div, 0.5);
                     if (obj.drawSolarFc) {
                         barX = xBarLeft;
                         barWidth = widthBarLeft;
@@ -1007,15 +986,22 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                     }));
                 }
 
-                // Solarprognose: transparenter Hintergrund über die volle Breite
+                // Solarprognose
                 if (obj.drawSolarFc) {
-                    const heightBarSolarFc = Math.max((obj.solarFc[indexX] || 0) / div, 0.5);
+                    const heightBarSolarFc = Math.max(((value.solarFc || 0) - (valueLast.solarFc || 0)) / div, 0.5);
+                    if (obj.drawConsFc) {
+                        barX = xBarRight;
+                        barWidth = widthBarRight;
+                    } else {
+                        barX = xBarLeft;
+                        barWidth = widthBar;
+                    }
                     bars.push(mlNs("rect", {
-                        x: xBarLeft,
+                        x: barX,
                         y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarSolarFc),
-                        width: widthBar,
+                        width: barWidth,
                         height: heightBarSolarFc,
-                        fill: "rgba(247, 171, 62, 0.25)",
+                        fill: "rgba(247, 171, 62, 0.3)",
                         stroke: "rgb(247, 171, 62)",
                         "stroke-width": 0.5
                     }));
@@ -1023,7 +1009,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 // Verbrauch
                 if (obj.drawCons) {
-                    const heightBarCons = Math.max((obj.cons[indexX] || 0) / div, 0.5);
+                    const heightBarCons = Math.max(((value.cons || 0) - (valueLast.cons || 0)) / div, 0.5);
                     if (obj.drawSolar) {
                         barX = xBarLeft;
                         barWidth = widthBarLeft;
@@ -1042,20 +1028,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
                 // Solar
                 if (obj.drawSolar) {
-                    const heightBarSolar = Math.max((obj.solar[indexX] || 0) / div, 0.5);
-                    // Mit Prognose im Hintergrund schmaler (75 %) und zentriert, damit diese sichtbar bleibt.
-                    const baseX = obj.drawCons ? xBarRight : xBarLeft;
-                    const baseWidth = obj.drawCons ? widthBarRight : widthBar;
-                    barWidth = ((obj.solarFc[indexX] || 0) > 0) ? Math.round(baseWidth * 0.75) : baseWidth;
-                    barX = baseX + (baseWidth - barWidth) / 2;
+                    const heightBarSolar = Math.max(((value.solar || 0) - (valueLast.solar || 0)) / div, 0.5);
+                    if (obj.drawCons) {
+                        barX = xBarRight;
+                        barWidth = widthBarRight;
+                    } else {
+                        barX = xBarLeft;
+                        barWidth = widthBar;
+                    }
                     bars.push(mlNs("rect", {
                         x: barX,
                         y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarSolar),
                         width: barWidth,
                         height: heightBarSolar,
-                        fill: "rgba(46, 204, 113, 0.75)",
-                        stroke: "rgb(46, 204, 113)",
-                        "stroke-width": 0.5
+                        fill: "rgb(247, 171, 62)"
                     }));
                 }
 
@@ -1070,23 +1056,22 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function graphLegend(obj, scale) {
             let legend = [];
 
-            // Consumption forecast legend hidden until forecast feature is ready.
             // if (obj.drawConsFc) {
-            // legend.push(mlNs("rect", {
-            // x: obj.graph.x + obj.graph.border.left + 5,
-            // y: (obj.graph.y + obj.graph.height - 20),
-            // width: 10,
-            // height: 10,
-            // fill: "rgba(250, 114, 111, 0.3)",
-            // stroke: "rgb(250, 114, 111)",
-            // "stroke-width": 0.5
-            // }));
-            // legend.push(mlNs("text", {
-            // x: obj.graph.x + obj.graph.border.left + 25,
-            // y: (obj.graph.y + obj.graph.height - 12),
+            legend.push(mlNs("rect", {
+                x: obj.graph.x + obj.graph.border.left + 5,
+                y: (obj.graph.y + obj.graph.height - 20),
+                width: 10,
+                height: 10,
+                fill: "rgba(250, 114, 111, 0.3)",
+                stroke: "rgb(250, 114, 111)",
+                "stroke-width": 0.5
+            }));
+            legend.push(mlNs("text", {
+                x: obj.graph.x + obj.graph.border.left + 25,
+                y: (obj.graph.y + obj.graph.height - 12),
                 // "font-size": 6,
-            // "text-anchor": "right"
-            // }, "{#GRAPH_YIELD_LEGEND_CONS_FC}"));
+                "text-anchor": "right"
+            }, "{#GRAPH_YIELD_LEGEND_CONS_FC}"));
             // }
 
             // if (obj.drawSolarFc) {
@@ -1129,7 +1114,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                 y: (obj.graph.y + obj.graph.height - 20),
                 width: 10,
                 height: 10,
-                fill: "rgb(46, 204, 113)"
+                fill: "rgb(247, 171, 62)"
             }));
             legend.push(mlNs("text", {
                 x: obj.graph.x + obj.graph.border.left + 475,
