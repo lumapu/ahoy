@@ -260,9 +260,13 @@ uint32_t Powermeter::loop() {
                         this->triggerImmediateRun();
                     });
 
-                pmCfg.nextState = Powermeter_State::WAIT_FOR_RESPONSE;
-                if (pmCfg.httpRequestId > 0)
-                    pmCfg.nextExec = pmCfg.refresh * 1000;
+                if (pmCfg.httpRequestId > 0) {
+                    pmCfg.nextState = Powermeter_State::WAIT_FOR_RESPONSE;
+                    pmCfg.nextExec  = pmCfg.refresh * 1000;
+                } else {
+                    pmCfg.nextState = Powermeter_State::FAILED;
+                    pmCfg.nextExec  = MinWaitTime;
+                }
                 break;
             }
 
@@ -1237,11 +1241,13 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
                 pmCfg.powerL3 = value;
                 updated |= fieldBit(Powermeter_DataField::PowerL3);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterIn", value) && std::isfinite(value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterIn", value) &&
+                std::isfinite(value)) {
                 pmCfg.consum = value / 1000.0f;
                 updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterOut", value) && std::isfinite(value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterOut", value) &&
+                std::isfinite(value)) {
                 pmCfg.deliver = value / 1000.0f;
                 updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
@@ -1474,6 +1480,8 @@ bool Powermeter::parseResultValue(PowermeterCfg& pmCfg, const std::string& topic
                 pmCfg.powerL1 = value;
                 updated |= fieldBit(Powermeter_DataField::PowerL1);
                 pmCfg.powerSum = pmCfg.powerL1 + pmCfg.powerL2 + pmCfg.powerL3;
+                // TODO: each phase topic arrives separetly, consider if there is some mechanism needed to do the sum
+                // only if all three came within a defined window
                 if (std::isfinite(pmCfg.powerSum))
                     updated |= fieldBit(Powermeter_DataField::PowerSum);
             }

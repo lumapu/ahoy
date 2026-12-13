@@ -149,25 +149,28 @@ TEST_F(Shelly3EmHttpTest, RejectsInvalidJsonAndUnsuccessfulHttpResponses) {
 }
 
 TEST_F(Shelly3EmHttpTest, SchedulesRequestsAndRetriesAfterTimeout) {
-    settings.debug = true;
-    meter.onNetworkConnectionChanged(true);
+    settings.debug         = true;
+    config->refresh        = 15; // verhindert, dass der 10s-Step schon in der Schleife den Timeout auslöst
     config->config["fqdn"] = "meter.example";
-    for (unsigned step = 0; step < 4; ++step) {
+    for (unsigned step = 0; step < 3; ++step) { // 3 Schritte: NONE -> INIT -> SEND_REQUEST -> WAIT_FOR_RESPONSE
         mock_millis += 10000;
         meter.loop();
     }
     ASSERT_EQ(config->url, "http://meter.example/status");
     ASSERT_EQ(config->state, Powermeter_State::WAIT_FOR_RESPONSE);
 
-    mock_millis += 10000;
+    mock_millis += 15000; // Timeout (15s) abwarten -> FAILED
     meter.loop();
     EXPECT_EQ(config->state, Powermeter_State::FAILED);
     EXPECT_FALSE(http->respond(200, R"({"total_power":120})"));
 
-    for (unsigned step = 0; step < 3; ++step) {
-        mock_millis += 10000;
-        meter.loop();
-    }
+    // Retry-Zyklus: FAILED -> ERROR (nach 15s) -> SEND_REQUEST (nach 1s) -> WAIT_FOR_RESPONSE
+    mock_millis += 15000;
+    meter.loop(); // FAILED -> ERROR (nextExec = 1000)
+    mock_millis += 1000;
+    meter.loop(); // ERROR -> SEND_REQUEST (nextExec = 0)
+    mock_millis += 1000;
+    meter.loop(); // SEND_REQUEST -> WAIT_FOR_RESPONSE
     ASSERT_EQ(config->state, Powermeter_State::WAIT_FOR_RESPONSE);
     ASSERT_TRUE(http->respond(200, R"({"total_power":120})"));
     EXPECT_EQ(config->state, Powermeter_State::OK);
