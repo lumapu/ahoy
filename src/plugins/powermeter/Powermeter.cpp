@@ -523,6 +523,11 @@ uint32_t Powermeter::loop() {
                 break;
             }
 
+            case Powermeter_State::DO_NOTHING:
+                pmCfg.startTsp = Tsp;
+                pmCfg.nextExec = MaxWaitTime;
+                break;
+
             case Powermeter_State::NONE:
             default: {
                 if (pmCfg.enabled) {
@@ -1653,13 +1658,16 @@ bool Powermeter::parseResult(PowermeterCfg& pmCfg, const std::string& topic, con
     // xxxxx
     #if defined(ENABLE_MQTT)
 bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payload) {
-    if (!this->isInitialized) {
+    if (!this->isInitialized || !this->cfg->enabled) {
         return false;
     }
 
     bool topicHasTargetReached = false;
 
     this->forEachCfg([this, topic, payload, &topicHasTargetReached](PowermeterCfg& cfg) {
+        if (cfg.url.empty())
+            return true; // continue forEachCfg
+
         if (!cfg.enabled) {
             if (this->cfg->debug) {
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id,
@@ -2067,7 +2075,8 @@ void Powermeter::acceptResult(PowermeterCfg& pmCfg, uint8_t updated) {
     this->sendData(&pmCfg);
     #endif /*ENABLE_MQTT*/
 
-    #warning ("TODO: State bei mqtt nicht ändern bzw damit mqtt check realisieren.")
+    if (pmCfg.state == Powermeter_State::DO_NOTHING || pmCfg.nextState == Powermeter_State::DO_NOTHING)
+        return;
     pmCfg.nextState = Powermeter_State::OK;
     pmCfg.nextExec  = NoWaitTime;
 }
