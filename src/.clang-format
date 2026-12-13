@@ -44,4 +44,3 @@ ColumnLimit:     0
 
 JavaScriptQuotes: Leave  # quotes like ' or " are kept
 JavaScriptWrapImports: true
-...
