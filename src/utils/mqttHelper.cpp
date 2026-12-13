@@ -98,8 +98,10 @@ namespace mqttHelper {
 
 
     bool matchTopic(const std::string& filter, const std::string& topic) {
-        std::vector<std::string> filterParts = splitTopic(filter, '/');
-        std::vector<std::string> topicParts = splitTopic(topic, '/');
+        return matchTopic(splitTopic(filter, '/'), splitTopic(topic, '/'));
+    }
+
+    bool matchTopic(const std::vector<std::string>& filterParts, const std::vector<std::string>& topicParts) {
 
         size_t i = 0;
         for (; i < filterParts.size(); ++i) {

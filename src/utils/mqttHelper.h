@@ -122,6 +122,7 @@ namespace mqttHelper {
 
 
     bool matchTopic(const std::string& filter, const std::string& topic);
+    bool matchTopic(const std::vector<std::string>& filterParts, const std::vector<std::string>& topicParts);
 
 
 

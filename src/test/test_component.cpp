@@ -1,28 +1,24 @@
 //-----------------------------------------------------------------------------
 // Ahoy, https://ahoydtu.de
-// Creative Commons - https://creativecommons.org
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
 #include <gtest/gtest.h>
 #include "core/Component.hpp"
 
 class TestComponent : public Component {
-public:
-    explicit TestComponent(Type type = Type::Scheduler)
-        : Component(type) {}
+    public:
+        explicit TestComponent(Type type = Type::Scheduler)
+            : Component(type) {}
 
-    uint32_t loop() override {
-        return 42;
-    }
+        uint32_t loop() override { return 42; }
 
-    void setPreventLoop(bool prevent) {
-        this->preventLoopCall = prevent;
-    }
+        void setPreventLoop(bool prevent) { this->preventLoopCall = prevent; }
 };
 
 class ComponentTest : public ::testing::Test {
-protected:
-    TestComponent comp{Component::Type::Dtu};
+    protected:
+        TestComponent comp {Component::Type::Dtu};
 };
 
 TEST_F(ComponentTest, ConstructorInitializesDefaults) {
@@ -63,11 +59,11 @@ TEST_F(ComponentTest, SetSetupTimeUpdatesOnlyWhenGreater) {
 }
 
 TEST_F(ComponentTest, PublicMembersAndCallbacksWork) {
-    bool setupCalled = false;
+    bool setupCalled    = false;
     bool lastWillCalled = false;
 
-    comp.nextRun = 12345;
-    comp.setupCallback = [&]() { setupCalled = true; };
+    comp.nextRun          = 12345;
+    comp.setupCallback    = [&]() { setupCalled = true; };
     comp.lastWillCallback = [&]() { lastWillCalled = true; };
 
     ASSERT_NE(comp.setupCallback, nullptr);
