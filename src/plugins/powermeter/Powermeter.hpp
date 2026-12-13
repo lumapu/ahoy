@@ -58,9 +58,8 @@ class Powermeter : public Component, public ConfigRegistry<PowermeterCfg> {
 
         #if defined(ENABLE_MQTT)
         void setup(SettingPowermeter* cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt* mqtt);
-        #else  /*ENABLE_MQTT*/
-        void setup(SettingPowermeter* cfg);
         #endif /*ENABLE_MQTT*/
+        void setup(SettingPowermeter* cfg);
 
         uint32_t loop();
 

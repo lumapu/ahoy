@@ -59,17 +59,18 @@ Powermeter::Powermeter(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue
     #if defined(ENABLE_MQTT)
 void Powermeter::setup(SettingPowermeter* cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON,
                        PubMqtt* mqtt) {
-    #else  /*ENABLE_MQTT*/
-void Powermeter::setup(SettingPowermeter* cfg) {
-    #endif /*ENABLE_MQTT*/
-    Log.info(DebugPrint::Function::Powermeter, "setup:");
+    setup(cfg);
 
-    this->cfg = cfg;
-    #if defined(ENABLE_MQTT)
     this->mqttTopic          = mqttBaseTopic;
     this->mqttSendDataAsJSON = mqttSendDataAsJSON;
     this->mqtt               = mqtt;
+}
     #endif /*ENABLE_MQTT*/
+
+void Powermeter::setup(SettingPowermeter* cfg) {
+    Log.info(DebugPrint::Function::Powermeter, "setup:");
+
+    this->cfg = cfg;
 
     this->isInitialized = true;
 
@@ -106,7 +107,7 @@ uint32_t Powermeter::loop() {
             case Powermeter_State::ERROR: {
                 Log.info(DebugPrint::Function::Powermeter, "loop: cfg: %d - TEST state error ...", pmCfg.id);
                 // TODO: Errorhandling implementieren
-                if (!pmCfg.errorState >= MaxErrorNum) {
+                if (pmCfg.errorState >= MaxErrorNum) {
                     // error
                     // Statusseite Powermeter blinkt mit gelbem Ausrufezeichen
                     // Status über MQTT melden
@@ -275,9 +276,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP)
                     case Powermeter_Type::Shelly_3EM_http: {
-        #warning ("TODO: Shelly_3EM_http ... untested")
-        #warning ("TODO: Shelly_3EM_http ... check fqdn")
-        #warning ("TODO: Shelly_3EM_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/status";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
@@ -305,9 +303,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP)
                     case Powermeter_Type::Shelly_Pro_3EM_http: {
-        #warning ("TODO: Shelly_Pro_3EM_http ... untested")
-        #warning ("TODO: Shelly_Pro_3EM_http ... check fqdn")
-        #warning ("TODO: Shelly_Pro_3EM_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/rpc/Shelly.GetStatus?id=0";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
@@ -317,9 +312,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Shelly_Pro_3EM_mqtt: {
-        #warning ("TODO: Shelly_Pro_3EM_mqtt ... untested")
-        #warning ("TODO: Shelly_Pro_3EM_mqtt ... check topic")
-        #warning ("TODO: Shelly_Pro_3EM_mqtt ... topic -> values")
                         std::string topic = cfgStr(pmCfg.config["topic"]);
                         if (!topic.empty()) {
                             pmCfg.url = topic;
@@ -363,9 +355,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP)
                     case Powermeter_Type::Tasmota_http: {
-        #warning ("TODO: Tasmota_http ... untested")
-        #warning ("TODO: Tasmota_http ... check fqdn")
-        #warning ("TODO: Tasmota_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/cm?cmnd=status%2010";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
@@ -442,16 +431,10 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
                     case Powermeter_Type::Tibber_http: {
-        #warning ("TODO: Tibber_http ... untested")
-        #warning ("TODO: Tibber_http ... check fqdn, nodeId, user, pass")
-        #warning ("TODO: Tibber_http ... fqdn, nodeId, user, pass -> values")
                         std::string fqdn   = cfgStr(pmCfg.config["fqdn"]);
                         std::string nodeId = cfgStr(pmCfg.config["node_id"]);
                         std::string user   = cfgStr(pmCfg.config["user"]);
                         std::string pass   = cfgStr(pmCfg.config["pass"]);
-                        // alt
-                        // pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/data.json?node_id=" + nodeId;
-                        // version #261-79bc02af
                         pmCfg.url = "http://" + user + ":" + pass + "@" + fqdn + "/node_data.json?node_id=" + nodeId;
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
@@ -660,8 +643,6 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_HTTP)
         case Powermeter_Type::Shelly_3EM_http: {
-        #warning "TODO: Shelly_3EM_http - untested"
-        #warning "TODO: Shelly_3EM_http - parsen"
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_power", value)) {
                 pmCfg.powerSum = value;
@@ -701,8 +682,6 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_HTTP)
         case Powermeter_Type::Shelly_Pro_3EM_http: {
-        #warning "TODO: Shelly_Pro_3EM_http - untested"
-        #warning "TODO: Shelly_Pro_3EM_http - parsen"
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "em:0.total_act_power", value)) {
                 pmCfg.powerSum = value;
@@ -734,8 +713,6 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_MQTT) && defined(ENABLE_MQTT)
         case Powermeter_Type::Shelly_Pro_3EM_mqtt: {
-        #warning "TODO: Shelly_Pro_3EM_mqtt - untested"
-        #warning "TODO: Shelly_Pro_3EM_mqtt - parsen"
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value) &&
                 std::isfinite(value)) {
@@ -841,8 +818,6 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_HTTP)
         case Powermeter_Type::Tasmota_http: {
-        #warning "TODO: Tibber_http - untested"
-        #warning "TODO: Tibber_http - parsen"
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Power", value) &&
                 std::isfinite(value)) {
@@ -1334,8 +1309,6 @@ bool Powermeter::parseResultSml(PowermeterCfg& pmCfg, const std::string& payload
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TIBBER_HTTP)
         case Powermeter_Type::Tibber_http: {
-        #warning "TODO: Tibber_http - untested"
-        #warning "TODO: Tibber_http - parsen"
             float _powerMeterTotal  = NAN;
             float _powerMeter1Power = NAN;
             float _powerMeter2Power = NAN;
@@ -1731,11 +1704,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             cfg.id, topic.c_str());
             }
 
-            //             if (cfg.url.empty()) {
-            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
-            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
-            //             }
-
             if (!mqttHelper::matchTopic(cfg.url + "/status/em:0", topic) &&
                 !mqttHelper::matchTopic(cfg.url + "/status/emdata:0", topic)) {
                 return true; // continue forEachCfg
@@ -1743,11 +1711,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             if (this->cfg->debug) {
                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
             }
-
-            //             if (this->cfg->debug) {
-            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
-            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
-            //             }
 
             if (payload.empty()) {
                 if (this->cfg->debug) {
