@@ -472,11 +472,7 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP)
                     case Powermeter_Type::Ecotracker_http: {
-        #warning ("TODO: Ecotracker_http ... untested")
-        #warning ("TODO: Ecotracker_http ... check fqdn")
-        #warning ("TODO: Ecotracker_http ... fqdn -> values")
-                        // pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/v1/json"; // alt
-                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/pwr";
+                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/v1/json";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
                         break;
@@ -1219,18 +1215,31 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP)
         case Powermeter_Type::Ecotracker_http: {
-        #warning "TODO: Ecotracker_http - untested"
-        #warning "TODO: Ecotracker_http - parsen"
-            // pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "power");
-            // pmCfg.powerL1 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase1");
-            // pmCfg.powerL2 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase2");
-            // pmCfg.powerL3 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase3");
-            // float consum = 0;
-            // consum += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterIn");
-            // pmCfg.consum = consum / 1000;
-            // float deliver = 0;
-            // deliver += evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterOut");
-            // pmCfg.deliver = deliver / 1000;
+            float value;
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "power", value) && std::isfinite(value)) {
+                pmCfg.powerSum = value;
+                updated |= fieldBit(Powermeter_DataField::PowerSum);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase1", value) && std::isfinite(value)) {
+                pmCfg.powerL1 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL1);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase2", value) && std::isfinite(value)) {
+                pmCfg.powerL2 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL2);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "powerPhase3", value) && std::isfinite(value)) {
+                pmCfg.powerL3 = value;
+                updated |= fieldBit(Powermeter_DataField::PowerL3);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterIn", value) && std::isfinite(value)) {
+                pmCfg.consum = value / 1000.0f;
+                updated |= fieldBit(Powermeter_DataField::EnergyImport);
+            }
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "energyCounterOut", value) && std::isfinite(value)) {
+                pmCfg.deliver = value / 1000.0f;
+                updated |= fieldBit(Powermeter_DataField::EnergyExport);
+            }
             break;
         }
     #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_ECOTRACKER_HTTP*/
