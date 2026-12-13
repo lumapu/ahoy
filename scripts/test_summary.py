@@ -10,8 +10,8 @@ def test_module(name):
         return "Utils"
     if name.startswith(("WiFiDnsResolverTest.", "EspOtaFlasherTest.")):
         return "Network"
-    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.")):
-        return "HM"
+    if name.startswith(("HmPacketTest.", "Cmt2300aTest.", "HmEncryptionTest.", "Nrf24Test.", "RadioTest.", "NrfRadioTest.", "AhoyInverterInfoTest.", "CommQueueTest.", "AhoyAlarmParserTest.", "HmInverterTest.", "InverterProcessorTest.")):
+        return "Inverter"
     if name.startswith(("ComponentControlTest.", "ComponentTest.")):
         return "Component"
     if name.startswith(("FlatMapTest.", "SubscriptionTopicTest.", "DataRegistryTest.", "DataPointTest.", "DataStoreTest.")):
@@ -44,7 +44,7 @@ def main():
         passed_count = 0
         failed_cases = []
         runner_error_count = 0
-        module_counts = {module: Counter() for module in ("Core", "Utils", "Network", "HM", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
+        module_counts = {module: Counter() for module in ("Core", "Utils", "Network", "Inverter", "Component", "Data Manager", "MQTT", "Http", "Power Meter", "Zero Export", "Other")}
 
         for suite in suites:
             cases = suite.get("test_cases") or suite.get("cases") or []

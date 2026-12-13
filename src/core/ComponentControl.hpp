@@ -142,7 +142,7 @@ class ComponentControl {
                     }
 
                     if (component && !component->getPreventLoop()) {
-                        if ((static_cast<int64_t>(now) - component->nextRun) >= 0) {
+                        if (static_cast<int32_t>(now - component->nextRun) >= 0) {
                             executeComponentLoop(component, now);
                         }
                     }
@@ -187,6 +187,7 @@ class ComponentControl {
                     if (nullptr != lastWillCb)
                         component->lastWillCallback = lastWillCb;
 
+                    component->nextRun = millis(); // needed if a component is registered after ~12 days uptime
                     components.push_back(component);
                 }
             }
