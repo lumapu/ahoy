@@ -556,3 +556,109 @@ TEST(ZeroExportConfigTest, ClearPowerResetsOnlySelectedChannel) {
     EXPECT_EQ(cfg.getPowerNewValues(Powermeter_DataField::PowerL1), 1);
     EXPECT_EQ(cfg.getPower(Powermeter_DataField::PowerL1), 50);
 }
+
+TEST_F(ZeroExportPowerTest, DistributesIncreaseToLowestPercentageFirstAndCarriesRemainder) {
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
+    group.powerTolerance = 5;
+    group.prioFunction   = SortFilter::LimitProzent;
+
+    // Inverter 0: 50% limit (400W)
+    auto& first        = enableInverter(group, 400);
+    first.limitProzent = 50;
+    first.powerMax     = 450;
+
+    // Inverter 1: 25% limit (200W) -> should be increased first (invSort = true -> ascending)
+    auto& second                                   = *group.addInverter(1);
+    second.enabled                                 = true;
+    second.limit                                   = 200;
+    second.limitProzent                            = 25;
+    second.powerMax                                = 300;
+    system.findInverterById(1)->info.powerCapacity = 800;
+
+    plugin.setup(&settings);
+
+    // Need +150W total: Inverter 1 takes +100W (200W -> 300W), remaining +50W goes to Inverter 0 (400W -> 450W)
+    sample(0, 150);
+    plugin.loop();
+
+    ASSERT_EQ(app.requests.size(), 2U);
+    EXPECT_EQ(app.requests[0].limitInTenthsOfWatts, 3000U); // Inverter 1 first
+    EXPECT_EQ(app.requests[1].limitInTenthsOfWatts, 4500U); // Inverter 0 second
+    EXPECT_EQ(second.limitNew, 300U);
+    EXPECT_EQ(first.limitNew, 450U);
+}
+
+TEST_F(ZeroExportPowerTest, DistributesDecreaseToHighestPercentageFirstAndCarriesRemainder) {
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
+    group.powerTolerance = 5;
+    group.prioFunction   = SortFilter::LimitProzent;
+
+    // Inverter 0: 25% limit (200W)
+    auto& first        = enableInverter(group, 200);
+    first.limitProzent = 25;
+    first.powerMin     = 40;
+
+    // Inverter 1: 75% limit (600W) -> should be reduced first (invSort = false -> descending)
+    auto& second                                   = *group.addInverter(1);
+    second.enabled                                 = true;
+    second.limit                                   = 600;
+    second.limitProzent                            = 75;
+    second.powerMin                                = 500;
+    system.findInverterById(1)->info.powerCapacity = 800;
+
+    plugin.setup(&settings);
+
+    // Need -150W total: Inverter 1 drops by -100W to its powerMin (600W -> 500W),
+    // remaining -50W is taken from Inverter 0 (200W -> 150W)
+    sample(0, -150);
+    plugin.loop();
+
+    ASSERT_EQ(app.requests.size(), 2U);
+    EXPECT_EQ(app.requests[0].limitInTenthsOfWatts, 5000U); // Inverter 1 first
+    EXPECT_EQ(app.requests[1].limitInTenthsOfWatts, 1500U); // Inverter 0 second
+    EXPECT_EQ(second.limitNew, 500U);
+    EXPECT_EQ(first.limitNew, 150U);
+}
+
+TEST_F(ZeroExportPowerTest, DistributesByPriorityOrderOnIncreaseAndDecrease) {
+    auto& group          = addGroup(0, 1);
+    group.pmFunction     = ZeroExport_PowerFunction::GetPower;
+    group.powerTolerance = 5;
+    group.prioFunction   = SortFilter::Priorize;
+
+    // Inverter 0: higher priority (pos = 1)
+    auto& first    = enableInverter(group, 300);
+    first.pos      = 1;
+    first.powerMax = 500;
+    first.powerMin = 50;
+
+    // Inverter 1: lower priority (pos = 2)
+    auto& second                                   = *group.addInverter(1);
+    second.enabled                                 = true;
+    second.pos                                     = 2;
+    second.limit                                   = 300;
+    second.powerMax                                = 500;
+    second.powerMin                                = 50;
+    system.findInverterById(1)->info.powerCapacity = 800;
+
+    plugin.setup(&settings);
+
+    // Increase (+100W): ascending pos -> Inverter 0 (pos=1) goes first
+    sample(0, 100);
+    plugin.loop();
+    ASSERT_EQ(app.requests.size(), 1U);
+    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 4000U);
+    EXPECT_EQ(first.waitAck, 60U);
+    EXPECT_EQ(second.waitAck, 0U);
+    plugin.eventAckSetLimit(system.findInverterById(0));
+
+    // Decrease (-100W): descending pos -> Inverter 1 (pos=2) goes first
+    sample(1, -100);
+    plugin.loop();
+    ASSERT_EQ(app.requests.size(), 2U);
+    EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 2000U);
+    EXPECT_EQ(second.waitAck, 60U);
+    EXPECT_EQ(first.waitAck, 0U);
+}
