@@ -343,6 +343,10 @@ void WebServer::getPage(AsyncWebServerRequest* request, uint16_t mask, const uin
 }
 
 void WebServer::getResource(AsyncWebServerRequest *request, const char* type, const uint8_t* zipped, uint32_t len) {
+    if (type == TypeHtml && request->method() == HTTP_GET && request->url() != "/generate_204" &&
+        !mConfig->sys.adminPwd.empty() &&
+        !mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true))
+        mApp->resetLockTimeout();
     AsyncWebServerResponse* response = beginResponse(request, 200, type, zipped, len);
     response->addHeader(F("Content-Encoding"), "gzip");
     if (request->hasParam("v"))

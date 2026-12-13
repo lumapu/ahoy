@@ -423,7 +423,6 @@ class RestApi {
     #endif
 
         void getGeneric(AsyncWebServerRequest* request, JsonObject obj, const char* ip = nullptr) {
-            this->app->resetLockTimeout();
     #if defined(ETHERNET)
             obj[F("wired")] = this->app->isWiredConnection();
     #else
