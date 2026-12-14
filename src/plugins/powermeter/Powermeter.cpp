@@ -285,9 +285,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Shelly_3EM_mqtt: {
-        #warning ("TODO: Shelly_3EM_mqtt ... untested")
-        #warning ("TODO: Shelly_3EM_mqtt ... check topic")
-        #warning ("TODO: Shelly_3EM_mqtt ... topic -> values")
                         std::string topic = cfgStr(pmCfg.config["topic"]);
                         if (!topic.empty()) {
                             pmCfg.url = topic;
@@ -326,9 +323,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
                     case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
-        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... untested")
-        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... check fqdn, scriptId")
-        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_http ... fqdn, scriptId -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" +
                                           cfgStr(pmCfg.config["script_id"]) + "/ahoy";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
@@ -339,9 +333,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_mqtt: {
-        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... untested")
-        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... check topic")
-        #warning ("TODO: Shelly_Pro_3EM_ahoyscript_mqtt ... topic -> values")
                         std::string topic = cfgStr(pmCfg.config["topic"]);
                         if (!topic.empty()) {
                             pmCfg.url = topic;
@@ -364,9 +355,6 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Tasmota_mqtt: {
-        #warning ("TODO: Tasmota_mqtt ... untested")
-        #warning ("TODO: Tasmota_mqtt ... check topic")
-        #warning ("TODO: Tasmota_mqtt ... topic -> values")
                         std::string topic = cfgStr(pmCfg.config["topic"]);
                         if (!topic.empty()) {
                             pmCfg.url = topic;
@@ -569,9 +557,9 @@ bool Powermeter::payloadIsJson(const std::string& payload) {
     return (open == '{' && close == '}') || (open == '[' && close == ']');
 }
 
+// TODO: Move function toHex() to utils?
 std::string Powermeter::toHex(const std::string& s, size_t maxBytes) {
     static const char* digits = "0123456789ABCDEF";
-    #warning ("TODO: move function to utils?")
     std::string out;
     for (size_t i = 0; i < s.size() && i < maxBytes; ++i) {
         uint8_t b = static_cast<uint8_t>(s[i]);
@@ -746,8 +734,6 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
         case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
-        #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - untested"
-        #warning "TODO: Shelly_Pro_3EM_ahoyscript_http - parsen"
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value) &&
                 std::isfinite(value)) {
@@ -782,8 +768,6 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_MQTT) && defined(ENABLE_MQTT)
         case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_mqtt: {
-        #warning "TODO: Shelly_Pro_3EM_ahoyscript_mqtt - untested"
-        #warning "TODO: Shelly_Pro_3EM_ahoyscript_mqtt - parsen"
             float value;
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "total_act_power", value) &&
                 std::isfinite(value)) {
@@ -826,34 +810,103 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage", value)) {
                 pmCfg.values["U1"] = value;
+                auto u             = pmCfg.getValue<float>("U1");
+                auto i             = pmCfg.getValue<float>("I1");
+                auto c             = pmCfg.getValue<float>("c1");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL1            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL1);
+                }
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current", value)) {
                 pmCfg.values["I1"] = value;
+                auto u             = pmCfg.getValue<float>("U1");
+                auto i             = pmCfg.getValue<float>("I1");
+                auto c             = pmCfg.getValue<float>("c1");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL1            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL1);
+                }
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L1", value)) {
                 pmCfg.values["c1"] = value;
+                auto u             = pmCfg.getValue<float>("U1");
+                auto i             = pmCfg.getValue<float>("I1");
+                auto c             = pmCfg.getValue<float>("c1");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL1            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL1);
+                }
             }
-            // pmCfg.powerL1 = pmCfg.values["U1"] * pmCfg.values["I1"] * pmCfg.values["c1"];
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage_L2", value)) {
                 pmCfg.values["U2"] = value;
+                auto u             = pmCfg.getValue<float>("U2");
+                auto i             = pmCfg.getValue<float>("I2");
+                auto c             = pmCfg.getValue<float>("c2");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL2            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL2);
+                }
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current_L2", value)) {
                 pmCfg.values["I2"] = value;
+                auto u             = pmCfg.getValue<float>("U2");
+                auto i             = pmCfg.getValue<float>("I2");
+                auto c             = pmCfg.getValue<float>("c2");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL2            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL2);
+                }
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L2", value)) {
                 pmCfg.values["c2"] = value;
+                auto u             = pmCfg.getValue<float>("U2");
+                auto i             = pmCfg.getValue<float>("I2");
+                auto c             = pmCfg.getValue<float>("c2");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL2            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL2);
+                }
             }
-            // pmCfg.powerL2 = pmCfg.values["U2"] * pmCfg.values["I2"] * pmCfg.values["c2"];
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Voltage_L3", value)) {
                 pmCfg.values["U3"] = value;
+                auto u             = pmCfg.getValue<float>("U3");
+                auto i             = pmCfg.getValue<float>("I3");
+                auto c             = pmCfg.getValue<float>("c3");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL3            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL3);
+                }
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Current_L3", value)) {
                 pmCfg.values["I3"] = value;
+                auto u             = pmCfg.getValue<float>("U3");
+                auto i             = pmCfg.getValue<float>("I3");
+                auto c             = pmCfg.getValue<float>("c3");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL3            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL3);
+                }
             }
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.phase_angle_L3", value)) {
                 pmCfg.values["c3"] = value;
+                auto u             = pmCfg.getValue<float>("U3");
+                auto i             = pmCfg.getValue<float>("I3");
+                auto c             = pmCfg.getValue<float>("c3");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL3            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL3);
+                }
             }
-            // pmCfg.powerL3 = pmCfg.values["U3"] * pmCfg.values["I3"] * pmCfg.values["c3"];
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "StatusSNS.ENERGY.Total", value) &&
                 std::isfinite(value)) {
                 pmCfg.consum = value;
@@ -873,48 +926,114 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
         #warning "TODO: Tasmota_mqtt - untested"
         #warning "TODO: Tasmota_mqtt - parsen"
             float value;
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Power", value) &&
-                std::isfinite(value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Power", value) && std::isfinite(value)) {
                 pmCfg.powerSum = value;
                 updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Voltage", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Voltage", value)) {
                 pmCfg.values["U1"] = value;
+                auto u             = pmCfg.getValue<float>("U1");
+                auto i             = pmCfg.getValue<float>("I1");
+                auto c             = pmCfg.getValue<float>("c1");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL1            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL1);
+                }
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Current", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Current", value)) {
                 pmCfg.values["I1"] = value;
+                auto u             = pmCfg.getValue<float>("U1");
+                auto i             = pmCfg.getValue<float>("I1");
+                auto c             = pmCfg.getValue<float>("c1");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL1            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL1);
+                }
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Phaseangle_L1", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Phaseangle_L1", value)) {
                 pmCfg.values["c1"] = value;
+                auto u             = pmCfg.getValue<float>("U1");
+                auto i             = pmCfg.getValue<float>("I1");
+                auto c             = pmCfg.getValue<float>("c1");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL1            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL1);
+                }
             }
-            // pmCfg.powerL1 = pmCfg.values["U1"] * pmCfg.values["I1"] * pmCfg.values["c1"];
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Voltage", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Voltage_L2", value)) {
                 pmCfg.values["U2"] = value;
+                auto u             = pmCfg.getValue<float>("U2");
+                auto i             = pmCfg.getValue<float>("I2");
+                auto c             = pmCfg.getValue<float>("c2");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL2            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL2);
+                }
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Current", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Current_L2", value)) {
                 pmCfg.values["I2"] = value;
+                auto u             = pmCfg.getValue<float>("U2");
+                auto i             = pmCfg.getValue<float>("I2");
+                auto c             = pmCfg.getValue<float>("c2");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL2            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL2);
+                }
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Phaseangle_L2", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Phaseangle_L2", value)) {
                 pmCfg.values["c2"] = value;
+                auto u             = pmCfg.getValue<float>("U2");
+                auto i             = pmCfg.getValue<float>("I2");
+                auto c             = pmCfg.getValue<float>("c2");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL2            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL2);
+                }
             }
-            // pmCfg.powerL2 = pmCfg.values["U2"] * pmCfg.values["I2"] * pmCfg.values["c2"];
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Voltage", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Voltage_L3", value)) {
                 pmCfg.values["U3"] = value;
+                auto u             = pmCfg.getValue<float>("U3");
+                auto i             = pmCfg.getValue<float>("I3");
+                auto c             = pmCfg.getValue<float>("c3");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL3            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL3);
+                }
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Current", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Current_L3", value)) {
                 pmCfg.values["I3"] = value;
+                auto u             = pmCfg.getValue<float>("U3");
+                auto i             = pmCfg.getValue<float>("I3");
+                auto c             = pmCfg.getValue<float>("c3");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL3            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL3);
+                }
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Phaseangle_L3", value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Phaseangle_L3", value)) {
                 pmCfg.values["c3"] = value;
+                auto u             = pmCfg.getValue<float>("U3");
+                auto i             = pmCfg.getValue<float>("I3");
+                auto c             = pmCfg.getValue<float>("c3");
+                if (u && i && c) {
+                    constexpr float DegToRad = 0.01745329252f;
+                    pmCfg.powerL3            = *u * *i * std::cos(*c * DegToRad);
+                    updated |= fieldBit(Powermeter_DataField::PowerL3);
+                }
             }
-            // pmCfg.powerL3 = pmCfg.values["U3"] * pmCfg.values["I3"] * pmCfg.values["c3"];
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Total", value) &&
-                std::isfinite(value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Total", value) && std::isfinite(value)) {
                 pmCfg.consum = value;
                 updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "ENERGY.Supply", value) &&
-                std::isfinite(value)) {
+            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "+.Supply", value) && std::isfinite(value)) {
                 pmCfg.deliver = value;
                 updated |= fieldBit(Powermeter_DataField::EnergyExport);
             }
@@ -1445,16 +1564,13 @@ bool Powermeter::parseResultValue(PowermeterCfg& pmCfg, const std::string& topic
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT) && defined(ENABLE_MQTT)
         case Powermeter_Type::Shelly_3EM_mqtt: {
-        #warning "TODO: mqtt_Shelly_3EM - parsen"
-        #warning "TODO: mqtt_Shelly_3EM - Wir benötigen hier einen Zwischenspeicher für die Daten"
+            Log.error(DebugPrint::Function::Powermeter, "XXXXXXX %d", pmCfg.id);
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/power", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
                 pmCfg.powerL1 = value;
                 updated |= fieldBit(Powermeter_DataField::PowerL1);
                 pmCfg.powerSum = pmCfg.powerL1 + pmCfg.powerL2 + pmCfg.powerL3;
-                // TODO: each phase topic arrives separetly, consider if there is some mechanism needed to do the sum
-                // only if all three came within a defined window
                 if (std::isfinite(pmCfg.powerSum))
                     updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
@@ -1479,32 +1595,86 @@ bool Powermeter::parseResultValue(PowermeterCfg& pmCfg, const std::string& topic
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/total", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
-                // pmCfg.values["W1c"] = value;
+                pmCfg.values["W1c"] = value;
+                const auto w1c      = pmCfg.getValue<float>("W1c");
+                const auto w2c      = pmCfg.getValue<float>("W2c");
+                const auto w3c      = pmCfg.getValue<float>("W3c");
+                if (w1c && w2c && w3c) {
+                    const float wc = *w1c + *w2c + *w3c;
+                    pmCfg.consum   = wc / 1000.0f;
+                    if (std::isfinite(pmCfg.consum))
+                        updated |= fieldBit(Powermeter_DataField::EnergyImport);
+                }
             }
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/total_returned", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
-                // pmCfg.values["W1d"] = value;
+                pmCfg.values["W1d"] = value;
+                const auto w1d      = pmCfg.getValue<float>("W1d");
+                const auto w2d      = pmCfg.getValue<float>("W2d");
+                const auto w3d      = pmCfg.getValue<float>("W3d");
+                if (w1d && w2d && w3d) {
+                    const float wd = *w1d + *w2d + *w3d;
+                    pmCfg.deliver  = wd / 1000.0f;
+                    if (std::isfinite(pmCfg.deliver))
+                        updated |= fieldBit(Powermeter_DataField::EnergyExport);
+                }
             }
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/1/total", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
-                // pmCfg.values["W2c"] = value;
+                pmCfg.values["W2c"] = value;
+                const auto w1c      = pmCfg.getValue<float>("W1c");
+                const auto w2c      = pmCfg.getValue<float>("W2c");
+                const auto w3c      = pmCfg.getValue<float>("W3c");
+                if (w1c && w2c && w3c) {
+                    const float wc = *w1c + *w2c + *w3c;
+                    pmCfg.consum   = wc / 1000.0f;
+                    if (std::isfinite(pmCfg.consum))
+                        updated |= fieldBit(Powermeter_DataField::EnergyImport);
+                }
             }
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/1/total_returned", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
-                // pmCfg.values["W2d"] = value;
+                pmCfg.values["W2d"] = value;
+                const auto w1d      = pmCfg.getValue<float>("W1d");
+                const auto w2d      = pmCfg.getValue<float>("W2d");
+                const auto w3d      = pmCfg.getValue<float>("W3d");
+                if (w1d && w2d && w3d) {
+                    const float wd = *w1d + *w2d + *w3d;
+                    pmCfg.deliver  = wd / 1000.0f;
+                    if (std::isfinite(pmCfg.deliver))
+                        updated |= fieldBit(Powermeter_DataField::EnergyExport);
+                }
             }
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/2/total", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
-                // pmCfg.values["W3c"] = value;
+                pmCfg.values["W3c"] = value;
+                const auto w1c      = pmCfg.getValue<float>("W1c");
+                const auto w2c      = pmCfg.getValue<float>("W2c");
+                const auto w3c      = pmCfg.getValue<float>("W3c");
+                if (w1c && w2c && w3c) {
+                    const float wc = *w1c + *w2c + *w3c;
+                    pmCfg.consum   = wc / 1000.0f;
+                    if (std::isfinite(pmCfg.consum))
+                        updated |= fieldBit(Powermeter_DataField::EnergyImport);
+                }
             }
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/2/total_returned", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
-                // pmCfg.values["W3d"] = value;
+                pmCfg.values["W3d"] = value;
+                const auto w1d      = pmCfg.getValue<float>("W1d");
+                const auto w2d      = pmCfg.getValue<float>("W2d");
+                const auto w3d      = pmCfg.getValue<float>("W3d");
+                if (w1d && w2d && w3d) {
+                    const float wd = *w1d + *w2d + *w3d;
+                    pmCfg.deliver  = wd / 1000.0f;
+                    if (std::isfinite(pmCfg.deliver))
+                        updated |= fieldBit(Powermeter_DataField::EnergyExport);
+                }
             }
             break;
         }
@@ -1646,12 +1816,17 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
     bool topicHasTargetReached = false;
 
     this->forEachCfg([this, topic, payload, &topicHasTargetReached](PowermeterCfg& cfg) {
-        if (cfg.url.empty())
-            return true; // continue forEachCfg
-
         if (!cfg.enabled) {
             if (this->cfg->debug) {
                 Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, cfg is disabled", cfg.id,
+                            topic.c_str());
+            }
+            return true; // continue forEachCfg
+        }
+
+        if (cfg.url.empty()) {
+            if (this->cfg->debug) {
+                Log.verbose(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s ignored, url is empty", cfg.id,
                             topic.c_str());
             }
             return true; // continue forEachCfg
@@ -1757,11 +1932,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             "pm: cfg %u: topic %s cfg pm is (mqtt) Tasmota Otello TinyC", cfg.id, topic.c_str());
             }
 
-            //             if (cfg.url.empty()) {
-            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
-            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
-            //             }
-
             if (
                 // !mqttHelper::matchTopic(cfg.url + "/status/em:0", topic) &&
                 !mqttHelper::matchTopic(cfg.url + "/SENSOR", topic)) {
@@ -1770,11 +1940,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             if (this->cfg->debug) {
                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
             }
-
-            //             if (this->cfg->debug) {
-            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
-            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
-            //             }
 
             if (payload.empty()) {
                 if (this->cfg->debug) {
@@ -1795,22 +1960,12 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             topic.c_str());
             }
 
-            //             if (cfg.url.empty()) {
-            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
-            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
-            //             }
-
             if (!mqttHelper::matchTopic(cfg.url, topic)) {
                 return true; // continue forEachCfg
             }
             if (this->cfg->debug) {
                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
             }
-
-            //             if (this->cfg->debug) {
-            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
-            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
-            //             }
 
             if (payload.empty()) {
                 if (this->cfg->debug) {
@@ -1906,11 +2061,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             topic.c_str());
             }
 
-            //             if (cfg.url.empty()) {
-            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
-            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
-            //             }
-
             if (!mqttHelper::matchTopic(cfg.jsonPathPowerSum, topic) &&
                 !mqttHelper::matchTopic(cfg.jsonPathPowerL1, topic) &&
                 !mqttHelper::matchTopic(cfg.jsonPathPowerL2, topic) &&
@@ -1922,11 +2072,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             if (this->cfg->debug) {
                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
             }
-
-            //             if (this->cfg->debug) {
-            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
-            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
-            //             }
 
             if (payload.empty()) {
                 if (this->cfg->debug) {
@@ -1947,11 +2092,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
                             cfg.id, topic.c_str());
             }
 
-            //             if (cfg.url.empty()) {
-            //                 Log.error(DebugPrint::Function::Powermeter, "cfg %u: topic %s ignored, cfg url is empty",
-            //                 cfg.id, topic.c_str()); return true; // continue forEachCfg
-            //             }
-
             if (!mqttHelper::matchTopic(cfg.url + "/SENSOR", topic.c_str())) {
                 // if (!mqttHelper::matchTopic(cfg.url, topic)) {
                 return true; // continue forEachCfg
@@ -1959,11 +2099,6 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
             if (this->cfg->debug) {
                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s does match", cfg.id, topic.c_str());
             }
-
-            //             if (this->cfg->debug) {
-            //                 Log.debug(DebugPrint::Function::Powermeter, "pm: cfg %u: topic %s accepted, try to decode
-            //                 payload: %s", cfg.id, topic.c_str(), payload.c_str());
-            //             }
 
             if (payload.empty()) {
                 if (this->cfg->debug) {
