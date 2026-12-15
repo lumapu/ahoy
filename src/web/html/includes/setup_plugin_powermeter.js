@@ -63,17 +63,17 @@ const pmTypes = [
 ]
 
 const pmFields = [
-    { key: "enabled", id: "pmCfg_enabled", label: "{#PM_CFG_ENABLED}:", type: "checkbox", def: false },
+    { key: "enabled", id: "pmCfg_enabled", label: "{#PM_CFG_ENABLED}:", help: "{#PM_HELP_ENABLE}", type: "checkbox", def: false },
     { key: "name", id: "pmCfg_name", label: "{#PM_CFG_NAME}:", type: "text", def: "" },
     { key: "type", id: "pmCfg_type", label: "{#PM_CFG_TYPE}", type: "select", options: pmTypes, attrs: { onchange: function () { hidePmCfgs(this) } }, def: 0 },
-    { key: "refresh", id: "pmCfg_refresh", label: "{#PM_CFG_REFRESH}", type: "number", attrs: { min: "1", max: "30", step: "1" }, def: 5 },
+    { key: "refresh", id: "pmCfg_refresh", label: "{#PM_CFG_REFRESH}", help: "{#PM_HELP_REFRESH}", type: "number", attrs: { min: "1", max: "30", step: "1" }, def: 5 },
     // The following fields are not stored as entry properties but inside the type specific cfg (see save()).
-    { key: "fqdn", id: "pmCfg_url", label: "{#PM_CFG_FQHN}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
-    { key: "topic", id: "pmCfg_topic", label: "{#PM_CFG_TOPIC}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
+    { key: "fqdn", id: "pmCfg_url", label: "{#PM_CFG_FQHN}", help: "{#PM_HELP_FQHN}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
+    { key: "topic", id: "pmCfg_topic", label: "{#PM_CFG_TOPIC}", help: "{#PM_HELP_TOPIC}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
     { key: "user", id: "pmCfg_user", label: "{#PM_CFG_USER}", type: "text", into: "cfg" },
     { key: "pass", id: "pmCfg_pass", label: "{#PM_CFG_PASS}", type: "password", placeholder: "{#PWD_UNCHANGED}", into: "cfg" },
-    { key: "node_id", id: "pmCfg_nodeid", label: "{#PM_CFG_NODE_ID}", type: "number", attrs: { class: null, min: 0, step: 1 }, into: "cfg" },
-    { key: "script_id", id: "pmCfg_scriptid", label: "{#PM_CFG_SCRIPT_ID}", type: "text", into: "cfg" }
+    { key: "node_id", id: "pmCfg_nodeid", label: "{#PM_CFG_NODE_ID}", help: "{#PM_HELP_NODE_ID}", type: "number", attrs: { class: null, min: 0, step: 1 }, into: "cfg" },
+    { key: "script_id", id: "pmCfg_scriptid", label: "{#PM_CFG_SCRIPT_ID}", help: "{#PM_HELP_SCRIPT_ID}", type: "text", into: "cfg" }
 ]
 
 const pmList = new CfgList({

@@ -2086,6 +2086,42 @@ INV_HELP_RESTART:
   fr: 'Envoie une commande de redémarrage à l’onduleur à minuit. La DTU Ahoy ne redémarre pas.'
   nl: 'Stuurt om middernacht een herstartopdracht naar de omvormer. De Ahoy-DTU wordt niet herstart.'
 
+PM_HELP_ENABLE:
+  de: 'Die globale Powermeter-Funktion muss ebenfalls aktiviert sein.'
+  en: 'The global power meter function must also be enabled.'
+  fr: 'La fonction globale de mesure de puissance doit aussi être activée.'
+  nl: 'De globale vermogensmeterfunctie moet ook ingeschakeld zijn.'
+
+PM_HELP_REFRESH:
+  de: 'HTTP-Abfrageintervall in Sekunden. Bei MQTT bestimmt der Sender das Intervall.'
+  en: 'HTTP polling interval in seconds. For MQTT, the sender determines the interval.'
+  fr: 'Intervalle de lecture HTTP en secondes. En MQTT, l’émetteur détermine cet intervalle.'
+  nl: 'HTTP-opvraaginterval in seconden. Bij MQTT bepaalt de zender het interval.'
+
+PM_HELP_FQHN:
+  de: 'Bei vorgegebenen HTTP-Typen: IP-Adresse oder Hostname ohne http:// und ohne Pfad. Ahoy ergänzt den Endpunkt.'
+  en: 'For predefined HTTP types: IP address or hostname without http:// or a path. Ahoy adds the endpoint.'
+  fr: 'Pour les types HTTP prédéfinis : adresse IP ou nom d’hôte sans http:// ni chemin. Ahoy ajoute le point d’accès.'
+  nl: 'Voor vooraf ingestelde HTTP-typen: IP-adres of hostnaam zonder http:// of pad. Ahoy voegt het eindpunt toe.'
+
+PM_HELP_TOPIC:
+  de: 'MQTT-Basis-Topic ohne abschließenden Schrägstrich. Ahoy ergänzt das typabhängige Suffix.'
+  en: 'MQTT base topic without a trailing slash. Ahoy adds the type-specific suffix.'
+  fr: 'Topic MQTT de base sans barre oblique finale. Ahoy ajoute le suffixe selon le type.'
+  nl: 'MQTT-basistopic zonder afsluitende slash. Ahoy voegt het typespecifieke achtervoegsel toe.'
+
+PM_HELP_NODE_ID:
+  de: 'Node-ID des Pulse in der Tibber Bridge.'
+  en: 'Node ID of the Pulse in the Tibber Bridge.'
+  fr: 'Identifiant du Pulse (Node ID) dans le Tibber Bridge.'
+  nl: 'Node-ID van de Pulse in de Tibber Bridge.'
+
+PM_HELP_SCRIPT_ID:
+  de: 'ID des Ahoy-Scripts auf dem Shelly.'
+  en: 'ID of the Ahoy script on the Shelly.'
+  fr: 'Identifiant du script Ahoy sur le Shelly.'
+  nl: 'ID van het Ahoy-script op de Shelly.'
+
 ZE_HELP_ENABLE:
   de: 'Aktiviert diese Nulleinspeisungsgruppe. Die globale Zeroexport-Funktion muss ebenfalls aktiviert sein.'
   en: 'Enables this zero-export group. Global zero export must also be enabled.'
