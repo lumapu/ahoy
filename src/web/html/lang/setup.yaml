@@ -1088,11 +1088,11 @@ PM_CFG_REFRESH:
   de: Zykluszeit (s)
   fr: Actualiser(s)
   nl: Vernieuwen (s)
-PM_CFG_URL:
-  en: URL
-  de: URL
-  fr: URL
-  nl: URL
+PM_CFG_FQHN:
+  en: FQHN
+  de: FQHN
+  fr: FQHN
+  nl: FQHN
 PM_CFG_TOPIC:
   en: Topic
   de: Topic

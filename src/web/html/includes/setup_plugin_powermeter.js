@@ -68,7 +68,7 @@ const pmFields = [
     { key: "type", id: "pmCfg_type", label: "{#PM_CFG_TYPE}", type: "select", options: pmTypes, attrs: { onchange: function () { hidePmCfgs(this) } }, def: 0 },
     { key: "refresh", id: "pmCfg_refresh", label: "{#PM_CFG_REFRESH}", type: "number", attrs: { min: "1", max: "30", step: "1" }, def: 5 },
     // The following fields are not stored as entry properties but inside the type specific cfg (see save()).
-    { key: "fqdn", id: "pmCfg_url", label: "{#PM_CFG_URL}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
+    { key: "fqdn", id: "pmCfg_url", label: "{#PM_CFG_FQHN}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
     { key: "topic", id: "pmCfg_topic", label: "{#PM_CFG_TOPIC}", type: "text", attrs: { maxlength: "200" }, into: "cfg" },
     { key: "user", id: "pmCfg_user", label: "{#PM_CFG_USER}", type: "text", into: "cfg" },
     { key: "pass", id: "pmCfg_pass", label: "{#PM_CFG_PASS}", type: "password", placeholder: "{#PWD_UNCHANGED}", into: "cfg" },
