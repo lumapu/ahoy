@@ -83,11 +83,11 @@
             #define DEF_ETH_RST_PIN DEF_PIN_OFF
         #endif
     #else /* defined(ETHERNET) */
-// time in seconds how long the station info (ssid + pwd) will be tried
+    // time in seconds how long the station info (ssid + pwd) will be tried
         #define WIFI_TRY_CONNECT_TIME 30
 
-// time during the ESP will act as access point on connection failure (to
-// station) in seconds
+    // time during the ESP will act as access point on connection failure (to
+    // station) in seconds
         #define WIFI_AP_ACTIVE_TIME 60
     #endif /* defined(ETHERNET) */
 

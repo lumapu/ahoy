@@ -6,19 +6,19 @@
 #pragma once
 
 #ifndef __NTPUPDATE_HPP__
-#define __NTPUPDATE_HPP__
+    #define __NTPUPDATE_HPP__
 
-#if defined(ESP32)
-#include <AsyncUDP.h>
-#else
-#include <ESPAsyncUDP.h>
-#endif
+    #if defined(ESP32)
+        #include <AsyncUDP.h>
+    #else
+        #include <ESPAsyncUDP.h>
+    #endif
 
-#include "core/Component.hpp"
+    #include "core/Component.hpp"
 
-#if defined(ETHERNET)
-#include <ETH.h>
-#endif
+    #if defined(ETHERNET)
+        #include <ETH.h>
+    #endif
 class NtpUpdate : public Component {
     public: /*types*/
         typedef std::function<void(uint32_t utcTimestamp)> OnTimeCB;
@@ -33,7 +33,7 @@ class NtpUpdate : public Component {
 
         void updateTime(bool isWired);
 
-        static void dnsCallback(const char *name, const ip_addr_t *ipaddr, void *pClass);
+        static void dnsCallback(const char* name, const ip_addr_t* ipaddr, void* pClass);
 
     private:
         void startNtpUpdate();

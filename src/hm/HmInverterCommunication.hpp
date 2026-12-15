@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __HMINVERTERCOMMUNICATION_HPP__
-#define __HMINVERTERCOMMUNICATION_HPP__
+    #define __HMINVERTERCOMMUNICATION_HPP__
 
-#include <cstdint>
+    #include <cstdint>
 
 class HmInverterCommunication {
     public:
@@ -26,10 +26,9 @@ class HmInverterCommunication {
         uint8_t getCmtFrequencyIndex();
 
     private:
-        uint8_t fragmentCnt; // count received frames in current loop
+        uint8_t fragmentCnt;               // count received frames in current loop
         bool singleFragmentMissingRequest; // indicates this is a missing single frame request
         uint8_t cmtFrequencyIndex;
-
 };
 
 #endif /*__HMINVERTERCOMMUNICATION_HPP__*/

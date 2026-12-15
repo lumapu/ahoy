@@ -130,13 +130,13 @@ class HttpRequestContext {
             if (!parsed)
                 return false;
 
-            headerParsed    = true;
-            httpCode        = parsed->httpCode;
-            contentLength   = parsed->contentLength;
+            headerParsed     = true;
+            httpCode         = parsed->httpCode;
+            contentLength    = parsed->contentLength;
             hasContentLength = parsed->hasContentLength;
-            isChunked       = parsed->isChunked;
-            isJson          = parsed->isJson;
-            connectionClose = parsed->connectionClose;
+            isChunked        = parsed->isChunked;
+            isJson           = parsed->isJson;
+            connectionClose  = parsed->connectionClose;
             return true;
         }
 

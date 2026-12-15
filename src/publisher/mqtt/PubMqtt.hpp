@@ -152,7 +152,7 @@ class PubMqtt : public Component {
 
         std::vector<std::tuple<std::string, uint8_t, uint32_t>> subscribedTopics;
         std::vector<std::string> ownTopics;
-        
+
         bool lastBootPending;
 };
 

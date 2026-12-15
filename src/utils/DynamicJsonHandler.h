@@ -6,33 +6,29 @@
 #pragma once
 
 #ifndef __DYNAMICJSONHANDLER_HPP__
-#define __DYNAMICJSONHANDLER_HPP__
+    #define __DYNAMICJSONHANDLER_HPP__
 
-#include <Arduino.h>
-#include <ArduinoJson.h>
-#include <string>
-#include "utils/DebugPrint.hpp"
-#include "config/Settings.h"
+    #include <Arduino.h>
+    #include <ArduinoJson.h>
+    #include <string>
+    #include "utils/DebugPrint.hpp"
+    #include "config/Settings.h"
 
 class DynamicJsonHandler {
-public:
-    DynamicJsonHandler();
-    virtual ~DynamicJsonHandler() = default;
+    public:
+        DynamicJsonHandler();
+        virtual ~DynamicJsonHandler() = default;
 
-    template<typename T>
-    void addProperty(const std::string& key, const T& value);
+        template <typename T> void addProperty(const std::string& key, const T& value);
 
-    String toString();
-    void clear();
-    size_t size() const;
+        String toString();
+        void clear();
+        size_t size() const;
 
-private:
-    JsonDocument doc;
+    private:
+        JsonDocument doc;
 };
 
-template<typename T>
-void DynamicJsonHandler::addProperty(const std::string& key, const T& value) {
-    doc[key] = value;
-}
+template <typename T> void DynamicJsonHandler::addProperty(const std::string& key, const T& value) { doc[key] = value; }
 
 #endif /*__DYNAMICJSONHANDLER_HPP__*/

@@ -6,16 +6,16 @@
 #pragma once
 
 #ifndef __NETWORK_HPP__
-#define __NETWORK_HPP__
+    #define __NETWORK_HPP__
 
-#include "core/Component.hpp"
+    #include "core/Component.hpp"
 
-#include "network/NetworkConfig.h"
-#include "network/WifiAp.h"
+    #include "network/NetworkConfig.h"
+    #include "network/WifiAp.h"
 
-#include <WiFi.h>
-#include <AsyncJson.h>
-#include <atomic>
+    #include <WiFi.h>
+    #include <AsyncJson.h>
+    #include <atomic>
 
 class AhoyNetwork : public Component {
     public: /*types*/
@@ -38,9 +38,9 @@ class AhoyNetwork : public Component {
         bool getAvailNetworks(JsonObject obj);
 
     public:
-        virtual void begin() = 0;
-        virtual String getIp() = 0;
-        virtual String getMac() = 0;
+        virtual void begin()                   = 0;
+        virtual String getIp()                 = 0;
+        virtual String getMac()                = 0;
         virtual uint32_t getWifiConnectCount() = 0;
 
         virtual bool getWasInCh12to14();
@@ -48,11 +48,12 @@ class AhoyNetwork : public Component {
         static void welcome(String ip, String info);
 
     protected:
-        virtual void setStaticIp() = 0;
+        virtual void setStaticIp()              = 0;
         virtual void OnEvent(WiFiEvent_t event) = 0;
 
-        void setupIp(std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb);
-        void sortRSSI(int *sort, int n);
+        void setupIp(
+            std::function<void(IPAddress ip, IPAddress gateway, IPAddress mask, IPAddress dns1, IPAddress dns2)> cb);
+        void sortRSSI(int* sort, int n);
 
     protected:
         enum class NetworkState : uint8_t {
@@ -60,9 +61,8 @@ class AhoyNetwork : public Component {
             CONNECTED,
             GOT_IP,
             SCAN_READY, // ESP8266
-            CONNECTING // ESP8266
+            CONNECTING  // ESP8266
         };
-
 
     protected:
         std::atomic<bool> rebootPending {false};
@@ -80,9 +80,9 @@ class AhoyNetwork : public Component {
 
         WifiAp ap;
 
-        #if defined(ESP8266)
-            WiFiEventHandler wifiConnectHandler, wifiDisconnectHandler, wifiGotIPHandler;
-        #endif
+    #if defined(ESP8266)
+        WiFiEventHandler wifiConnectHandler, wifiDisconnectHandler, wifiGotIPHandler;
+    #endif
 };
 
 #endif /*__NETWORK_HPP__*/

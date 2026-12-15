@@ -6,6 +6,6 @@
 #pragma once
 
 struct SettingPowermeter {
-    bool enabled = false;
-    bool debug = false;
+        bool enabled = false;
+        bool debug   = false;
 };

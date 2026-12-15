@@ -7,12 +7,12 @@
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
-#include "HmFirmwareProtocol.hpp"
+    #include "HmFirmwareProtocol.hpp"
 
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <vector>
+    #include <cstddef>
+    #include <cstdint>
+    #include <string>
+    #include <vector>
 
 namespace AhoyLib::HmFirmware {
 

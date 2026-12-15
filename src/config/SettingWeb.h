@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGWEB_HPP__
-#define __SETTINGWEB_HPP__
+    #define __SETTINGWEB_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingWeb : public SettingBase {
     public:

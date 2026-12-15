@@ -6,13 +6,13 @@
 #pragma once
 
 #ifndef __DASHBOARDSUBSCRIBER_HPP__
-#define __DASHBOARDSUBSCRIBER_HPP__
+    #define __DASHBOARDSUBSCRIBER_HPP__
 
-#include <functional>
+    #include <functional>
 
-#include "dataManager/Subscriber/IDataSubscriber.hpp"
-#include "dataManager/DataStore.hpp"
-#include "dataManager/SubscriptionTopic.hpp"
+    #include "dataManager/Subscriber/IDataSubscriber.hpp"
+    #include "dataManager/DataStore.hpp"
+    #include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -22,8 +22,7 @@ class DashboardSubscriber : public IDataSubscriber {
 
     public:
         DashboardSubscriber(SubscriptionCallback onUpdate)
-            : onUpdate { onUpdate }
-        { }
+            : onUpdate {onUpdate} {}
 
         virtual ~DashboardSubscriber() = default;
 
@@ -36,20 +35,17 @@ class DashboardSubscriber : public IDataSubscriber {
             std::map<SubscriptionTopic, DataPoint> collection;
 
             SubscriptionTopic search = SubscriptionTopic::makeInverter(
-                SubscriptionTopic::ALL,
-                AhoyLib::InverterCategory::All,
-                AhoyLib::InverterField::All
-            );
+                SubscriptionTopic::ALL, AhoyLib::InverterCategory::All, AhoyLib::InverterField::All);
 
             Data.getAllData(search, [this, &collection](const SubscriptionTopic& topic, const DataPoint& point) {
-                if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel))
-                    && (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power))) {
-                        collection[topic] = point;
-                } else if((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::Total))
-                    && (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))) {
-                        collection[topic] = point;
-                } else if((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState))
-                    || (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))) {
+                if ((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel)) &&
+                    (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::Power))) {
+                    collection[topic] = point;
+                } else if ((topic.subCategory == static_cast<uint8_t>(AhoyLib::InverterCategory::Total)) &&
+                           (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldDay))) {
+                    collection[topic] = point;
+                } else if ((topic.field == static_cast<uint8_t>(AhoyLib::InverterField::PowerState)) ||
+                           (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat))) {
                     collection[topic] = point;
                 }
             });
@@ -57,33 +53,21 @@ class DashboardSubscriber : public IDataSubscriber {
             onUpdate(std::move(collection));
         }
 
-        SubscriberPriority getPriority() const override {
-            return SubscriberPriority::Low;
-        }
+        SubscriberPriority getPriority() const override { return SubscriberPriority::Low; }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
-            return {
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
-                    static_cast<uint8_t>(AhoyLib::InverterField::Power),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                    static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
-                    static_cast<uint8_t>(AhoyLib::InverterField::PowerState),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Inverter,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
-                    static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat),
-                    SubscriptionTopic::ALL)
-            };
+            return {SubscriptionTopic(SubscriptionTopic::Category::Inverter,
+                                      static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
+                                      static_cast<uint8_t>(AhoyLib::InverterField::Power), SubscriptionTopic::ALL),
+                    SubscriptionTopic(SubscriptionTopic::Category::Inverter,
+                                      static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
+                                      static_cast<uint8_t>(AhoyLib::InverterField::YieldDay), SubscriptionTopic::ALL),
+                    SubscriptionTopic(SubscriptionTopic::Category::Inverter,
+                                      static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
+                                      static_cast<uint8_t>(AhoyLib::InverterField::PowerState), SubscriptionTopic::ALL),
+                    SubscriptionTopic(
+                        SubscriptionTopic::Category::Inverter, static_cast<uint8_t>(AhoyLib::InverterCategory::Status),
+                        static_cast<uint8_t>(AhoyLib::InverterField::LastHeartbeat), SubscriptionTopic::ALL)};
         }
 
     private:

@@ -7,10 +7,10 @@
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
-#include "HmFirmwareUpdater.hpp"
-#include "../HmSystem.hpp"
-#include "../../appInterface.h"
-#include <esp_partition.h>
+    #include "HmFirmwareUpdater.hpp"
+    #include "../HmSystem.hpp"
+    #include "../../appInterface.h"
+    #include <esp_partition.h>
 
 namespace AhoyLib::HmFirmware {
 

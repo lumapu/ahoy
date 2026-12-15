@@ -11,38 +11,36 @@
 namespace {
 
 class MockComponent : public Component {
-public:
-    explicit MockComponent(Type type = Type::Scheduler)
-        : Component(type) {}
+    public:
+        explicit MockComponent(Type type = Type::Scheduler)
+            : Component(type) {}
 
-    uint32_t loop() override {
-        ++loopCalls;
-        if (onLoop) {
-            onLoop();
+        uint32_t loop() override {
+            ++loopCalls;
+            if (onLoop) {
+                onLoop();
+            }
+            return nextDelayMs;
         }
-        return nextDelayMs;
-    }
 
-    void setPreventLoop(bool prevent) {
-        this->preventLoopCall = prevent;
-    }
+        void setPreventLoop(bool prevent) { this->preventLoopCall = prevent; }
 
-    uint32_t loopCalls = 0;
-    uint32_t nextDelayMs = 100;
-    std::function<void()> onLoop;
+        uint32_t loopCalls   = 0;
+        uint32_t nextDelayMs = 100;
+        std::function<void()> onLoop;
 };
 
 class ComponentControlTest : public ::testing::Test {
-protected:
-    ComponentControl ctrl;
+    protected:
+        ComponentControl ctrl;
 
-    void SetUp() override {
-        mock_millis = 1000;
-        mock_micros = 1000000;
+        void SetUp() override {
+            mock_millis = 1000;
+            mock_micros = 1000000;
 #if defined(ENABLE_COMPONENT_TIMER)
-        mock_esp_timer_us = 1000000;
+            mock_esp_timer_us = 1000000;
 #endif
-    }
+        }
 };
 
 } // namespace
@@ -66,14 +64,10 @@ TEST_F(ComponentControlTest, RegisterIgnoresNullptrAndPreventsDuplicates) {
 
 TEST_F(ComponentControlTest, RegisterWithSetupAndLastWillCallbacks) {
     MockComponent comp(Component::Type::Mqtt);
-    bool setupCalled = false;
+    bool setupCalled    = false;
     bool lastWillCalled = false;
 
-    ctrl.registerComponent(
-        &comp,
-        [&]() { setupCalled = true; },
-        [&]() { lastWillCalled = true; }
-    );
+    ctrl.registerComponent(&comp, [&]() { setupCalled = true; }, [&]() { lastWillCalled = true; });
 
     ctrl.componentSetup();
     EXPECT_TRUE(setupCalled);
@@ -185,7 +179,7 @@ TEST_F(ComponentControlTest, ComponentLoopRespectsNextRunPreventLoopAndWdt) {
     MockComponent preventedComp(Component::Type::SunEvents);
 
     activeComp.nextDelayMs = 500;
-    activeComp.onLoop = [&]() {
+    activeComp.onLoop      = [&]() {
         mock_millis += 120; // Exceeds WdtFeedThreshold (100 ms) for next component
         mock_micros += 5000;
     };
@@ -238,9 +232,7 @@ TEST_F(ComponentControlTest, ComponentLastWillFeedsWdtAndSkipsNullCallbacks) {
         lw1 = true;
         mock_millis += 150; // Triggers WDT feed in next iteration
     });
-    ctrl.registerComponent(&comp2, nullptr, [&]() {
-        lw2 = true;
-    });
+    ctrl.registerComponent(&comp2, nullptr, [&]() { lw2 = true; });
     ctrl.registerComponent(&compNoCb);
 
     ctrl.componentLastWill();
@@ -278,7 +270,7 @@ TEST_F(ComponentControlTest, ComponentSetUpdateStateKeepsOnlyCoreTypes) {
     MockComponent dropMqtt(Component::Type::Mqtt);
     MockComponent dropDtu(Component::Type::Dtu);
 
-    int keptCount = 0;
+    int keptCount    = 0;
     int droppedCount = 0;
 
     for (auto* c : {&keepDebug, &keepSched, &keepNet, &keepWeb, &keepWs, &keepHttp}) {
@@ -308,7 +300,7 @@ TEST_F(ComponentControlTest, ComponentLoopHandlesMillisWrapAround) {
     ctrl.registerComponent(&comp);
 
     // Start 200 ms before 32-bit wrap-around; nextRun wraps to 799
-    mock_millis = 0xFFFFFF37u;
+    mock_millis  = 0xFFFFFF37u;
     comp.nextRun = mock_millis;
     ctrl.componentLoop();
     EXPECT_EQ(comp.loopCalls, 1u);
@@ -339,10 +331,10 @@ TEST_F(ComponentControlTest, ComponentLoopPrioritizesImmediateRun) {
     MockComponent preventedPrioComp(Component::Type::Led);
 
     normalComp.nextDelayMs = 500;
-    normalComp.onLoop = [&]() { executionOrder.push_back(Component::Type::Dtu); };
+    normalComp.onLoop      = [&]() { executionOrder.push_back(Component::Type::Dtu); };
 
     prioComp.nextDelayMs = 500;
-    prioComp.onLoop = [&]() { executionOrder.push_back(Component::Type::Mqtt); };
+    prioComp.onLoop      = [&]() { executionOrder.push_back(Component::Type::Mqtt); };
 
     preventedPrioComp.setPreventLoop(true);
     preventedPrioComp.onLoop = [&]() { executionOrder.push_back(Component::Type::Led); };
@@ -383,9 +375,8 @@ TEST_F(ComponentControlTest, ComponentLoopPrioritizesImmediateRun) {
     EXPECT_EQ(prioComp.loopCalls, 3u);
     EXPECT_EQ(normalComp.loopCalls, 2u);
 
-
     // If prioritized loop() returns 0, nextRun becomes now -> must run again in phase 2
-    mock_millis = 2000;
+    mock_millis          = 2000;
     prioComp.nextDelayMs = 0;
     prioComp.triggerImmediateRun();
     executionOrder.clear();

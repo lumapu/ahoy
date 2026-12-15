@@ -6,24 +6,24 @@
 #pragma once
 
 #ifndef __CONSUMER_HPP__
-#define __CONSUMER_HPP__
+    #define __CONSUMER_HPP__
 
-#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
-#include <vector>
-#include <memory>
-#include <functional>
+        #include <vector>
+        #include <memory>
+        #include <functional>
 
-#include "core/Component.hpp"
+        #include "core/Component.hpp"
 
-#include "plugins/consumer/ConsumerCfg.hpp"
-#include "utils/ConfigRegistry.hpp"
-#include "utils/HttpClient/HttpClientQueue.hpp"
+        #include "plugins/consumer/ConsumerCfg.hpp"
+        #include "utils/ConfigRegistry.hpp"
+        #include "utils/HttpClient/HttpClientQueue.hpp"
 
-#include "config/plugins/consumer/SettingConsumer.h"
-#include "plugins/powermeter/Powermeter.hpp"
-#include "plugins/powermeter/PowermeterCfg.hpp"
-#include "publisher/mqtt/PubMqtt.hpp"
+        #include "config/plugins/consumer/SettingConsumer.h"
+        #include "plugins/powermeter/Powermeter.hpp"
+        #include "plugins/powermeter/PowermeterCfg.hpp"
+        #include "publisher/mqtt/PubMqtt.hpp"
 
 class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
     public: /* types */
@@ -33,10 +33,10 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         static constexpr uint16_t HttpCodeOk = 200;
 
     public:
-        Consumer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
+        Consumer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb = nullptr);
         virtual ~Consumer() = default;
 
-        void setup(SettingConsumer *cfg, Powermeter *pm, const std::string mqttTopic, PubMqtt *mqtt);
+        void setup(SettingConsumer* cfg, Powermeter* pm, const std::string mqttTopic, PubMqtt* mqtt);
         uint32_t loop();
 
         bool parseJsonBool(JsonDocument& jsonDoc, const std::string& jsonPath);
@@ -49,13 +49,13 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         bool onMqttMessage(const char* topic, const uint8_t* payload, size_t len);
 
     private:
-        IApp *app;
-        HmSystem *sys;
+        IApp* app;
+        HmSystem* sys;
 
-        SettingConsumer *cfg;
+        SettingConsumer* cfg;
 
         std::string mqttTopic;
-        PubMqtt *mqtt;
+        PubMqtt* mqtt;
 
         bool isInitialized;
 
@@ -71,6 +71,6 @@ class Consumer : public Component, public ConfigRegistry<ConsumerCfg> {
         bool networkConnected;
 };
 
-#endif /*ENABLE_PLUGIN_CONSUMER*/
+    #endif /*ENABLE_PLUGIN_CONSUMER*/
 
 #endif /*__CONSUMER_HPP__*/

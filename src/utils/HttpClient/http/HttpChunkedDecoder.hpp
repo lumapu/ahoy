@@ -6,16 +6,16 @@
 #pragma once
 
 #ifndef __HTTPCHUNKEDDECODER_HPP__
-#define __HTTPCHUNKEDDECODER_HPP__
+    #define __HTTPCHUNKEDDECODER_HPP__
 
-#include <string>
-#include <string_view>
-#include <charconv>
+    #include <string>
+    #include <string_view>
+    #include <charconv>
 
 struct ChunkedDecodeResult {
-    bool        complete      = false;
-    size_t      bodyStart     = 0; // updated bodyStart; 0 when the response was decoded
-    std::string extractedBody;     // decoded body (may be empty when complete); caller replaces *response with it
+        bool complete    = false;
+        size_t bodyStart = 0;      // updated bodyStart; 0 when the response was decoded
+        std::string extractedBody; // decoded body (may be empty when complete); caller replaces *response with it
 };
 
 namespace HttpChunkedDecoder {
@@ -24,23 +24,26 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
     ChunkedDecodeResult result;
     result.bodyStart = bodyStart;
 
-    if (bodyStart >= response.size()) return result;
+    if (bodyStart >= response.size())
+        return result;
 
     const std::string body = response.substr(bodyStart);
-    if (body.empty()) return result;
+    if (body.empty())
+        return result;
 
     std::string assembledBody;
     size_t pos = 0;
 
     while (pos < body.size()) {
         size_t crlfPos = body.find("\r\n", pos);
-        if (crlfPos == std::string::npos) return result;
+        if (crlfPos == std::string::npos)
+            return result;
 
         size_t chunkSize = 0;
         {
             const std::string_view sizeLine(body.data() + pos, crlfPos - pos);
             const auto [ptr, ec] = std::from_chars(sizeLine.data(), sizeLine.data() + sizeLine.size(), chunkSize, 16);
-            if (ec != std::errc{} || (ptr != sizeLine.data() + sizeLine.size() && *ptr != ';'))
+            if (ec != std::errc {} || (ptr != sizeLine.data() + sizeLine.size() && *ptr != ';'))
                 return result;
         }
 
@@ -63,10 +66,7 @@ inline ChunkedDecodeResult decode(const std::string& response, size_t bodyStart,
                 // strip anything around the outermost JSON object
                 size_t jsonStart = assembledBody.find('{');
                 size_t jsonEnd   = assembledBody.rfind('}');
-                if (jsonStart != std::string::npos &&
-                    jsonEnd   != std::string::npos &&
-                    jsonEnd    > jsonStart)
-                {
+                if (jsonStart != std::string::npos && jsonEnd != std::string::npos && jsonEnd > jsonStart) {
                     assembledBody = assembledBody.substr(jsonStart, jsonEnd - jsonStart + 1);
                 }
             }

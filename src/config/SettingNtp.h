@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGNTP_HPP__
-#define __SETTINGNTP_HPP__
+    #define __SETTINGNTP_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingNtp : public SettingBase {
     public:

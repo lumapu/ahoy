@@ -323,8 +323,8 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
                     case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
-                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" +
-                                          cfgStr(pmCfg.config["script_id"]) + "/ahoy";
+                        pmCfg.url = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" +
+                                    cfgStr(pmCfg.config["script_id"]) + "/ahoy";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
                         break;
@@ -368,11 +368,11 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP)
                     case Powermeter_Type::Tasmota_Ottelo_Tas_http: {
-        #warning ("TODO: Tasmota_Ottelo_Tas_http ... untested")
-        #warning ("TODO: Tasmota_Ottelo_Tas_http ... check fqdn")
-        #warning ("TODO: Tasmota_Ottelo_Tas_http ... fqdn -> values")
-                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) +
-                                          "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
+        #warning("TODO: Tasmota_Ottelo_Tas_http ... untested")
+        #warning("TODO: Tasmota_Ottelo_Tas_http ... check fqdn")
+        #warning("TODO: Tasmota_Ottelo_Tas_http ... fqdn -> values")
+                        pmCfg.url = "http://" + cfgStr(pmCfg.config["fqdn"]) +
+                                    "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
                         break;
@@ -381,9 +381,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Tasmota_Ottelo_Tas_mqtt: {
-        #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... untested")
-        #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... check topic")
-        #warning ("TODO: Tasmota_Ottelo_Tas_mqtt ... topic -> values")
+        #warning("TODO: Tasmota_Ottelo_Tas_mqtt ... untested")
+        #warning("TODO: Tasmota_Ottelo_Tas_mqtt ... check topic")
+        #warning("TODO: Tasmota_Ottelo_Tas_mqtt ... topic -> values")
                         pmCfg.nextExec = MaxWaitTime;
                         break;
                     }
@@ -391,9 +391,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_HTTP)
                     case Powermeter_Type::Tasmota_Ottelo_Tc_http: {
-        #warning ("TODO: Tasmota_Ottelo_Tc_http ... untested")
-        #warning ("TODO: Tasmota_Ottelo_Tc_http ... check fqdn")
-        #warning ("TODO: Tasmota_Ottelo_Tc_http ... fqdn -> values")
+        #warning("TODO: Tasmota_Ottelo_Tc_http ... untested")
+        #warning("TODO: Tasmota_Ottelo_Tc_http ... check fqdn")
+        #warning("TODO: Tasmota_Ottelo_Tc_http ... fqdn -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/pwr";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
@@ -403,9 +403,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Tasmota_Ottelo_Tc_mqtt: {
-        #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... untested")
-        #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... check topic")
-        #warning ("TODO: Tasmota_Ottelo_Tc_mqtt ... topic -> values")
+        #warning("TODO: Tasmota_Ottelo_Tc_mqtt ... untested")
+        #warning("TODO: Tasmota_Ottelo_Tc_mqtt ... check topic")
+        #warning("TODO: Tasmota_Ottelo_Tc_mqtt ... topic -> values")
                         std::string topic = cfgStr(pmCfg.config["topic"]);
                         if (!topic.empty()) {
                             pmCfg.url = topic;
@@ -432,9 +432,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP)
                     case Powermeter_Type::Shrdzm_http: {
-        #warning ("TODO: Shrdzm_http ... untested")
-        #warning ("TODO: Shrdzm_http ... check fqdn, user, pass")
-        #warning ("TODO: Shrdzm_http ... fqdn, user, pass -> values")
+        #warning("TODO: Shrdzm_http ... untested")
+        #warning("TODO: Shrdzm_http ... check fqdn, user, pass")
+        #warning("TODO: Shrdzm_http ... fqdn, user, pass -> values")
                         std::string fqdn = cfgStr(pmCfg.config["fqdn"]);
                         std::string user = cfgStr(pmCfg.config["user"]);
                         std::string pass = cfgStr(pmCfg.config["pass"]);
@@ -456,9 +456,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Userdefined_mqtt: {
-        #warning ("TODO: Userdefined_mqtt ... untested")
-        #warning ("TODO: Userdefined_mqtt ... check topic")
-        #warning ("TODO: Userdefined_mqtt ... topic -> values")
+        #warning("TODO: Userdefined_mqtt ... untested")
+        #warning("TODO: Userdefined_mqtt ... check topic")
+        #warning("TODO: Userdefined_mqtt ... topic -> values")
                         //     url = "";
                         pmCfg.nextExec = MaxWaitTime;
                         break;
@@ -467,9 +467,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_HTTP)
                     case Powermeter_Type::Userdefined_Json_http: {
-        #warning ("TODO: Userdefined_Json_http ... untested")
-        #warning ("TODO: Userdefined_Json_http ... check url")
-        #warning ("TODO: Userdefined_Json_http ... url -> values")
+        #warning("TODO: Userdefined_Json_http ... untested")
+        #warning("TODO: Userdefined_Json_http ... check url")
+        #warning("TODO: Userdefined_Json_http ... url -> values")
                         pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]);
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
@@ -480,9 +480,9 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT) && defined(ENABLE_MQTT)
                     case Powermeter_Type::Userdefined_Json_mqtt: {
-        #warning ("TODO: Userdefined_Json_mqtt ... untested")
-        #warning ("TODO: Userdefined_Json_mqtt ... check topic")
-        #warning ("TODO: Userdefined_Json_mqtt ... topic -> values")
+        #warning("TODO: Userdefined_Json_mqtt ... untested")
+        #warning("TODO: Userdefined_Json_mqtt ... check topic")
+        #warning("TODO: Userdefined_Json_mqtt ... topic -> values")
                         //     url = "";
                         pmCfg.nextExec = MaxWaitTime;
                         break;

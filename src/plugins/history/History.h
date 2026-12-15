@@ -6,33 +6,30 @@
 #pragma once
 
 #ifndef __HISTORY_HPP__
-#define __HISTORY_HPP__
+    #define __HISTORY_HPP__
 
-#if defined(ENABLE_PLUGIN_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
 
-#include <array>
-#include <AsyncJson.h>
+        #include <array>
+        #include <AsyncJson.h>
 
-#include "plugins/history/History_Type.hpp"
+        #include "plugins/history/History_Type.hpp"
 
-#include "core/Component.hpp"
-#include "appInterface.h"
-#include "hm/HmSystem.hpp"
-#include "utils/helper.h"
-#include "config/SettingDtu.h"
-#include "dataManager/Subscriber/HistorySubscriber.hpp"
+        #include "core/Component.hpp"
+        #include "appInterface.h"
+        #include "hm/HmSystem.hpp"
+        #include "utils/helper.h"
+        #include "config/SettingDtu.h"
+        #include "dataManager/Subscriber/HistorySubscriber.hpp"
 
 class HistoryData : public Component {
     public: /*types*/
         #if defined(ENABLE_UTIL_RTCMEMORY)
-        constexpr static uint32_t graphPowerRtcSaveIntervalMs = 5UL * 60UL * 1000UL;   // 5 min
-        constexpr static uint32_t graphYieldRtcSaveIntervalMs = 5UL * 60UL * 1000UL;   // 5 min
-        #endif /*ENABLE_UTIL_RTCMEMORY*/
+        constexpr static uint32_t graphPowerRtcSaveIntervalMs = 5UL * 60UL * 1000UL; // 5 min
+        constexpr static uint32_t graphYieldRtcSaveIntervalMs = 5UL * 60UL * 1000UL; // 5 min
+        #endif                                                                       /*ENABLE_UTIL_RTCMEMORY*/
 
-        enum class StorageType : uint8_t {
-            graphPower,
-            graphYield
-        };
+        enum class StorageType : uint8_t { graphPower, graphYield };
 
     public: /*types*/
         typedef std::function<void(StorageType type)> OnUpdateEvent;
@@ -41,10 +38,10 @@ class HistoryData : public Component {
         using SubscriptionTopic = DataManagement::SubscriptionTopic;
 
     public:
-        HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent);
+        HistoryData(IApp* app, HmSystem* sys, OnUpdateEvent onUpdateEvent);
         virtual ~HistoryData() = default;
 
-        void setup(SettingDtu *config);
+        void setup(SettingDtu* config);
         uint32_t loop();
 
         void getHistoryValues(StorageType type, JsonObject obj);
@@ -52,7 +49,7 @@ class HistoryData : public Component {
         void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
 
     private:
-        // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
+            // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
 
         #if defined(ENABLE_UTIL_RTCMEMORY)
         bool graphPowerRestoreFromRtc();
@@ -65,8 +62,8 @@ class HistoryData : public Component {
         #endif /*ENABLE_UTIL_RTCMEMORY*/
 
     private:
-        IApp *app;
-        HmSystem *sys;
+        IApp* app;
+        HmSystem* sys;
 
         DataManagement::HistorySubscriber subscriber;
 
@@ -93,6 +90,6 @@ class HistoryData : public Component {
         OnUpdateEvent onUpdateEvent;
 };
 
-#endif /*ENABLE_PLUGIN_HISTORY*/
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 
 #endif /*__HISTORY_HPP__*/

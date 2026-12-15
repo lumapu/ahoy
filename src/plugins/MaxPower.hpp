@@ -6,33 +6,27 @@
 #pragma once
 
 #ifndef __MAXPOWER_HPP__
-#define __MAXPOWER_HPP__
+    #define __MAXPOWER_HPP__
 
-#include <utility>
-#include <tuple>
-#include "hm/hmDefines.h"
-#include "hm/HmInverter.hpp"
-#include "utils/Scheduler.hpp"
+    #include <utility>
+    #include <tuple>
+    #include "hm/hmDefines.h"
+    #include "hm/HmInverter.hpp"
+    #include "utils/Scheduler.hpp"
 
 class MaxPower {
     public:
         MaxPower()
             : maxDiff {0}
             , tsMaxPower {0}
-            , lastValue {0}
-        {
-        }
+            , lastValue {0} {}
 
-        void setup(uint16_t interval) {
-            this->maxDiff = interval * 4;
-        }
+        void setup(uint16_t interval) { this->maxDiff = interval * 4; }
 
-        void reset(void) {
-            this->lastValue = 0.0;
-        }
+        void reset(void) { this->lastValue = 0.0; }
 
         std::pair<uint32_t, float> getTotalMaxPower(const std::vector<std::unique_ptr<Inverter>>& inverters) {
-            float val = 0;
+            float val          = 0;
             uint32_t timestamp = Timer.getTimestamp();
 
             /*for(auto&& e : inverters) {
@@ -42,8 +36,8 @@ class MaxPower {
                     val += iv->getChannelFieldValue(CH0, FLD_PAC, rec);
             }*/
 
-            if(val > this->lastValue) {
-                this->lastValue = val;
+            if (val > this->lastValue) {
+                this->lastValue  = val;
                 this->tsMaxPower = timestamp;
             }
 

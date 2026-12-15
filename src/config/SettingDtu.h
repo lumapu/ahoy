@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGDTU_HPP__
-#define __SETTINGDTU_HPP__
+    #define __SETTINGDTU_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingDtu : public SettingBase {
     public:

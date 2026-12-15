@@ -6,34 +6,35 @@
 #pragma once
 
 #ifndef __NRFRADIO_HPP__
-#define __NRFRADIO_HPP__
+    #define __NRFRADIO_HPP__
 
-#include "hm/HmInverter.hpp"
-#include "hm/Radio.hpp"
-#include "hm/Nrf24.hpp"
-#include <freertos/task.h>
+    #include "hm/HmInverter.hpp"
+    #include "hm/Radio.hpp"
+    #include "hm/Nrf24.hpp"
+    #include <freertos/task.h>
 
 class NrfRadio : public Radio {
     public: /* types */
-        const char* const rf24AmpPowerNames[4] = {"MIN", "LOW", "HIGH", "MAX"};
+        const char* const rf24AmpPowerNames[4]               = {"MIN", "LOW", "HIGH", "MAX"};
         static constexpr uint32_t Rf24TestInterruptTriggerMs = 500; // [ms] after booting
 
-    private: /*types*/
+    private:                                       /*types*/
         static constexpr uint8_t TaskPriority = 2; // above the Arduino loop task, so the IRQ wake-up can preempt it
-        static constexpr int TaskCoreNumber = 1; // core 1
+        static constexpr int TaskCoreNumber   = 1; // core 1
 
-        static constexpr uint64_t DefaultDtuSn = 0x81001765;
-        static constexpr uint32_t SpiSpeed = 5000000;
-        static constexpr uint8_t RfChannels = 5;
-        static constexpr uint8_t mRfChLst[RfChannels] = {03, 23, 40, 61, 75}; // channel List:2403, 2423, 2440, 2461, 2475MHz
+        static constexpr uint64_t DefaultDtuSn        = 0x81001765;
+        static constexpr uint32_t SpiSpeed            = 5000000;
+        static constexpr uint8_t RfChannels           = 5;
+        static constexpr uint8_t mRfChLst[RfChannels] = {03, 23, 40, 61,
+                                                         75}; // channel List:2403, 2423, 2440, 2461, 2475MHz
 
-        #if defined(GENERATION_MI_SUPPORT)
+    #if defined(GENERATION_MI_SUPPORT)
         static constexpr uint8_t TxReqDredControl = 0x50;
-        static constexpr uint8_t DRED_A5 = 0xa5;
-        static constexpr uint8_t DRED_5A = 0x5a;
-        static constexpr uint8_t DRED_AA = 0xaa;
-        static constexpr uint8_t DRED_55 = 0x55;
-        #endif
+        static constexpr uint8_t DRED_A5          = 0xa5;
+        static constexpr uint8_t DRED_5A          = 0x5a;
+        static constexpr uint8_t DRED_AA          = 0xaa;
+        static constexpr uint8_t DRED_55          = 0x55;
+    #endif
 
     public:
         NrfRadio();
@@ -49,13 +50,13 @@ class NrfRadio : public Radio {
         bool isSupported(Generation generation) const;
         bool isChipConnected(void) const override;
 
-        void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override;
-#if defined(ENABLE_IV_FIRMWARE_UPDATE)
-        bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) override;
+        void send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) override;
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+        bool sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* payload, uint8_t len) override;
         bool firmwareLastTxAcked() const override;
         bool startFirmwareBootstrapRx() override;
         void endFirmwareUpdate() override;
-#endif
+    #endif
 
         uint8_t getDataRate(void) const override;
         bool isPVariant(void) const;
@@ -69,8 +70,8 @@ class NrfRadio : public Radio {
         void innerLoop();
 
         inline bool getReceived(void);
-        bool checkIvSerial(const uint8_t buf[], Inverter *iv);
-#if defined(ENABLE_IV_FIRMWARE_UPDATE)
+        bool checkIvSerial(const uint8_t buf[], Inverter* iv);
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         struct FirmwareState;
         void initFirmwareRadio();
         void destroyFirmwareRadio();
@@ -79,7 +80,7 @@ class NrfRadio : public Radio {
         bool getFirmwareReceived();
         uint8_t getFirmwareNextTxChannelIndex();
         void switchFirmwareRxChannel(bool immediately);
-#endif
+    #endif
 
     private:
         uint64_t dtuRadioId;
@@ -98,20 +99,20 @@ class NrfRadio : public Radio {
         uint32_t timeslotStart;
         uint32_t lastIrqTime;
 
-        #if defined(GENERATION_MI_SUPPORT)
+    #if defined(GENERATION_MI_SUPPORT)
         bool nrfLoopChannels;
-        #endif
+    #endif
         bool nrfIsInRxMode;
 
         uint32_t innerLoopTimeout;
         HmPacketId activePid;
         int8_t irqPin;
-#if defined(ENABLE_IV_FIRMWARE_UPDATE)
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         FirmwareState* firmware;
-#endif
+    #endif
 
         mutable Nrf24 nrf24;
-        Inverter *lastIv;
+        Inverter* lastIv;
 };
 
 #endif /*__NRFRADIO_HPP__*/

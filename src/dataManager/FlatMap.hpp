@@ -6,17 +6,16 @@
 #pragma once
 
 #ifndef __FLATMAP_HPP__
-#define __FLATMAP_HPP__
+    #define __FLATMAP_HPP__
 
-#include <algorithm>
-#include <cstddef>
-#include <utility>
-#include <vector>
+    #include <algorithm>
+    #include <cstddef>
+    #include <utility>
+    #include <vector>
 
 namespace DataManagement {
 
-template <typename Key, typename Value, size_t GrowStep = 32>
-class FlatMap {
+template <typename Key, typename Value, size_t GrowStep = 32> class FlatMap {
     public:
         using value_type     = std::pair<Key, Value>;
         using container      = std::vector<value_type>;
@@ -70,12 +69,12 @@ class FlatMap {
     private:
         iterator lowerBound(const Key& key) {
             return std::lower_bound(items.begin(), items.end(), key,
-                [](const value_type& a, const Key& k) { return a.first < k; });
+                                    [](const value_type& a, const Key& k) { return a.first < k; });
         }
 
         const_iterator lowerBound(const Key& key) const {
             return std::lower_bound(items.begin(), items.end(), key,
-                [](const value_type& a, const Key& k) { return a.first < k; });
+                                    [](const value_type& a, const Key& k) { return a.first < k; });
         }
 
     private:

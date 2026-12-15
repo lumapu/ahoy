@@ -6,15 +6,15 @@
 #pragma once
 
 #ifndef __ONLINESTATISTICSSUBSCRIBER_HPP__
-#define __ONLINESTATISTICSSUBSCRIBER_HPP__
+    #define __ONLINESTATISTICSSUBSCRIBER_HPP__
 
-#if defined(ENABLE_UTIL_ONLINESTATISTICS)
+    #if defined(ENABLE_UTIL_ONLINESTATISTICS)
 
-#include <functional>
+        #include <functional>
 
-#include "dataManager/Subscriber/IDataSubscriber.hpp"
-#include "dataManager/DataStore.hpp"
-#include "dataManager/SubscriptionTopic.hpp"
+        #include "dataManager/Subscriber/IDataSubscriber.hpp"
+        #include "dataManager/DataStore.hpp"
+        #include "dataManager/SubscriptionTopic.hpp"
 
 namespace DataManagement {
 
@@ -24,8 +24,7 @@ class OnlineStatisticsSubscriber : public IDataSubscriber {
 
     public:
         OnlineStatisticsSubscriber(SubscriptionCallback onUpdate)
-            : onUpdate { onUpdate }
-        { }
+            : onUpdate {onUpdate} {}
 
         virtual ~OnlineStatisticsSubscriber() = default;
 
@@ -34,23 +33,16 @@ class OnlineStatisticsSubscriber : public IDataSubscriber {
             onUpdate(std::move(collection));
         }
 
-        SubscriberPriority getPriority() const override {
-            return SubscriberPriority::Low;
-        }
+        SubscriberPriority getPriority() const override { return SubscriberPriority::Low; }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
-            return {
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::InverterSum,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                    static_cast<uint8_t>(AhoyLib::InverterField::YieldDay),
-                    SubscriptionTopic::ALL),
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::InverterSum,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                    static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
-                    SubscriptionTopic::ALL)
-            };
+            return {SubscriptionTopic(SubscriptionTopic::Category::InverterSum,
+                                      static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
+                                      static_cast<uint8_t>(AhoyLib::InverterField::YieldDay), SubscriptionTopic::ALL),
+                    SubscriptionTopic(SubscriptionTopic::Category::InverterSum,
+                                      static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
+                                      static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
+                                      SubscriptionTopic::ALL)};
         }
 
     private:
@@ -59,6 +51,6 @@ class OnlineStatisticsSubscriber : public IDataSubscriber {
 
 } // namespace DataManagement
 
-#endif /* ENABLE_UTIL_ONLINESTATISTICS */
+    #endif /* ENABLE_UTIL_ONLINESTATISTICS */
 
 #endif /*__ONLINESTATISTICSSUBSCRIBER_HPP__*/

@@ -73,7 +73,8 @@ class HmPacket {
                 switch (pid) {
                     case HmPacketId::FirmwareDownload: {
                         const auto* p = std::get_if<WriteMultiFrameArgs>(&args);
-                        if (!p) return {0, false};
+                        if (!p)
+                            return {0, false};
 
                         this->txBuf[9] = p->frameId;
                         if ((p->len > ChunkSize) || ((nullptr == p->payload) && (p->len != 0)))
@@ -88,8 +89,10 @@ class HmPacket {
 
                     case HmPacketId::WriteGridProfile: {
                         const auto* p = std::get_if<WriteMultiFrameArgs>(&args);
-                        if (!p) return {0, false};
-                        if (p->len > ChunkSize)  return {0, false};
+                        if (!p)
+                            return {0, false};
+                        if (p->len > ChunkSize)
+                            return {0, false};
                         return writeMultiFrame(p->frameId, p->payload, p->len);
                     }
 
@@ -101,13 +104,15 @@ class HmPacket {
 
                     case HmPacketId::StatusAndCommand: {
                         const auto* p = std::get_if<StatusCommandArgs>(&args);
-                        if (!p) return {0, false};
+                        if (!p)
+                            return {0, false};
                         return rqstStatusAndCommand(p->sub, p->alarmId);
                     }
 
                     case HmPacketId::ControlCommand: {
                         const auto* p = std::get_if<ControlCommandArgs>(&args);
-                        if (!p) return {0, false};
+                        if (!p)
+                            return {0, false};
                         return rqstIvControlCommand(p->cmd, p->control);
                     }
 
@@ -116,7 +121,8 @@ class HmPacket {
 
                     case HmPacketId::ChannelChange: {
                         const auto* p = std::get_if<ChannelChangeArgs>(&args);
-                        if (!p) return {0, false};
+                        if (!p)
+                            return {0, false};
                         return rqstIvChannelChange(p->channel);
                     }
 
@@ -260,7 +266,7 @@ class HmPacket {
                 this->txBuf[14] = (control >> 8) & 0xff;
                 this->txBuf[15] = (control) & 0xff;
                 len             = 16;
-            } else if(cmd > 0x02) // prevent unknown commands
+            } else if (cmd > 0x02) // prevent unknown commands
                 return {0, false};
 
             return {len, true};

@@ -8,32 +8,28 @@
 #include "plugins/zeroExport/Pid.hpp"
 
 class PidTest : public ::testing::Test {
-protected:
-    Pid pid;
+    protected:
+        Pid pid;
 
-    struct PidParams {
-        int32_t setpoint = 100;
-        int32_t tolerance = 0;
-        uint8_t kp = 50;
-        uint8_t ki = 0;
-        uint8_t kd = 0;
-    };
+        struct PidParams {
+                int32_t setpoint  = 100;
+                int32_t tolerance = 0;
+                uint8_t kp        = 50;
+                uint8_t ki        = 0;
+                uint8_t kd        = 0;
+        };
 
-    void SetUp() override {
-        mock_millis = 1000;
-    }
+        void SetUp() override { mock_millis = 1000; }
 
-    void TearDown() override { mock_semaphore_available = true; }
+        void TearDown() override { mock_semaphore_available = true; }
 
-    void configure(const PidParams& p) {
-        pid.setup(p.setpoint, p.tolerance, p.kp, p.ki, p.kd);
-    }
+        void configure(const PidParams& p) { pid.setup(p.setpoint, p.tolerance, p.kp, p.ki, p.kd); }
 
-    void step(int32_t measuredValue, unsigned long dtMs = 1000) {
-        mock_millis += dtMs;
-        pid.setX(measuredValue);
-        pid.loop();
-    }
+        void step(int32_t measuredValue, unsigned long dtMs = 1000) {
+            mock_millis += dtMs;
+            pid.setX(measuredValue);
+            pid.loop();
+        }
 };
 
 // Ignore error 'E' within tolerance deadband

@@ -6,27 +6,27 @@
 #pragma once
 
 #ifndef __WEBSERIAL_HPP__
-#define __WEBSERIAL_HPP__
+    #define __WEBSERIAL_HPP__
 
-#if defined(FEATURE_WEBSERIAL)
+    #if defined(FEATURE_WEBSERIAL)
 
-#include <functional>
-#include <atomic>
-#include "core/Component.hpp"
-#include "utils/DebugPrint.hpp"
+        #include <functional>
+        #include <atomic>
+        #include "core/Component.hpp"
+        #include "utils/DebugPrint.hpp"
 
 class WebSerial : public Component {
     public: /*types*/
-        using Callback = std::function<void(const String&)>;
+        using Callback   = std::function<void(const String&)>;
         using LogMessage = DebugPrint::LogMessage;
 
     private: /*types*/
-        static constexpr TickType_t LogTimeout = DebugPrint::LogTimeout;
-        static constexpr uint32_t Timeout = 50; // ms
-        static constexpr uint32_t MaxBatchDelay = 250; // ms
+        static constexpr TickType_t LogTimeout     = DebugPrint::LogTimeout;
+        static constexpr uint32_t Timeout          = 50;   // ms
+        static constexpr uint32_t MaxBatchDelay    = 250;  // ms
         static constexpr uint32_t HeartBeatTimeout = 1000; // ms
-        static constexpr uint16_t JsonBufSize = 4096;
-        static constexpr uint16_t ThesholdSend = 300;
+        static constexpr uint16_t JsonBufSize      = 4096;
+        static constexpr uint16_t ThesholdSend     = 300;
 
     public:
         WebSerial(Callback send2Websocket);
@@ -49,6 +49,6 @@ class WebSerial : public Component {
         uint8_t idTimer;
 };
 
-#endif /*FEATURE_WEBSERIAL*/
+    #endif /*FEATURE_WEBSERIAL*/
 
 #endif /*__WEBSERIAL_HPP__*/

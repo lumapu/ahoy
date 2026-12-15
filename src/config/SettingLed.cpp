@@ -8,17 +8,14 @@
 SettingLed::SettingLed()
     : led {LedOff, LedOff, LedOff}
     , highActive {false}
-    , luminance {100}
-{}
+    , luminance {100} {}
 
 const char* SettingLed::getKey() {
     constexpr static const char* const key = "led";
     return key;
 }
 
-SettingChanges::SettingChange SettingLed::getChangeFlag() const {
-    return SettingChange::Led;
-}
+SettingChanges::SettingChange SettingLed::getChangeFlag() const { return SettingChange::Led; }
 
 void SettingLed::toJson(JsonObject obj, bool includePassword) {
     obj[F("d0")]       = this->led[0];

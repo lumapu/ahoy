@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSPOWERMETER_HPP__
-#define __SETTINGSPOWERMETER_HPP__
+    #define __SETTINGSPOWERMETER_HPP__
 
-#if defined(ENABLE_PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingPowermeter : public SettingBase {
     public:
@@ -30,6 +30,6 @@ class SettingPowermeter : public SettingBase {
         bool mqttSendData;
 };
 
-#endif /*ENABLE_PLUGIN_POWERMETER*/
+    #endif /*ENABLE_PLUGIN_POWERMETER*/
 
 #endif /*__SETTINGSPOWERMETER_HPP__*/

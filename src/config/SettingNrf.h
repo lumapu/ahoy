@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGNRF_HPP__
-#define __SETTINGNRF_HPP__
+    #define __SETTINGNRF_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingNrf : public SettingBase {
     public:

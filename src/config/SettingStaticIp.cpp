@@ -7,15 +7,12 @@
 
 SettingStaticIp::SettingStaticIp() {}
 
-
 const char* SettingStaticIp::getKey() {
     constexpr static const char* const key = "ip";
     return key;
 }
 
-SettingChanges::SettingChange SettingStaticIp::getChangeFlag() const {
-    return SettingChange::Ip;
-}
+SettingChanges::SettingChange SettingStaticIp::getChangeFlag() const { return SettingChange::Ip; }
 
 void SettingStaticIp::toJson(JsonObject obj, bool includePassword) {
     char buf[16];
@@ -37,14 +34,14 @@ void SettingStaticIp::toJson(JsonObject obj, bool includePassword) {
 }
 
 void SettingStaticIp::fromJson(JsonObject obj, bool fromFile) {
-    if(!obj[F("ip")].isNull())
+    if (!obj[F("ip")].isNull())
         ip2Arr(this->ip, obj[F("ip")].as<const char*>());
-    if(!obj[F("mask")].isNull())
+    if (!obj[F("mask")].isNull())
         ip2Arr(this->mask, obj[F("mask")].as<const char*>());
-    if(!obj[F("dns1")].isNull())
+    if (!obj[F("dns1")].isNull())
         ip2Arr(this->dns1, obj[F("dns1")].as<const char*>());
-    if(!obj[F("dns2")].isNull())
+    if (!obj[F("dns2")].isNull())
         ip2Arr(this->dns2, obj[F("dns2")].as<const char*>());
-    if(!obj[F("gtwy")].isNull())
+    if (!obj[F("gtwy")].isNull())
         ip2Arr(this->gateway, obj[F("gtwy")].as<const char*>());
 }

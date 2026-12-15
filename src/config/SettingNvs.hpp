@@ -6,12 +6,12 @@
 #pragma once
 
 #ifndef __SETTINGNVS_HPP__
-#define __SETTINGNVS_HPP__
+    #define __SETTINGNVS_HPP__
 
-#if defined(ENABLE_UTIL_STORE)
+    #if defined(ENABLE_UTIL_STORE)
 
-#include "config/SettingBase.h"
-#include "utils/Nvs.hpp"
+        #include "config/SettingBase.h"
+        #include "utils/Nvs.hpp"
 
 class SettingNvs : public SettingBase { // NVS = non volatile storage
     public:
@@ -30,6 +30,6 @@ class SettingNvs : public SettingBase { // NVS = non volatile storage
         uint8_t i2cAddress;
 };
 
-#endif /*ENABLE_UTIL_STORE*/
+    #endif /*ENABLE_UTIL_STORE*/
 
 #endif /*__SETTINGNVS_HPP__*/

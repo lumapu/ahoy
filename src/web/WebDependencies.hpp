@@ -6,38 +6,38 @@
 #pragma once
 
 #ifndef __WEBDEPENDENCIES_HPP__
-#define __WEBDEPENDENCIES_HPP__
+    #define __WEBDEPENDENCIES_HPP__
 
- class ZeroExport;
- class Powermeter;
- class Consumer;
- class Battery;
- class Forecast;
- class Cashflow;
+class ZeroExport;
+class Powermeter;
+class Consumer;
+class Battery;
+class Forecast;
+class Cashflow;
 
 struct WebDependencies {
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-            ZeroExport* zeroExport = nullptr;
+        ZeroExport* zeroExport = nullptr;
     #endif
 
     #if defined(ENABLE_PLUGIN_POWERMETER)
-            Powermeter* powermeter = nullptr;
+        Powermeter* powermeter = nullptr;
     #endif
 
     #if defined(ENABLE_PLUGIN_CONSUMER)
-            Consumer* consumer = nullptr;
+        Consumer* consumer = nullptr;
     #endif
 
     #if defined(ENABLE_PLUGIN_BATTERY)
-            Battery* battery = nullptr;
+        Battery* battery = nullptr;
     #endif
 
     #if defined(ENABLE_PLUGIN_FORECAST)
-            Forecast* forecast = nullptr;
+        Forecast* forecast = nullptr;
     #endif
 
     #if defined(ENABLE_PLUGIN_CASHFLOW)
-            Cashflow* cashflow = nullptr;
+        Cashflow* cashflow = nullptr;
     #endif
 };
 

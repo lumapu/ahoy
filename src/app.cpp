@@ -324,7 +324,8 @@ void app::setup() {
         if (DISP_TYPE_T0_NONE != mConfig->display.type) {
             this->display.setup(&mConfig->display
     #if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
-                                , mConfig->sys.language
+                                ,
+                                mConfig->sys.language
     #endif
             );
             this->addListenerIfMissing(this->networkChangeListeners,
@@ -823,27 +824,26 @@ void app::onSettingsChanged(const SettingChanges& changes) {
     }
 #endif
 
-
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    if(changes.isSet(SettingChange::ZeroExport) && !mqttChanged) {
+    if (changes.isSet(SettingChange::ZeroExport) && !mqttChanged) {
         reconfigureComponent(Component::Type::ZeroExport);
     }
 #endif
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    if(changes.isSet(SettingChange::Powermeter) && !mqttChanged) {
+    if (changes.isSet(SettingChange::Powermeter) && !mqttChanged) {
         reconfigureComponent(Component::Type::Powermeter);
     }
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    if(changes.isSet(SettingChange::Consumer) && !mqttChanged) {
+    if (changes.isSet(SettingChange::Consumer) && !mqttChanged) {
         reconfigureComponent(Component::Type::Consumer);
     }
 #endif
 
 #if defined(ENABLE_PLUGIN_BATTERY)
-    if(changes.isSet(SettingChange::Battery) && !mqttChanged) {
+    if (changes.isSet(SettingChange::Battery) && !mqttChanged) {
         reconfigureComponent(Component::Type::Battery);
     }
 #endif

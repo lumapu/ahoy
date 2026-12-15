@@ -64,9 +64,9 @@ class MockRadio : public Radio {
 };
 
 // Serial numbers matching Hoymiles generation prefixes (HM, HMS, HMT, MI, MIT)
-const AhoyLib::HmSerial kSerialHm1Ch  {.u64 = 0x112100000001ULL};
-const AhoyLib::HmSerial kSerialHm2Ch  {.u64 = 0x114100000002ULL};
-const AhoyLib::HmSerial kSerialHm4Ch  {.u64 = 0x116100000003ULL};
+const AhoyLib::HmSerial kSerialHm1Ch {.u64 = 0x112100000001ULL};
+const AhoyLib::HmSerial kSerialHm2Ch {.u64 = 0x114100000002ULL};
+const AhoyLib::HmSerial kSerialHm4Ch {.u64 = 0x116100000003ULL};
 const AhoyLib::HmSerial kSerialHms1Ch {.u64 = 0x112400000004ULL};
 const AhoyLib::HmSerial kSerialHms2Ch {.u64 = 0x114400000005ULL};
 const AhoyLib::HmSerial kSerialHms4Ch {.u64 = 0x116400000006ULL};
@@ -427,7 +427,7 @@ TEST_F(HmInverterTest, SendDispatchesAllPacketTypesAndMultiFrameChunks) {
 TEST_F(HmInverterTest, MultiFrameTimeoutResetsActiveFlag) {
     Timer.resetTicker();
     std::array<uint8_t, 10> buf {};
-    unsigned secondTicks = 0;
+    unsigned secondTicks   = 0;
     const auto secondTimer = Timer.everySec([&]() { ++secondTicks; }, "unrelated");
     Inverter::multiFrame.start(buf.data(), 10u, HmPacketId::WriteGridProfile, 1000u);
     const auto timeoutSlot = Inverter::multiFrame.idTimerTimeout;
@@ -689,7 +689,7 @@ TEST_F(HmInverterTest, ConcurrentRadioResetAndRequestPollingDoesNotCrash) {
     inv.setHeartbeat(Timer.getTimestamp());
     std::atomic stop {false};
     // Thread 1: repeatedly attaches and destroys Radio instances while weak_ptr is locked
-    std::thread radioLifecycleThread([&]{
+    std::thread radioLifecycleThread([&] {
         while (!stop.load(std::memory_order_relaxed)) {
             auto r = std::make_shared<MockRadio>();
             inv.setRadio(r);
@@ -698,7 +698,7 @@ TEST_F(HmInverterTest, ConcurrentRadioResetAndRequestPollingDoesNotCrash) {
         }
     });
     // Thread 2: continuously polls getNextRequests and send()
-    std::thread pollingThread([&]{
+    std::thread pollingThread([&] {
         for (int i = 0; i < 2000; ++i) {
             auto req = inv.getNextRequests();
             if (req.first.first != HmPacketId::Undefined) {
@@ -715,7 +715,7 @@ TEST_F(HmInverterTest, ConcurrentRadioResetAndRequestPollingDoesNotCrash) {
 TEST_F(HmInverterTest, ConcurrentHeartbeatAcPowerAndAvailabilityStayConsistent) {
     Inverter inv(kSerialHm2Ch);
     std::atomic stop {false};
-    std::thread writerThread([&]{
+    std::thread writerThread([&] {
         for (uint32_t i = 1u; i <= 2000u; ++i) {
             Timer.setTimestamp(1000u + i);
             inv.setHeartbeat(Timer.getTimestamp());
@@ -723,7 +723,7 @@ TEST_F(HmInverterTest, ConcurrentHeartbeatAcPowerAndAvailabilityStayConsistent) 
         }
         stop.store(true, std::memory_order_relaxed);
     });
-    std::thread readerThread([&]{
+    std::thread readerThread([&] {
         while (!stop.load(std::memory_order_relaxed)) {
             (void)inv.checkAvailable();
             (void)inv.checkProducing();

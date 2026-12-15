@@ -6,7 +6,6 @@
 #include "config/SettingSystem.h"
 #include "web/Protection.h"
 
-
 SettingSystem::SettingSystem()
     : adminPwd {""}
     , language {"en"}
@@ -17,8 +16,7 @@ SettingSystem::SettingSystem()
     , timezone {Timezone}
     , onlineUpdate {true}
     , anonymousStatistics {true}
-    , uuid {}
-{
+    , uuid {} {
     setDefaultDeviceName(this->deviceName);
 }
 
@@ -27,23 +25,21 @@ const char* SettingSystem::getKey() {
     return key;
 }
 
-SettingChanges::SettingChange SettingSystem::getChangeFlag() const {
-    return SettingChange::System;
-}
+SettingChanges::SettingChange SettingSystem::getChangeFlag() const { return SettingChange::System; }
 
 void SettingSystem::toJson(JsonObject obj, bool includePassword) {
     obj["name"] = this->deviceName;
-    if(includePassword)
+    if (includePassword)
         obj["pwd"] = this->adminPwd;
-    obj["lang"] = this->language;
-    obj["prot_mask"] = this->protectionMask;
-    obj["dark"] = this->darkMode;
-    obj["reb"] = (bool) this->schedReboot;
-    obj["region"] = this->region;
-    obj["timezone"] = this->timezone;
-    obj["online_update"] = this->onlineUpdate;
+    obj["lang"]            = this->language;
+    obj["prot_mask"]       = this->protectionMask;
+    obj["dark"]            = this->darkMode;
+    obj["reb"]             = (bool)this->schedReboot;
+    obj["region"]          = this->region;
+    obj["timezone"]        = this->timezone;
+    obj["online_update"]   = this->onlineUpdate;
     obj["anonymous_stats"] = this->anonymousStatistics;
-    obj["uuid"] = this->uuid;
+    obj["uuid"]            = this->uuid;
 }
 
 void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
@@ -59,10 +55,10 @@ void SettingSystem::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "anonymous_stats", &this->anonymousStatistics);
 
     getString(obj, "uuid", this->uuid);
-    if(this->uuid.empty())
+    if (this->uuid.empty())
         this->uuid = generateUUIDv4().c_str();
 
-    if('\0' == this->deviceName[0])
+    if ('\0' == this->deviceName[0])
         setDefaultDeviceName(this->deviceName);
 
     Protection::getInstance(this->adminPwd)->updatePassword(this->adminPwd);

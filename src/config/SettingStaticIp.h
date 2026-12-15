@@ -6,10 +6,10 @@
 #pragma once
 
 #ifndef __SETTINGSTATICIP_HPP__
-#define __SETTINGSTATICIP_HPP__
+    #define __SETTINGSTATICIP_HPP__
 
-#include "config/SettingBase.h"
-#include "network/NetworkConfig.h"
+    #include "config/SettingBase.h"
+    #include "network/NetworkConfig.h"
 
 class SettingStaticIp : public SettingBase, public NetworkConfig::StaticIp {
     public:

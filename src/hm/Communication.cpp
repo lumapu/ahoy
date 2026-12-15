@@ -68,8 +68,8 @@ void Communication::requestPause(bool pause) {
         return;
 
     this->pauseRequested = pause;
-    Log.info(DebugPrint::Function::Inverter, "FW communication pause request=%d state=%u pending=%u",
-             pause ? 1 : 0, static_cast<unsigned>(this->state), static_cast<unsigned>(this->getPendingCount()));
+    Log.info(DebugPrint::Function::Inverter, "FW communication pause request=%d state=%u pending=%u", pause ? 1 : 0,
+             static_cast<unsigned>(this->state), static_cast<unsigned>(this->getPendingCount()));
     if (!pause) {
         this->paused = false;
         Log.info(DebugPrint::Function::Inverter, "FW communication resumed");
@@ -260,7 +260,8 @@ void Communication::stateInit(QueueElement* q) {
 
     // allow immediate retry for encryption protocol
     const bool encryptionHandshake = (q->pid == HmPacketId::SeedExchange) || (q->pid == HmPacketId::ConfigExchange);
-    this->firstTry = q->iv->isRadioType(Radio::Type::NRF) && (q->iv->isNotOff() || (q->iv->encryptionEnabled && encryptionHandshake));
+    this->firstTry                 = q->iv->isRadioType(Radio::Type::NRF) &&
+                     (q->iv->isNotOff() || (q->iv->encryptionEnabled && encryptionHandshake));
     this->state = States::Start;
 }
 
@@ -705,8 +706,7 @@ inline bool Communication::parseDevCtrl(const packet_t* p, QueueElement* q) {
     // For an accepted non-persistent command, use the acknowledged set point as
     // the live power-limit value instead of triggering a misleading readback of
     // the persistent limit. Persistent commands keep the normal readback path.
-    const bool hmsFw2 = (AhoyLib::Generation::HMS == q->iv->info.generation) &&
-                               (q->iv->info.firmwareVersion >= 20000);
+    const bool hmsFw2 = (AhoyLib::Generation::HMS == q->iv->info.generation) && (q->iv->info.firmwareVersion >= 20000);
     const bool volatileLimit = (AbsolutNonPersistent == q->iv->powerLimitSetPoint.second) ||
                                (RelativNonPersistent == q->iv->powerLimitSetPoint.second);
 
@@ -726,8 +726,8 @@ inline bool Communication::parseDevCtrl(const packet_t* p, QueueElement* q) {
                                  AhoyLib::InverterField::ActivePowerControl, liveLimitPercent, Timer.getTimestamp());
 
             Log.info(DebugPrint::Function::Inverter,
-                     "(#%d) HMS-%uT FW %u.%02u.%02u volatile power limit: %.1f%% (from ACK set point)", q->iv->getIndex(),
-                     static_cast<unsigned>(q->iv->info.numCh),
+                     "(#%d) HMS-%uT FW %u.%02u.%02u volatile power limit: %.1f%% (from ACK set point)",
+                     q->iv->getIndex(), static_cast<unsigned>(q->iv->info.numCh),
                      static_cast<unsigned>(q->iv->info.firmwareVersion / 10000),
                      static_cast<unsigned>((q->iv->info.firmwareVersion / 100) % 100),
                      static_cast<unsigned>(q->iv->info.firmwareVersion % 100), liveLimitPercent);

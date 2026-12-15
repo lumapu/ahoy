@@ -7,23 +7,18 @@
 #include "network/Network.h" // welcome(..)
 
 WifiAp::WifiAp()
-    : ip (192, 168, 4, 1)
-    , enabled { false }
-    , lastClientCnt { 0 }
-    , shouldDisable { false }
-    , lastDnsProcess { 0 }
-{
+    : ip(192, 168, 4, 1)
+    , enabled {false}
+    , lastClientCnt {0}
+    , shouldDisable {false}
+    , lastDnsProcess {0} {}
 
-}
-
-void WifiAp::setup(const NetworkConfig *config) {
-    this->config = config;
-}
+void WifiAp::setup(const NetworkConfig* config) { this->config = config; }
 
 void WifiAp::loop() {
-    if(this->enabled) {
+    if (this->enabled) {
         const uint32_t now = millis();
-        if((now - this->lastDnsProcess) >= 5) {
+        if ((now - this->lastDnsProcess) >= 5) {
             this->lastDnsProcess = now;
             this->dns.processNextRequest();
         }
@@ -31,10 +26,10 @@ void WifiAp::loop() {
 
     if (WiFi.softAPgetStationNum() != this->lastClientCnt) {
         this->lastClientCnt = WiFi.softAPgetStationNum();
-        if(this->lastClientCnt > 0)
+        if (this->lastClientCnt > 0)
             Log.info(DebugPrint::Function::System, "AP client connected");
 
-        if(this->shouldDisable && this->lastClientCnt == 0) {
+        if (this->shouldDisable && this->lastClientCnt == 0) {
             Log.info(DebugPrint::Function::System, "all AP clients disconnected");
             this->shouldDisable = false;
             disable(false);
@@ -43,7 +38,7 @@ void WifiAp::loop() {
 }
 
 void WifiAp::enable() {
-    if(this->enabled)
+    if (this->enabled)
         return;
 
     Log.info(DebugPrint::Function::System, "enabled AP");
@@ -51,7 +46,7 @@ void WifiAp::enable() {
 
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAPConfig(this->ip, this->ip, IPAddress(255, 255, 255, 0));
-    if(this->config->apPwd.length() > 7)
+    if (this->config->apPwd.length() > 7)
         WiFi.softAP(this->config->deviceName.c_str(), this->config->apPwd.c_str());
     else
         WiFi.softAP(this->config->deviceName.c_str(), nullptr);
@@ -64,11 +59,11 @@ void WifiAp::enable() {
 }
 
 void WifiAp::disable(bool force) {
-    if(!this->enabled)
+    if (!this->enabled)
         return;
 
-    if(!force) {
-        if(WiFi.softAPgetStationNum() > 0) {
+    if (!force) {
+        if (WiFi.softAPgetStationNum() > 0) {
             this->shouldDisable = true;
             return;
         }
@@ -87,6 +82,4 @@ void WifiAp::disable(bool force) {
     this->enabled = false;
 }
 
-bool WifiAp::isEnabled() const {
-    return this->enabled;
-}
+bool WifiAp::isEnabled() const { return this->enabled; }

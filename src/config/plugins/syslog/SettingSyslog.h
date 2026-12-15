@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSSYSLOG_HPP__
-#define __SETTINGSSYSLOG_HPP__
+    #define __SETTINGSSYSLOG_HPP__
 
-#if defined(ENABLE_PLUGIN_SYSLOG)
+    #if defined(ENABLE_PLUGIN_SYSLOG)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingSyslog : public SettingBase {
     public:
@@ -30,6 +30,6 @@ class SettingSyslog : public SettingBase {
         std::string hostname;
 };
 
-#endif /*ENABLE_PLUGIN_SYSLOG*/
+    #endif /*ENABLE_PLUGIN_SYSLOG*/
 
 #endif /*__SETTINGSSYSLOG_HPP__*/

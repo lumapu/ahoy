@@ -2,34 +2,37 @@
 #include "hms/Cmt2300aHardware.h"
 #include "hms/cmt2300a.h"
 
-
 class Cmt2300aTest : public ::testing::Test {
-protected:
-    Cmt2300a radio;
-    const uint32_t previousMillis = mock_millis;
-    const uint32_t previousMicros = mock_micros;
+    protected:
+        Cmt2300a radio;
+        const uint32_t previousMillis = mock_millis;
+        const uint32_t previousMicros = mock_micros;
 
-    void TearDown() override {
-        mock_on_task_delay = nullptr;
-        mock_millis = previousMillis;
-        mock_micros = previousMicros;
-        gMock.reset();
-    }
+        void TearDown() override {
+            mock_on_task_delay = nullptr;
+            mock_millis        = previousMillis;
+            mock_micros        = previousMicros;
+            gMock.reset();
+        }
 
-    void SetUp() override {
-        gMock.reset();
-        // Simulate hardware state machine transitions on MODE_CTL writes
-        gMock.onWriteReg = [](uint8_t addr, uint8_t val) {
-            if (addr == CMT2300A_CUS_MODE_CTL) {
-                uint8_t nextState = CMT2300A_STA_IDLE;
-                if (val & CMT2300A_GO_STBY)       nextState = CMT2300A_STA_STBY;
-                else if (val & CMT2300A_GO_RX)    nextState = CMT2300A_STA_RX;
-                else if (val & CMT2300A_GO_TX)    nextState = CMT2300A_STA_TX;
-                else if (val & CMT2300A_GO_SLEEP) nextState = CMT2300A_STA_SLEEP;
-                gMock.registers[CMT2300A_CUS_MODE_STA] = nextState;
-            }
-        };
-    }
+        void SetUp() override {
+            gMock.reset();
+            // Simulate hardware state machine transitions on MODE_CTL writes
+            gMock.onWriteReg = [](uint8_t addr, uint8_t val) {
+                if (addr == CMT2300A_CUS_MODE_CTL) {
+                    uint8_t nextState = CMT2300A_STA_IDLE;
+                    if (val & CMT2300A_GO_STBY)
+                        nextState = CMT2300A_STA_STBY;
+                    else if (val & CMT2300A_GO_RX)
+                        nextState = CMT2300A_STA_RX;
+                    else if (val & CMT2300A_GO_TX)
+                        nextState = CMT2300A_STA_TX;
+                    else if (val & CMT2300A_GO_SLEEP)
+                        nextState = CMT2300A_STA_SLEEP;
+                    gMock.registers[CMT2300A_CUS_MODE_STA] = nextState;
+                }
+            };
+        }
 };
 
 // --- Initialization & Regions ---
@@ -49,9 +52,7 @@ TEST_F(Cmt2300aTest, Reset_FailsWhenHardwareUnresponsive) {
     radio.setup(1, 2, 3, 4);
 
     // Register 0x62 readback mismatch
-    gMock.onReadReg = [](uint8_t addr) -> uint8_t {
-        return (addr == 0x62) ? 0x00 : gMock.registers[addr];
-    };
+    gMock.onReadReg = [](uint8_t addr) -> uint8_t { return (addr == 0x62) ? 0x00 : gMock.registers[addr]; };
     EXPECT_FALSE(radio.reset(RegionCfg::Europe));
 }
 
@@ -87,13 +88,16 @@ TEST_F(Cmt2300aTest, Reset_FailsOnEveryStateMachineTransitionTimeout) {
 
     // Test failure at each of the 5 state transitions inside reset()
     for (int failStep = 1; failStep <= 5; ++failStep) {
-        int stepCount = 0;
+        int stepCount    = 0;
         gMock.onWriteReg = [&](uint8_t addr, uint8_t val) {
             if (addr == CMT2300A_CUS_MODE_CTL) {
                 stepCount++;
-                if (stepCount == failStep) return; // Block state change
-                if (val & CMT2300A_GO_STBY)       gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_STBY;
-                else if (val & CMT2300A_GO_SLEEP) gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_SLEEP;
+                if (stepCount == failStep)
+                    return; // Block state change
+                if (val & CMT2300A_GO_STBY)
+                    gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_STBY;
+                else if (val & CMT2300A_GO_SLEEP)
+                    gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_SLEEP;
             }
         };
         EXPECT_FALSE(radio.reset(RegionCfg::Europe)) << "Failed at step " << failStep;
@@ -175,8 +179,8 @@ TEST_F(Cmt2300aTest, GoRx_HandlesInterruptFlagsAndStateErrors) {
 TEST_F(Cmt2300aTest, GetRx_ReadsPacketAndHandlesStateFailures) {
     radio.setup(1, 2, 3, 4);
     uint8_t buf[32] = {0};
-    uint8_t len = 0;
-    int8_t rssi = 0;
+    uint8_t len     = 0;
+    int8_t rssi     = 0;
 
     // Empty FIFO
     gMock.registers[CMT2300A_CUS_INT_FLAG] = 0x00;
@@ -185,7 +189,7 @@ TEST_F(Cmt2300aTest, GetRx_ReadsPacketAndHandlesStateFailures) {
     // Valid packet (0x1B = PREAM + SYNC + CRC + PKT_OK)
     gMock.registers[CMT2300A_CUS_INT_FLAG] = 0x1B;
     gMock.registers[CMT2300A_CUS_RSSI_DBM] = 48; // 48 - 128 = -80 dBm
-    gMock.rxFifoData = {3, 0xAA, 0xBB, 0xCC};
+    gMock.rxFifoData                       = {3, 0xAA, 0xBB, 0xCC};
 
     EXPECT_EQ(radio.getRx(buf, &len, sizeof(buf), &rssi), CmtStatus::Success);
     EXPECT_EQ(len, 3);
@@ -199,13 +203,16 @@ TEST_F(Cmt2300aTest, GetRx_ReadsPacketAndHandlesStateFailures) {
         SCOPED_TRACE(failStep);
         gMock.onWriteReg = transition;
         ASSERT_EQ(radio.goRx(), CmtStatus::Success);
-        int stepCount = 0;
+        int stepCount    = 0;
         gMock.onWriteReg = [&](uint8_t addr, uint8_t val) {
             if (addr == CMT2300A_CUS_MODE_CTL) {
                 stepCount++;
-                if (stepCount == failStep) return;
-                if (val & CMT2300A_GO_STBY)       gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_STBY;
-                else if (val & CMT2300A_GO_SLEEP) gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_SLEEP;
+                if (stepCount == failStep)
+                    return;
+                if (val & CMT2300A_GO_STBY)
+                    gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_STBY;
+                else if (val & CMT2300A_GO_SLEEP)
+                    gMock.registers[CMT2300A_CUS_MODE_STA] = CMT2300A_STA_SLEEP;
             }
         };
         EXPECT_EQ(radio.getRx(buf, &len, sizeof(buf), &rssi), CmtStatus::ErrorSwitchState);

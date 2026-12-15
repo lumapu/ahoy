@@ -6,10 +6,9 @@
 #include "utils/Failsafe.hpp"
 
 Failsafe::Failsafe()
-    : bootErrorCount { 0 }
-    , failsafeRequested { false }
-    , bootGoodFlag { false }
-{}
+    : bootErrorCount {0}
+    , failsafeRequested {false}
+    , bootGoodFlag {false} {}
 
 bool Failsafe::begin(const char* ns) {
     /*if (!prefs.begin(ns, false)) {
@@ -58,13 +57,9 @@ void Failsafe::clearFailsafeRequest() {
     }*/
 }
 
-uint32_t Failsafe::getBootErrorCount() const {
-    return this->bootErrorCount;
-}
+uint32_t Failsafe::getBootErrorCount() const { return this->bootErrorCount; }
 
-bool Failsafe::isFailsafeRequested() const {
-    return this->failsafeRequested;
-}
+bool Failsafe::isFailsafeRequested() const { return this->failsafeRequested; }
 
 void Failsafe::markBootGood() {
     /*if (!this->bootGoodFlag) {

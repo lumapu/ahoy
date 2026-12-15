@@ -6,93 +6,92 @@
 #pragma once
 
 #ifndef __SETTINGBASE_HPP__
-#define __SETTINGBASE_HPP__
+    #define __SETTINGBASE_HPP__
 
-#include <ArduinoJson.h>
-#include "hm/HmSystem.hpp"
-#include "config/SettingChanges.hpp"
+    #include <ArduinoJson.h>
+    #include "hm/HmSystem.hpp"
+    #include "config/SettingChanges.hpp"
 
-#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 class ZeroExport;
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
 class Powermeter;
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_CONSUMER)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
 class Consumer;
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_BATTERY)
 class Battery;
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_FORECAST)
+    #if defined(ENABLE_PLUGIN_FORECAST)
 class Forecast;
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_CASHFLOW)
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
 class Cashflow;
-#endif
+    #endif
 
-#if defined(ENABLE_PLUGIN_WIREGUARD)
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
 class WireGuardWrapper;
-#endif
+    #endif
 
-#if defined(F) && defined(ESP32)
-  #undef F
-  #define F(sl) (sl)
-#endif
-
+    #if defined(F) && defined(ESP32)
+        #undef F
+        #define F(sl) (sl)
+    #endif
 
 class SettingBase {
     protected: /* types */
-        using SettingChange = SettingChanges::SettingChange;
+        using SettingChange                           = SettingChanges::SettingChange;
         static constexpr uint8_t InvalidInverterIndex = 0xFF;
 
     public:
         SettingBase();
         virtual ~SettingBase() = default;
 
-        virtual const char* getKey() = 0;
-        virtual SettingChange getChangeFlag() const = 0;
+        virtual const char* getKey()                                      = 0;
+        virtual SettingChange getChangeFlag() const                       = 0;
         virtual void toJson(JsonObject obj, bool includePassword = false) = 0;
-        virtual void fromJson(JsonObject obj, bool fromFile = false) = 0;
+        virtual void fromJson(JsonObject obj, bool fromFile = false)      = 0;
 
         void setDefaultDeviceName(std::string& deviceName);
-        void setHmSystem(HmSystem *sys);
+        void setHmSystem(HmSystem* sys);
 
-        #if defined(ENABLE_PLUGIN_POWERMETER)
-        void setPowermeter(Powermeter *pm);
-        #endif
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        void setPowermeter(Powermeter* pm);
+    #endif
 
-        #if defined(ENABLE_PLUGIN_CONSUMER)
-        void setConsumer(Consumer *con);
-        #endif
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+        void setConsumer(Consumer* con);
+    #endif
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-        void setZeroExport(ZeroExport *ze);
-        #endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        void setZeroExport(ZeroExport* ze);
+    #endif
 
-        #if defined(ENABLE_PLUGIN_BATTERY)
-        void setBattery(Battery *bat);
-        #endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        void setBattery(Battery* bat);
+    #endif
 
-        #if defined(ENABLE_PLUGIN_FORECAST)
-        void setForecast(Forecast *fo);
-        #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+        void setForecast(Forecast* fo);
+    #endif
 
-        #if defined(ENABLE_PLUGIN_CASHFLOW)
-        void setCashflow(Cashflow *cf);
-        #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+        void setCashflow(Cashflow* cf);
+    #endif
 
-        #if defined(ENABLE_PLUGIN_WIREGUARD)
-        void setWireGuard(WireGuardWrapper *wg);
-        #endif
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+        void setWireGuard(WireGuardWrapper* wg);
+    #endif
 
     public:
-        static void getChar(JsonObject obj, const char *key, char *dst, int maxLen) {
+        static void getChar(JsonObject obj, const char* key, char* dst, int maxLen) {
             if (obj[key].isNull())
                 return;
 
@@ -133,10 +132,8 @@ class SettingBase {
 
             // Special password handling
             size_t len = strlen(key);
-            if ((strncmp(key, "pwd", 4) == 0)
-                || (strncmp(key, "ap_pwd", 7) == 0)
-                || (len >= 4 && strcmp(key + len - 4, "_key") == 0))
-            {
+            if ((strncmp(key, "pwd", 4) == 0) || (strncmp(key, "ap_pwd", 7) == 0) ||
+                (len >= 4 && strcmp(key + len - 4, "_key") == 0)) {
                 if (raw[0] == '\0')
                     return; // empty password / key, do not change destination
 
@@ -154,15 +151,14 @@ class SettingBase {
             }
         }
 
-        template<typename T=uint8_t>
-        static void getVal(JsonObject obj, const char *key, T *dst) {
-            if(!obj[key].isNull())
+        template <typename T = uint8_t> static void getVal(JsonObject obj, const char* key, T* dst) {
+            if (!obj[key].isNull())
                 *dst = obj[key];
         }
 
-        template<typename T=uint8_t>
-        static void getVal(JsonObject obj, const char *key, std::function<void(T val)> cb) {
-            if(!obj[key].isNull())
+        template <typename T = uint8_t>
+        static void getVal(JsonObject obj, const char* key, std::function<void(T val)> cb) {
+            if (!obj[key].isNull())
                 cb(obj[key]);
         }
 
@@ -170,8 +166,8 @@ class SettingBase {
 
     protected:
         // note: char *str needs to be at least 16 bytes long
-        void ip2Char(uint8_t ip[], char *str);
-        void ip2Arr(uint8_t ip[], const char *ipStr);
+        void ip2Char(uint8_t ip[], char* str);
+        void ip2Arr(uint8_t ip[], const char* ipStr);
 
         double round1(double value);
         double round3(double value);
@@ -182,33 +178,33 @@ class SettingBase {
     protected:
         static HmSystem* sys;
 
-        #if defined(ENABLE_PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
         static Powermeter* pm;
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_CONSUMER)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
         static Consumer* con;
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         static ZeroExport* ze;
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_BATTERY)
         static Battery* bat;
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_FORECAST)
+    #if defined(ENABLE_PLUGIN_FORECAST)
         static Forecast* fo;
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_CASHFLOW)
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
         static Cashflow* cf;
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_WIREGUARD)
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
         static WireGuardWrapper* wg;
-        #endif
+    #endif
 };
 
 #endif /*__SETTINGBASE_HPP__*/

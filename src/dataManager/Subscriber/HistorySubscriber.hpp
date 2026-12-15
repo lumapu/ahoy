@@ -6,15 +6,15 @@
 #pragma once
 
 #ifndef __HISTORYSUBSCRIBER_HPP__
-#define __HISTORYSUBSCRIBER_HPP__
+    #define __HISTORYSUBSCRIBER_HPP__
 
-#include <functional>
+    #include <functional>
 
-#include "dataManager/Subscriber/IDataSubscriber.hpp"
-#include "dataManager/DataStore.hpp"
-#include "dataManager/SubscriptionTopic.hpp"
+    #include "dataManager/Subscriber/IDataSubscriber.hpp"
+    #include "dataManager/DataStore.hpp"
+    #include "dataManager/SubscriptionTopic.hpp"
 
-#include "plugins/forecast/Forecast.hpp"
+    #include "plugins/forecast/Forecast.hpp"
 
 namespace DataManagement {
 
@@ -24,8 +24,7 @@ class HistorySubscriber : public IDataSubscriber {
 
     public:
         HistorySubscriber(SubscriptionCallback onUpdate)
-            : onUpdate { onUpdate }
-        { }
+            : onUpdate {onUpdate} {}
 
         virtual ~HistorySubscriber() = default;
 
@@ -35,31 +34,20 @@ class HistorySubscriber : public IDataSubscriber {
             onUpdate(collection);
         }
 
-        SubscriberPriority getPriority() const override {
-            return SubscriberPriority::Low;
-        }
+        SubscriberPriority getPriority() const override { return SubscriberPriority::Low; }
 
         std::vector<SubscriptionTopic> getSubscriptions() const override {
-            return {
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::InverterSum,
-                    static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
-                    static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal),
-                    SubscriptionTopic::ALL),
-#if defined(ENABLE_PLUGIN_FORECAST)
-                SubscriptionTopic(
-                    SubscriptionTopic::Category::Forecast,
-                    SubscriptionTopic::ALL,
-                    static_cast<uint8_t>(Forecast::ForecastField::Hourly),
-                    SubscriptionTopic::ALL),
-#endif /*ENABLE_PLUGIN_FORECAST*/
-                    SubscriptionTopic(
-                    SubscriptionTopic::Category::Powermeter,
-                    SubscriptionTopic::ALL,
-                    SubscriptionTopic::ALL,
-                    // static_cast<uint8_t>(Powermeter_DataField::EnergyImport),
-                    SubscriptionTopic::ALL)
-            };
+            return {SubscriptionTopic(SubscriptionTopic::Category::InverterSum,
+                                      static_cast<uint8_t>(AhoyLib::InverterCategory::Total),
+                                      static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal), SubscriptionTopic::ALL),
+    #if defined(ENABLE_PLUGIN_FORECAST)
+                    SubscriptionTopic(SubscriptionTopic::Category::Forecast, SubscriptionTopic::ALL,
+                                      static_cast<uint8_t>(Forecast::ForecastField::Hourly), SubscriptionTopic::ALL),
+    #endif /*ENABLE_PLUGIN_FORECAST*/
+                    SubscriptionTopic(SubscriptionTopic::Category::Powermeter, SubscriptionTopic::ALL,
+                                      SubscriptionTopic::ALL,
+                                      // static_cast<uint8_t>(Powermeter_DataField::EnergyImport),
+                                      SubscriptionTopic::ALL)};
         }
 
     private:

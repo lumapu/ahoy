@@ -20,15 +20,15 @@ namespace {
 class MaxPowerTest : public ::testing::Test {
     protected:
         void SetUp() override {
-            mock_millis = 0u;
-            mock_micros = 0u;
+            mock_millis       = 0u;
+            mock_micros       = 0u;
             mock_esp_timer_us = 0;
         }
 
         MaxPower maxPower;
 };
 
-}  // namespace
+} // namespace
 
 TEST_F(MaxPowerTest, DefaultConstructorInitializesToZero) {
     std::vector<std::unique_ptr<Inverter>> inverters;
@@ -58,7 +58,7 @@ TEST_F(MaxPowerTest, GetTotalMaxPowerWithEmptyInverterListReturnsZero) {
     std::vector<std::unique_ptr<Inverter>> inverters;
     maxPower.setup(15u);
 
-    mock_millis = 10000u;
+    mock_millis       = 10000u;
     const auto result = maxPower.getTotalMaxPower(inverters);
 
     EXPECT_EQ(result.first, 0u);
@@ -72,7 +72,7 @@ TEST_F(MaxPowerTest, GetTotalMaxPowerDoesNotUpdateWhenInverterLoopIsDisabled) {
 
     // Inverter aggregation loop is currently commented out in MaxPower::getTotalMaxPower,
     // so val stays 0.0f and never exceeds lastValue (0.0f)
-    mock_millis = 50000u;
+    mock_millis       = 50000u;
     const auto result = maxPower.getTotalMaxPower(inverters);
 
     EXPECT_EQ(result.first, 0u);

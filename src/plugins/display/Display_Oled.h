@@ -32,9 +32,9 @@ class DisplayOled {
         bool initI2c(bool sh1106, uint8_t addr = 0x3C);
         bool initSpi(int8_t cs, int8_t dc, int8_t rst, int8_t clk, int8_t mosi);
         void config(uint8_t rotation, bool powerSave, bool pixelShift, uint8_t contrast = 128);
-    #ifdef AHOY_MULTILINGUAL
+            #ifdef AHOY_MULTILINGUAL
         void setLanguage(const std::string& language);
-    #endif
+            #endif
         void setMotionSensor(int8_t pirPin);
         void setDisplayTimeControl(bool enabled, uint16_t startMinutes, uint16_t endMinutes);
 
@@ -69,26 +69,26 @@ class DisplayOled {
     private:
         OledDriver mOled;
         Data mData;
-    #ifdef AHOY_MULTILINGUAL
+            #ifdef AHOY_MULTILINGUAL
         uint8_t mLanguageIndex = 0;
-    #endif
-        bool mOk             = false;
-        bool mHasData        = false;
-        bool mDirty          = false;
-        bool mActive         = true;
-        bool mShowName       = false;
-        bool mFlip           = false;
-        bool mPowerSave      = false;
-        bool mPixelShift     = false;
-        bool mDisplayTimeControl       = false;
+            #endif
+        bool mOk                 = false;
+        bool mHasData            = false;
+        bool mDirty              = false;
+        bool mActive             = true;
+        bool mShowName           = false;
+        bool mFlip               = false;
+        bool mPowerSave          = false;
+        bool mPixelShift         = false;
+        bool mDisplayTimeControl = false;
         uint16_t mDisplayOffTime = 22 * 60;
-        uint16_t mDisplayOnTime   = 7 * 60;
-        uint8_t mContrast    = 128;
-        uint8_t mShiftStep   = 0;
-        int8_t mPirPin       = -1;
-        uint32_t mLastDraw   = 0;
-        uint32_t mLastMotion = 0;
-        uint32_t mLastOnline = 0;
+        uint16_t mDisplayOnTime  = 7 * 60;
+        uint8_t mContrast        = 128;
+        uint8_t mShiftStep       = 0;
+        int8_t mPirPin           = -1;
+        uint32_t mLastDraw       = 0;
+        uint32_t mLastMotion     = 0;
+        uint32_t mLastOnline     = 0;
 };
 
         #endif /*DISPLAY_OLED_USED*/

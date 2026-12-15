@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGLED_HPP__
-#define __SETTINGLED_HPP__
+    #define __SETTINGLED_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingLed : public SettingBase {
     private: /*types*/

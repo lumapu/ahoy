@@ -13,26 +13,23 @@ SettingNrf::SettingNrf()
     , pinSclk {DEF_NRF_SCLK_PIN}
     , pinMiso {DEF_NRF_MISO_PIN}
     , pinMosi {DEF_NRF_MOSI_PIN}
-    , pinIrq {DEF_NRF_IRQ_PIN}
-{}
+    , pinIrq {DEF_NRF_IRQ_PIN} {}
 
 const char* SettingNrf::getKey() {
     constexpr static const char* const key = "nrf";
     return key;
 }
 
-SettingChanges::SettingChange SettingNrf::getChangeFlag() const {
-    return SettingChange::Nrf;
-}
+SettingChanges::SettingChange SettingNrf::getChangeFlag() const { return SettingChange::Nrf; }
 
 void SettingNrf::toJson(JsonObject obj, bool includePassword) {
-    obj[F("en")]        = this->enabled;
-    obj[F("cs")]        = this->pinCs;
-    obj[F("ce")]        = this->pinCe;
-    obj[F("sclk")]      = this->pinSclk;
-    obj[F("mosi")]      = this->pinMosi;
-    obj[F("miso")]      = this->pinMiso;
-    obj[F("irq")]       = this->pinIrq;
+    obj[F("en")]   = this->enabled;
+    obj[F("cs")]   = this->pinCs;
+    obj[F("ce")]   = this->pinCe;
+    obj[F("sclk")] = this->pinSclk;
+    obj[F("mosi")] = this->pinMosi;
+    obj[F("miso")] = this->pinMiso;
+    obj[F("irq")]  = this->pinIrq;
 }
 
 void SettingNrf::fromJson(JsonObject obj, bool fromFile) {

@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSFORECAST_HPP__
-#define __SETTINGSFORECAST_HPP__
+    #define __SETTINGSFORECAST_HPP__
 
-#if defined(ENABLE_PLUGIN_FORECAST)
+    #if defined(ENABLE_PLUGIN_FORECAST)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingForecast : public SettingBase {
     public:
@@ -24,12 +24,12 @@ class SettingForecast : public SettingBase {
 
     public:
         bool enabled;
-//        bool log_over_webserial;
-//        bool log_over_mqtt;
-//        bool debug;
-//        bool mqttSendData;
+        //        bool log_over_webserial;
+        //        bool log_over_mqtt;
+        //        bool debug;
+        //        bool mqttSendData;
 };
 
-#endif /*ENABLE_PLUGIN_FORECAST*/
+    #endif /*ENABLE_PLUGIN_FORECAST*/
 
 #endif /*__SETTINGSFORECAST_HPP__*/

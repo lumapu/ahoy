@@ -5,15 +5,11 @@
 
 #if defined(ENABLE_PLUGIN_BATTERY)
 
+    #include <algorithm>
+    #include <cstring>
 
-
-#include <algorithm>
-#include <cstring>
-
-#include "defines.h"
-#include "plugins/battery/Battery_Cfg.h"
-
-
+    #include "defines.h"
+    #include "plugins/battery/Battery_Cfg.h"
 
 BatteryCfg::BatteryCfg(uint8_t id)
     : id {id}
@@ -39,10 +35,6 @@ BatteryCfg::BatteryCfg(uint8_t id)
 
     , SoC {0}
     , U {0}
-    , P {0}
-{
-}
-
-
+    , P {0} {}
 
 #endif /*ENABLE_PLUGIN_BATTERY*/

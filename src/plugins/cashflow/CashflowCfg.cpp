@@ -5,14 +5,10 @@
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 
+    #include <algorithm>
+    #include <cstring>
 
-
-#include <algorithm>
-#include <cstring>
-
-#include "plugins/cashflow/CashflowCfg.h"
-
-
+    #include "plugins/cashflow/CashflowCfg.h"
 
 CashflowCfg::CashflowCfg(uint8_t id)
     : id {id}
@@ -21,10 +17,6 @@ CashflowCfg::CashflowCfg(uint8_t id)
 
     , enabled {false}
 
-    , name {""}
-{
-}
-
-
+    , name {""} {}
 
 #endif /*ENABLE_PLUGIN_CASHFLOW*/

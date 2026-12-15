@@ -6,6 +6,6 @@
 #pragma once
 
 struct SettingZeroExport {
-    bool enabled = false;
-    bool debug = false;
+        bool enabled = false;
+        bool debug   = false;
 };

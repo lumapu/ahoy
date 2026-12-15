@@ -12,8 +12,8 @@ class Failsafe {
     private: /* types */
         static constexpr uint32_t MaxBootErrors = 5;
         static constexpr uint32_t BootStableMs  = 30000;
-        static constexpr uint8_t TaskPriority = 1; // 1 = low prio
-        static constexpr int TaskCoreNumber = 1; // core 1
+        static constexpr uint8_t TaskPriority   = 1; // 1 = low prio
+        static constexpr int TaskCoreNumber     = 1; // core 1
 
     public:
         Failsafe();

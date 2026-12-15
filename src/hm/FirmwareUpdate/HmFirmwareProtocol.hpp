@@ -7,11 +7,11 @@
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <vector>
+    #include <array>
+    #include <cstddef>
+    #include <cstdint>
+    #include <string>
+    #include <vector>
 
 namespace AhoyLib::HmFirmware {
 

@@ -9,8 +9,8 @@
 #include <cstring>
 
 struct mbedtls_sha256_context {
-    uint8_t state[32];
-    size_t pos;
+        uint8_t state[32];
+        size_t pos;
 };
 
 inline void mbedtls_sha256_init(mbedtls_sha256_context* ctx) {

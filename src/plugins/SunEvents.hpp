@@ -6,16 +6,17 @@
 #pragma once
 
 #ifndef __SUNEVENTS_HPP__
-#define __SUNEVENTS_HPP__
+    #define __SUNEVENTS_HPP__
 
-#include <cstdint>
-#include <functional>
+    #include <cstdint>
+    #include <functional>
 
-#include "core/Component.hpp"
+    #include "core/Component.hpp"
 
 class SunEvents : public Component {
     public: /* types */
-        using OnSunEvent = std::function<void(uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening)>;
+        using OnSunEvent =
+            std::function<void(uint32_t sunrise, uint32_t sunset, int16_t offsetMorning, int16_t offsetEvening)>;
 
     public:
         SunEvents();
@@ -31,8 +32,8 @@ class SunEvents : public Component {
         uint32_t getSunset() const;
         uint32_t getSunriseWithOffset() const;
         uint32_t getSunsetWithOffset() const;
-        std::pair<uint32_t,uint32_t> getSunriseSunSetWithOffset() const;
-        std::pair<uint32_t,uint32_t> getSunriseSunSet() const;
+        std::pair<uint32_t, uint32_t> getSunriseSunSetWithOffset() const;
+        std::pair<uint32_t, uint32_t> getSunriseSunSet() const;
 
     private:
         void tickCalcSunrise();

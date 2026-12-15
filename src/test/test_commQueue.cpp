@@ -20,22 +20,22 @@ extern uint32_t mock_millis;
 
 // TESTABLE SUBCLASS (exposes protected members & nested types for testing)
 class TestableCommQueue : public CommQueue {
-public:
-    using CommQueue::QueueElement;
-    using CommQueue::DefaultAttempts;
-    using CommQueue::QueueSize;
+    public:
+        using CommQueue::DefaultAttempts;
+        using CommQueue::QueueElement;
+        using CommQueue::QueueSize;
 
-    using CommQueue::addPriorityCommand;
-    using CommQueue::addCommand;
-    using CommQueue::getPendingCount;
-    using CommQueue::getQueueSize;
-    using CommQueue::add;
-    using CommQueue::get;
-    using CommQueue::cmdReset;
-    using CommQueue::cmdRequeue;
+        using CommQueue::add;
+        using CommQueue::addCommand;
+        using CommQueue::addPriorityCommand;
+        using CommQueue::cmdRequeue;
+        using CommQueue::cmdReset;
+        using CommQueue::get;
+        using CommQueue::getPendingCount;
+        using CommQueue::getQueueSize;
 };
 
-using QueueElement = TestableCommQueue::QueueElement;
+using QueueElement                = TestableCommQueue::QueueElement;
 constexpr uint8_t DefaultAttempts = TestableCommQueue::DefaultAttempts;
 
 // HM serials (prefix 0x1141...); the real Inverter requires a serial number
@@ -46,23 +46,22 @@ static AhoyLib::HmSerial makeSerial(uint64_t serial) {
 }
 
 class CommQueueTest : public ::testing::Test {
-protected:
-    TestableCommQueue queue;
-    Inverter iv0 {makeSerial(0x114182001234ULL)};
-    Inverter iv1 {makeSerial(0x114182001235ULL)};
+    protected:
+        TestableCommQueue queue;
+        Inverter iv0 {makeSerial(0x114182001234ULL)};
+        Inverter iv1 {makeSerial(0x114182001235ULL)};
 
-    void SetUp() override {
-        mock_millis = 1000;
+        void SetUp() override {
+            mock_millis = 1000;
 
-        // Configure distinct inverter indices and firmware versions
-        iv0.setIndex(0);
-        iv0.info.firmwareVersion = 10110; // < 10112
+            // Configure distinct inverter indices and firmware versions
+            iv0.setIndex(0);
+            iv0.info.firmwareVersion = 10110; // < 10112
 
-        iv1.setIndex(1);
-        iv1.info.firmwareVersion = 10112; // >= 10112
-    }
+            iv1.setIndex(1);
+            iv1.info.firmwareVersion = 10112; // >= 10112
+        }
 };
-
 
 // BASIC STATE & EMPTY QUEUE
 TEST_F(CommQueueTest, InitialState_IsEmptyWithExpectedCapacity) {
@@ -70,9 +69,7 @@ TEST_F(CommQueueTest, InitialState_IsEmptyWithExpectedCapacity) {
     EXPECT_GT(queue.getQueueSize(), 0);
 
     bool callbackCalled = false;
-    queue.get([&](QueueElement*) {
-        callbackCalled = true;
-    });
+    queue.get([&](QueueElement*) { callbackCalled = true; });
 
     EXPECT_FALSE(callbackCalled);
     EXPECT_EQ(queue.getPendingCount(), 0);
@@ -110,9 +107,7 @@ TEST_F(CommQueueTest, AddPriorityCommand_PlacesElementAtFrontAndWrapsReadPointer
 
     std::vector<HmPacketId> order;
     while (queue.getPendingCount() > 0) {
-        queue.get([&](QueueElement* q) {
-            order.push_back(q->pid);
-        });
+        queue.get([&](QueueElement* q) { order.push_back(q->pid); });
     }
 
     // Last added priority command must be popped first
@@ -125,7 +120,7 @@ TEST_F(CommQueueTest, AddPriorityCommand_PlacesElementAtFrontAndWrapsReadPointer
 // DUPLICATE DETECTION (isIncluded)
 TEST_F(CommQueueTest, AddCommand_IgnoresExactDuplicates) {
     queue.addCommand(&iv0, HmPacketId::StatusAndCommand, 0x0B);
-    queue.addCommand(&iv0, HmPacketId::StatusAndCommand, 0x0B); // Exact duplicate
+    queue.addCommand(&iv0, HmPacketId::StatusAndCommand, 0x0B);         // Exact duplicate
     queue.addPriorityCommand(&iv0, HmPacketId::StatusAndCommand, 0x0B); // Duplicate via priority
 
     EXPECT_EQ(queue.getPendingCount(), 1);
@@ -164,13 +159,13 @@ TEST_F(CommQueueTest, AddByValue_AppendsElementWithoutDuplicateCheck) {
 
 TEST_F(CommQueueTest, AddByPointer_ResetsAttemptsOnlyWhenRequested) {
     QueueElement el1(&iv0, HmPacketId::StatusAndCommand, 0x0B);
-    el1.attempts = 1;
+    el1.attempts    = 1;
     el1.attemptsMax = 2;
 
     queue.add(&el1, false); // Keep modified attempts
 
     QueueElement el2(&iv0, HmPacketId::IvRssi, 0x00);
-    el2.attempts = 1;
+    el2.attempts    = 1;
     el2.attemptsMax = 2;
 
     queue.add(&el2, true); // Reset to DefaultAttempts
@@ -195,17 +190,15 @@ TEST_F(CommQueueTest, CmdReset_RestoresDefaultAttemptsAndAppendsToEnd) {
     queue.addCommand(&iv0, HmPacketId::GetIvRFVersion, 0x00);
 
     QueueElement el(&iv0, HmPacketId::StatusAndCommand, 0x0B);
-    el.attempts = 0;
+    el.attempts    = 0;
     el.attemptsMax = 1;
-    el.nextTryTs = 0;
+    el.nextTryTs   = 0;
 
     queue.cmdReset(&el);
     EXPECT_EQ(queue.getPendingCount(), 2);
 
     // First item is GetIvRFVersion
-    queue.get([](QueueElement* q) {
-        EXPECT_EQ(q->pid, HmPacketId::GetIvRFVersion);
-    });
+    queue.get([](QueueElement* q) { EXPECT_EQ(q->pid, HmPacketId::GetIvRFVersion); });
 
     // Second item is the reset command
     queue.get([](QueueElement* q) {
@@ -221,7 +214,7 @@ TEST_F(CommQueueTest, CmdReset_ControlCommandDelaysNextTryForNewFirmware) {
 
     // Firmware >= 10112 and nextTryTs == 0 -> adds 3600ms delay
     QueueElement elNewFw(&iv1, HmPacketId::ControlCommand, 0x01);
-    elNewFw.attempts = 1;
+    elNewFw.attempts  = 1;
     elNewFw.nextTryTs = 0;
 
     queue.cmdReset(&elNewFw);
@@ -245,20 +238,16 @@ TEST_F(CommQueueTest, CmdReset_ControlCommandDoesNotDelayForOldFirmwareOrExistin
     elExistingTs.nextTryTs = 1234;
     queue.cmdReset(&elExistingTs);
 
-    queue.get([](QueueElement* q) {
-        EXPECT_EQ(q->nextTryTs, 0);
-    });
+    queue.get([](QueueElement* q) { EXPECT_EQ(q->nextTryTs, 0); });
 
-    queue.get([](QueueElement* q) {
-        EXPECT_EQ(q->nextTryTs, 1234);
-    });
+    queue.get([](QueueElement* q) { EXPECT_EQ(q->nextTryTs, 1234); });
 }
 
 TEST_F(CommQueueTest, CmdRequeue_PreservesRemainingAttemptsAndAppendsToEnd) {
     queue.addCommand(&iv0, HmPacketId::GetIvRFVersion, 0x00);
 
     QueueElement el(&iv0, HmPacketId::StatusAndCommand, 0x0B);
-    el.attempts = 2;
+    el.attempts    = 2;
     el.attemptsMax = 5;
 
     queue.cmdRequeue(&el);
@@ -277,7 +266,7 @@ TEST_F(CommQueueTest, CmdRequeue_PreservesRemainingAttemptsAndAppendsToEnd) {
 
 // RING BUFFER WRAP-AROUND STRESS TEST
 TEST_F(CommQueueTest, RingBuffer_HandlesMultipleWrapAroundCycles) {
-    const uint8_t capacity = queue.getQueueSize();
+    const uint8_t capacity  = queue.getQueueSize();
     const uint8_t batchSize = capacity - 1; // Keep below capacity so rdPtr != wrPtr
 
     // Cycle through the ring buffer 3 times to verify inc() wrap-around

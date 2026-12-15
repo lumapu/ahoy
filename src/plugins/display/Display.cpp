@@ -24,9 +24,9 @@ Display::Display(IApp* app, HmSystem* sys)
     , lastPayloadTime {0}
     , lastOledLoopTime {0}
     , cfg {nullptr}
-#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+    #if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
     , language {nullptr}
-#endif
+    #endif
     , refreshCycle {0}
     , wifiRssiIndex {0}
     , wifiRssiAverage {-99}
@@ -60,14 +60,15 @@ Display::Display(IApp* app, HmSystem* sys)
 }
 
 void Display::setup(SettingDisplay* cfg
-#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
-                   , const std::string& language
-#endif
+    #if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+                    ,
+                    const std::string& language
+    #endif
 ) {
-#if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
+    #if defined(AHOY_MULTILINGUAL) && defined(DISPLAY_OLED_USED)
     this->language = &language;
     this->oled.setLanguage(language);
-#endif
+    #endif
     this->cfg             = cfg;
     this->newPayload      = false;
     this->lastPayloadTime = millis(); // Initial setzen
@@ -88,7 +89,8 @@ void Display::setup(SettingDisplay* cfg
 
             // motion sensor only if screenSaver == 2
             this->oled.setMotionSensor(enableMotionSensor ? this->cfg->pirPin : -1);
-            this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime, this->cfg->displayOnTime);
+            this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime,
+                                             this->cfg->displayOnTime);
             break;
         }
     #endif /*DISPLAY_OLED_USED*/
@@ -226,10 +228,11 @@ uint32_t Display::loop() {
         switch (this->cfg->type) {
             DISPLAY_OLED_CASES {
 
-                this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime, this->cfg->displayOnTime);
-                #ifdef AHOY_MULTILINGUAL
+                this->oled.setDisplayTimeControl(this->cfg->displayTimeControl, this->cfg->displayOffTime,
+                                                 this->cfg->displayOnTime);
+        #ifdef AHOY_MULTILINGUAL
                 this->oled.setLanguage(*this->language);
-                #endif
+        #endif
                 this->oled.loop();
                 break;
             }
@@ -390,11 +393,9 @@ void Display::DataScreen() {
     worstRssi = -95;
     if (this->numActiveInverters > 0) {
         const auto search = DataManagement::SubscriptionTopic::makeInverter(
-            DataManagement::SubscriptionTopic::ALL,
-            AhoyLib::InverterCategory::Status,
-            AhoyLib::InverterField::Rssi);
+            DataManagement::SubscriptionTopic::ALL, AhoyLib::InverterCategory::Status, AhoyLib::InverterField::Rssi);
         const uint32_t now = Timer.getTimestamp();
-        float rssiSum = 0.0f;
+        float rssiSum      = 0.0f;
         uint16_t rssiCount = 0;
         Data.getAllData(search, [now, &rssiSum, &rssiCount](const DataManagement::SubscriptionTopic& topic,
                                                             const DataManagement::DataPoint& point) {

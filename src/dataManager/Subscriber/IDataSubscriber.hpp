@@ -6,10 +6,10 @@
 #pragma once
 
 #ifndef __IDATASUBSCRIBER_HPP__
-#define __IDATASUBSCRIBER_HPP__
+    #define __IDATASUBSCRIBER_HPP__
 
-#include <vector>
-#include "dataManager/DataPoint.hpp"
+    #include <vector>
+    #include "dataManager/DataPoint.hpp"
 
 namespace DataManagement {
 
@@ -19,7 +19,7 @@ class IDataSubscriber {
 
         virtual void onDataUpdate(const SubscriptionTopic& topic, const DataPoint& data) = 0;
 
-        virtual SubscriberPriority getPriority() const = 0;
+        virtual SubscriberPriority getPriority() const                  = 0;
         virtual std::vector<SubscriptionTopic> getSubscriptions() const = 0;
 };
 

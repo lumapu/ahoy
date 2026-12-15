@@ -6,28 +6,27 @@
 #pragma once
 
 #ifndef __SEMAPHORELOCK_HPP__
-#define __SEMAPHORELOCK_HPP__
+    #define __SEMAPHORELOCK_HPP__
 
-#include <freertos/semphr.h>
+    #include <freertos/semphr.h>
 
 // RAII guard
 class SemaphoreLock {
-  public:
-    explicit SemaphoreLock(SemaphoreHandle_t m, TickType_t timeout = portMAX_DELAY)
-        : mutex(m)
-        , acquired(xSemaphoreTake(mutex, timeout) == pdTRUE)
-    {}
+    public:
+        explicit SemaphoreLock(SemaphoreHandle_t m, TickType_t timeout = portMAX_DELAY)
+            : mutex(m)
+            , acquired(xSemaphoreTake(mutex, timeout) == pdTRUE) {}
 
-    ~SemaphoreLock() { release(); }
+        ~SemaphoreLock() { release(); }
 
-    explicit operator bool() const { return acquired; }
+        explicit operator bool() const { return acquired; }
 
-    void release() {
-        if (acquired) {
-            xSemaphoreGive(mutex);
-            acquired = false;
+        void release() {
+            if (acquired) {
+                xSemaphoreGive(mutex);
+                acquired = false;
+            }
         }
-    }
 
     private:
         SemaphoreHandle_t mutex;

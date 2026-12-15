@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSBATTERY_HPP__
-#define __SETTINGSBATTERY_HPP__
+    #define __SETTINGSBATTERY_HPP__
 
-#if defined(ENABLE_PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_BATTERY)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingBattery : public SettingBase {
     public:
@@ -29,6 +29,6 @@ class SettingBattery : public SettingBase {
         bool debug;
 };
 
-#endif /*ENABLE_PLUGIN_BATTERY*/
+    #endif /*ENABLE_PLUGIN_BATTERY*/
 
 #endif /*__SETTINGSBATTERY_HPP__*/

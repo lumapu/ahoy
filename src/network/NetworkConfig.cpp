@@ -11,39 +11,42 @@ NetworkConfig::NetworkConfig()
     , stationSSID {}
     , stationPwd {}
     , staticIp {nullptr}
-    #if defined(ETHERNET)
+#if defined(ETHERNET)
     , ethEnabled {false}
     , pinout {nullptr}
-    #endif
+#endif
 {
 }
 
-NetworkConfig::NetworkConfig(const std::string deviceName, const std::string apPwd, const std::string stationSSID, const std::string stationPwd, bool ssidHidden, StaticIp *staticIp, bool ethEnabled, EthPinout *pinout) {
-    this->deviceName = deviceName;
-    this->apPwd = apPwd;
+NetworkConfig::NetworkConfig(const std::string deviceName, const std::string apPwd, const std::string stationSSID,
+                             const std::string stationPwd, bool ssidHidden, StaticIp* staticIp, bool ethEnabled,
+                             EthPinout* pinout) {
+    this->deviceName  = deviceName;
+    this->apPwd       = apPwd;
     this->stationSSID = stationSSID;
-    this->stationPwd = stationPwd;
+    this->stationPwd  = stationPwd;
 
     this->ssidHidden = ssidHidden;
 
-    if(nullptr != staticIp) {
+    if (nullptr != staticIp) {
         this->staticIp = new StaticIp();
         std::memcpy(this->staticIp, staticIp, sizeof(StaticIp));
     }
 
-    #if defined(ETHERNET)
+#if defined(ETHERNET)
     this->ethEnabled = ethEnabled;
-    this->pinout = new EthPinout();
+    this->pinout     = new EthPinout();
     std::memcpy(this->pinout, pinout, sizeof(EthPinout));
-    #endif
+#endif
 }
 
-NetworkConfig::NetworkConfig(NetworkConfig &&other) : NetworkConfig {} {
-    this->swap( other );
+NetworkConfig::NetworkConfig(NetworkConfig&& other)
+    : NetworkConfig {} {
+    this->swap(other);
 }
 
 NetworkConfig::~NetworkConfig() {
-    if(nullptr != staticIp) {
+    if (nullptr != staticIp) {
         delete staticIp;
         staticIp = nullptr;
     }
@@ -51,18 +54,18 @@ NetworkConfig::~NetworkConfig() {
 
 void NetworkConfig::updateWifiCredentials(const std::string stationSSID, const std::string stationPwd) {
     this->stationSSID = stationSSID;
-    this->stationPwd = stationPwd;
+    this->stationPwd  = stationPwd;
 }
 
-void NetworkConfig::swap(NetworkConfig &other) {
+void NetworkConfig::swap(NetworkConfig& other) {
     std::swap(this->deviceName, other.deviceName);
     std::swap(this->apPwd, other.apPwd);
     std::swap(this->stationSSID, other.stationSSID);
     std::swap(this->stationPwd, other.stationPwd);
     std::swap(this->ssidHidden, other.ssidHidden);
     std::swap(this->staticIp, other.staticIp);
-    #if defined(ETHERNET)
+#if defined(ETHERNET)
     std::swap(this->ethEnabled, other.ethEnabled);
     std::swap(this->pinout, other.pinout);
-    #endif
+#endif
 }

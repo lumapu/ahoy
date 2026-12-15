@@ -6,31 +6,31 @@
 #pragma once
 
 #ifndef __BATTERY_CFG_HPP__
-#define __BATTERY_CFG_HPP__
+    #define __BATTERY_CFG_HPP__
 
-#if defined(ENABLE_PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_BATTERY)
 
-#include <Arduino.h>
-#include <cstdint>
-#include <vector>
-#include <memory>
-#include <functional>
+        #include <Arduino.h>
+        #include <cstdint>
+        #include <vector>
+        #include <memory>
+        #include <functional>
 
-#include "defines.h"
-#include "plugins/battery/Battery_Type.h"
+        #include "defines.h"
+        #include "plugins/battery/Battery_Type.h"
 
 class BatteryCfg {
     public: /*types*/
-        constexpr static uint8_t MaxLengthName = 25;
+        constexpr static uint8_t MaxLengthName  = 25;
         constexpr static uint8_t MaxLengthTopic = 100;
 
     public:
         BatteryCfg(uint8_t id);
-        BatteryCfg(const BatteryCfg&) = delete; // copy constructor
-        BatteryCfg(BatteryCfg&&) = default; // move constructor
-        BatteryCfg& operator=(const BatteryCfg&) = delete; // copy assignment operator
-        BatteryCfg& operator=(BatteryCfg&&) = default; // move assignment operator
-        virtual ~BatteryCfg() = default;
+        BatteryCfg(const BatteryCfg&)            = delete;  // copy constructor
+        BatteryCfg(BatteryCfg&&)                 = default; // move constructor
+        BatteryCfg& operator=(const BatteryCfg&) = delete;  // copy assignment operator
+        BatteryCfg& operator=(BatteryCfg&&)      = default; // move assignment operator
+        virtual ~BatteryCfg()                    = default;
 
     public:
         uint8_t id;
@@ -59,6 +59,6 @@ class BatteryCfg {
         float P;
 };
 
-#endif /*ENABLE_PLUGIN_BATTERY*/
+    #endif /*ENABLE_PLUGIN_BATTERY*/
 
 #endif /*__BATTERY_CFG_HPP__*/

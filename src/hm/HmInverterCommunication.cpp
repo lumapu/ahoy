@@ -8,44 +8,25 @@
 HmInverterCommunication::HmInverterCommunication()
     : fragmentCnt {0}
     , singleFragmentMissingRequest {false}
-    , cmtFrequencyIndex {0}
-{
+    , cmtFrequencyIndex {0} {}
 
-}
-
-HmInverterCommunication::~HmInverterCommunication() {
-
-}
+HmInverterCommunication::~HmInverterCommunication() {}
 
 void HmInverterCommunication::resetCommunicationRegisters() {
-    this->fragmentCnt = 0;
+    this->fragmentCnt                  = 0;
     this->singleFragmentMissingRequest = false;
 }
 
-void HmInverterCommunication::registerFragment() {
-    this->fragmentCnt++;
-}
+void HmInverterCommunication::registerFragment() { this->fragmentCnt++; }
 
-bool HmInverterCommunication::hasFragment() {
-    return (this->fragmentCnt != 0);
-}
+bool HmInverterCommunication::hasFragment() { return (this->fragmentCnt != 0); }
 
-uint8_t HmInverterCommunication::getFragmentCnt() {
-    return this->fragmentCnt;
-}
+uint8_t HmInverterCommunication::getFragmentCnt() { return this->fragmentCnt; }
 
-void HmInverterCommunication::registerSingleFragmentMissingRequest() {
-    this->singleFragmentMissingRequest = true;
-}
+void HmInverterCommunication::registerSingleFragmentMissingRequest() { this->singleFragmentMissingRequest = true; }
 
-bool HmInverterCommunication::hasSingleFragmentMissingRequest() {
-    return this->singleFragmentMissingRequest;
-}
+bool HmInverterCommunication::hasSingleFragmentMissingRequest() { return this->singleFragmentMissingRequest; }
 
-void HmInverterCommunication::setCmtFrequencyIndex(uint8_t index) {
-    this->cmtFrequencyIndex = index;
-}
+void HmInverterCommunication::setCmtFrequencyIndex(uint8_t index) { this->cmtFrequencyIndex = index; }
 
-uint8_t HmInverterCommunication::getCmtFrequencyIndex() {
-    return this->cmtFrequencyIndex;
-}
+uint8_t HmInverterCommunication::getCmtFrequencyIndex() { return this->cmtFrequencyIndex; }

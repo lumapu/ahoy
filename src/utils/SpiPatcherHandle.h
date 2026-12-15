@@ -6,12 +6,12 @@
 #pragma once
 
 #ifndef __SPIPATCHERHANDLE_HPP__
-#define __SPIPATCHERHANDLE_HPP__
+    #define __SPIPATCHERHANDLE_HPP__
 
 class SpiPatcherHandle {
     public:
         virtual ~SpiPatcherHandle() {}
-        virtual void patch() = 0;
+        virtual void patch()   = 0;
         virtual void unpatch() = 0;
 };
 

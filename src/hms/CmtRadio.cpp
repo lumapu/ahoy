@@ -33,7 +33,7 @@ void CmtRadio::setup(uint8_t region) {
     reset(static_cast<RegionCfg>(region));
 }
 
-uint32_t  CmtRadio::loop() {
+uint32_t CmtRadio::loop() {
     if (!this->cfg->enabled)
         return 0;
 

@@ -6,13 +6,13 @@
 #pragma once
 
 #ifndef __LITTLEFS_HPP__
-#define __LITTLEFS_HPP__
+    #define __LITTLEFS_HPP__
 
-#if defined(UTIL_LFS)
+    #if defined(UTIL_LFS)
 
-#include <Arduino.h>
-#include "freertos/semphr.h"
-#include "SemaphoreLock.hpp"
+        #include <Arduino.h>
+        #include "freertos/semphr.h"
+        #include "SemaphoreLock.hpp"
 
 class LittleFs {
     public:
@@ -29,6 +29,6 @@ class LittleFs {
         SemaphoreHandle_t _mutex;
 };
 
-#endif /*UTIL_LFS*/
+    #endif /*UTIL_LFS*/
 
 #endif /*__LITTLEFS_HPP__*/

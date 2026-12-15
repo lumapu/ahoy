@@ -65,30 +65,30 @@ namespace {
 using DataManagement::DataPoint;
 using DataManagement::SubscriptionTopic;
 using Category = SubscriptionTopic::Category;
-using Channel = AhoyLib::InverterCategory;
-using Field = AhoyLib::InverterField;
-using Batch = std::map<SubscriptionTopic, DataPoint>;
+using Channel  = AhoyLib::InverterCategory;
+using Field    = AhoyLib::InverterField;
+using Batch    = std::map<SubscriptionTopic, DataPoint>;
 
 class MqttSubscriberTest : public ::testing::Test {
-protected:
-    const SubscriptionTopic power = SubscriptionTopic::makeInverter(7, Channel::AcChannel, Field::Power);
-    const SubscriptionTopic complete = SubscriptionTopic::makeInverter(7, Channel::Status, Field::PayloadComplete);
-    const SubscriptionTopic meter = SubscriptionTopic::makePowermeter(7, Powermeter_DataField::PowerSum);
-    std::vector<Batch> batches;
-    DataManagement::MqttSubscriber subscriber{[this](Batch&& batch) { batches.push_back(std::move(batch)); }};
-    const uint32_t previousTimestamp = Timer.getTimestamp();
+    protected:
+        const SubscriptionTopic power    = SubscriptionTopic::makeInverter(7, Channel::AcChannel, Field::Power);
+        const SubscriptionTopic complete = SubscriptionTopic::makeInverter(7, Channel::Status, Field::PayloadComplete);
+        const SubscriptionTopic meter    = SubscriptionTopic::makePowermeter(7, Powermeter_DataField::PowerSum);
+        std::vector<Batch> batches;
+        DataManagement::MqttSubscriber subscriber {[this](Batch&& batch) { batches.push_back(std::move(batch)); }};
+        const uint32_t previousTimestamp = Timer.getTimestamp();
 
-    void SetUp() override {
-        Data.clear();
-        Timer.setTimestamp(1000);
-        ASSERT_TRUE(Data.subscribe(&subscriber));
-    }
+        void SetUp() override {
+            Data.clear();
+            Timer.setTimestamp(1000);
+            ASSERT_TRUE(Data.subscribe(&subscriber));
+        }
 
-    void TearDown() override {
-        Data.unsubscribe(&subscriber);
-        Data.clear();
-        Timer.setTimestamp(previousTimestamp);
-    }
+        void TearDown() override {
+            Data.unsubscribe(&subscriber);
+            Data.clear();
+            Timer.setTimestamp(previousTimestamp);
+        }
 };
 } // namespace
 
@@ -114,10 +114,10 @@ TEST_F(MqttSubscriberTest, FlushesLatestInverterValuesOnPayloadComplete) {
 }
 
 TEST_F(MqttSubscriberTest, SnapshotIncludesInverterDataTotalsAndInfo) {
-    const SubscriptionTopic sum{Category::InverterSum, static_cast<uint8_t>(Channel::Total),
-                                static_cast<uint8_t>(Field::Power), SubscriptionTopic::ALL};
-    const SubscriptionTopic info{Category::InverterInfo, static_cast<uint8_t>(Channel::Version),
-                                 static_cast<uint8_t>(Field::FirmwareVersion), 7};
+    const SubscriptionTopic sum {Category::InverterSum, static_cast<uint8_t>(Channel::Total),
+                                 static_cast<uint8_t>(Field::Power), SubscriptionTopic::ALL};
+    const SubscriptionTopic info {Category::InverterInfo, static_cast<uint8_t>(Channel::Version),
+                                  static_cast<uint8_t>(Field::FirmwareVersion), 7};
     Data.set(power, 120);
     Data.set(sum, 200);
     Data.set(info, 123);

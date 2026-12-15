@@ -7,21 +7,17 @@
 
 SettingWeb::SettingWeb()
     : customLink("")
-    ,  customLinkText("")
-{
-}
+    , customLinkText("") {}
 
 const char* SettingWeb::getKey() {
     constexpr static const char* const key = "web";
     return key;
 }
 
-SettingChanges::SettingChange SettingWeb::getChangeFlag() const {
-    return SettingChange::Web;
-}
+SettingChanges::SettingChange SettingWeb::getChangeFlag() const { return SettingChange::Web; }
 
 void SettingWeb::toJson(JsonObject obj, bool includePassword) {
-    obj[F("cst_lnk")] = this->customLink;
+    obj[F("cst_lnk")]     = this->customLink;
     obj[F("cst_lnk_txt")] = this->customLinkText;
 }
 

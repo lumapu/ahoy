@@ -5,12 +5,12 @@
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
-#include "HmFirmwareProtocol.hpp"
+    #include "HmFirmwareProtocol.hpp"
 
-#include "../../utils/Util.hpp"
+    #include "../../utils/Util.hpp"
 
-#include <algorithm>
-#include <cstring>
+    #include <algorithm>
+    #include <cstring>
 
 namespace AhoyLib::HmFirmware {
 namespace {

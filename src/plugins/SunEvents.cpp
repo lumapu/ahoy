@@ -113,6 +113,6 @@ void SunEvents::calculateSunriseSunset(uint32_t utcTs, uint32_t offset, float la
     // Julian sunrise/sunset to UTC unix timestamp (days incl. fraction to seconds + unix offset 1.1.2000 12:00)
     this->sunrise = static_cast<uint32_t>((Jrise - 2451545.0) * 86400) +
                     946728000; // OPTIONAL: Add an offset of +-seconds to the end of the line
-    this->sunset  = static_cast<uint32_t>((Jset - 2451545.0) * 86400) +
-                    946728000; // OPTIONAL: Add an offset of +-seconds to the end of the line
+    this->sunset = static_cast<uint32_t>((Jset - 2451545.0) * 86400) +
+                   946728000; // OPTIONAL: Add an offset of +-seconds to the end of the line
 }

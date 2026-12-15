@@ -17,27 +17,24 @@
 namespace {
 
 void setMockChipId(uint32_t id) {
-    ESP.chipId = id;
+    ESP.chipId   = id;
     ESP.efuseMac = static_cast<uint64_t>(id);
 }
 
 // Concrete test implementation exposing protected members and fulfilling pure virtuals
 class TestRadio : public Radio {
     public:
-        TestRadio() : Radio() {}
+        TestRadio()
+            : Radio() {}
 
-        Type getRadioType() const override {
-            return Type::NRF;
-        }
+        Type getRadioType() const override { return Type::NRF; }
 
         bool isSupported(Generation generation) const override {
             (void)generation;
             return true;
         }
 
-        uint32_t loop(void) override {
-            return 0u;
-        }
+        uint32_t loop(void) override { return 0u; }
 
         String describeRxChannel(uint8_t ch, int8_t rssi) override {
             (void)ch;
@@ -45,72 +42,50 @@ class TestRadio : public Radio {
             return String();
         }
 
-        void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override {
+        void send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) override {
             (void)iv;
             (void)pid;
             (void)args;
         }
 
-        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
-        bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) override {
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
+        bool sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* payload, uint8_t len) override {
             (void)iv;
             (void)packetId;
             (void)payload;
             (void)len;
             return false;
         }
-        #endif
+#endif
 
         // Expose protected methods and members for white-box verification
-        void exposePushReceivedFrame(const packet_t& packet) {
-            pushReceivedFrame(packet);
-        }
+        void exposePushReceivedFrame(const packet_t& packet) { pushReceivedFrame(packet); }
 
-        uint32_t exposeGenerateDtuSn() {
-            return generateDtuSn();
-        }
+        uint32_t exposeGenerateDtuSn() { return generateDtuSn(); }
 
-        bool isLoopCallPrevented() const {
-            return preventLoopCall;
-        }
+        bool isLoopCallPrevented() const { return preventLoopCall; }
 
-        Component::Type getComponentType() const {
-            return type;
-        }
+        Component::Type getComponentType() const { return type; }
 
-        bool getSerialDebug() const {
-            return serialDebug;
-        }
+        bool getSerialDebug() const { return serialDebug; }
 
-        bool getPrivacyMode() const {
-            return privacyMode;
-        }
+        bool getPrivacyMode() const { return privacyMode; }
 
-        bool getPrintWholeTrace() const {
-            return printWholeTrace;
-        }
+        bool getPrintWholeTrace() const { return printWholeTrace; }
 
-        bool getIrqRcvd() const {
-            return irqRcvd.load();
-        }
+        bool getIrqRcvd() const { return irqRcvd.load(); }
 
-        uint8_t getTxRetriesNext() const {
-            return txRetriesNext;
-        }
+        uint8_t getTxRetriesNext() const { return txRetriesNext; }
 
-        Inverter* getMultiFrameInverter() const {
-            return multiFrameInverter;
-        }
+        Inverter* getMultiFrameInverter() const { return multiFrameInverter; }
 
-        LastFrameCallback getLastFrameCallback() const {
-            return lastFrameCallback;
-        }
+        LastFrameCallback getLastFrameCallback() const { return lastFrameCallback; }
 };
 
 packet_t makeTestPacket(uint8_t marker, uint8_t len = 4u) {
-    packet_t pkt{};
+    packet_t pkt {};
     pkt.len = len;
-    pkt.ch = marker;
+    pkt.ch  = marker;
     std::memset(pkt.packet, 0, sizeof(pkt.packet));
     pkt.packet[0] = marker;
     return pkt;
@@ -168,7 +143,7 @@ TEST_F(RadioTest, GenerateDtuSnConvertsHexNibblesAboveNineAndMasksTopNibble) {
 TEST_F(RadioTest, SetLastFrameCallbackStoresAndInvokesLambda) {
     TestRadio radio;
     uint8_t receivedFrame = 0u;
-    uint32_t callCount = 0u;
+    uint32_t callCount    = 0u;
 
     radio.setLastFrameCallback([&](uint8_t frameNumber) {
         receivedFrame = frameNumber;
@@ -221,17 +196,17 @@ TEST_F(RadioTest, DefaultVirtualMethodsReturnExpectedSafeValues) {
     EXPECT_FALSE(radio.isChipConnected());
     EXPECT_EQ(radio.getDataRate(), 0u);
     radio.setRegion(1u);
-    EXPECT_EQ(radio.getFreqRangeMhz(), (std::pair<uint16_t, uint16_t>{0u, 0u}));
-    EXPECT_EQ(radio.getChannelRange(), (std::pair<uint8_t, uint8_t>{0u, 0u}));
+    EXPECT_EQ(radio.getFreqRangeMhz(), (std::pair<uint16_t, uint16_t> {0u, 0u}));
+    EXPECT_EQ(radio.getChannelRange(), (std::pair<uint8_t, uint8_t> {0u, 0u}));
     radio.setExpectedRxFrames(4u);
 
-    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
     EXPECT_TRUE(radio.firmwareTxReady());
     EXPECT_EQ(radio.firmwareBootChannel(), 0xFFu);
     EXPECT_FALSE(radio.firmwareLastTxAcked());
     EXPECT_FALSE(radio.startFirmwareBootstrapRx());
     radio.endFirmwareUpdate();
-    #endif
+#endif
 }
 
 TEST_F(RadioTest, PushAndTakeReceivedFramesPreservesFifoOrderAndClearsQueue) {
@@ -267,13 +242,13 @@ TEST_F(RadioTest, PushAndTakeReceivedFramesPreservesFifoOrderAndClearsQueue) {
 TEST_F(RadioTest, ConcurrentPushAndTakeFramesIsThreadSafeWithoutDataLoss) {
     TestRadio radio;
 
-    constexpr uint32_t kNumProducers = 4u;
+    constexpr uint32_t kNumProducers       = 4u;
     constexpr uint32_t kPacketsPerProducer = 250u;
-    constexpr uint32_t kTotalExpected = kNumProducers * kPacketsPerProducer;
+    constexpr uint32_t kTotalExpected      = kNumProducers * kPacketsPerProducer;
 
-    std::atomic<uint32_t> producedCount{0u};
-    std::atomic<uint32_t> consumedCount{0u};
-    std::atomic<bool> producersDone{false};
+    std::atomic<uint32_t> producedCount {0u};
+    std::atomic<uint32_t> consumedCount {0u};
+    std::atomic<bool> producersDone {false};
 
     std::vector<std::thread> producers;
     producers.reserve(kNumProducers);

@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 
 #if defined(ESP32)
-#include "config/SettingEthernet.h"
+    #include "config/SettingEthernet.h"
 
 SettingEthernet::SettingEthernet()
     : enabled {false}
@@ -13,17 +13,14 @@ SettingEthernet::SettingEthernet()
     , pinMiso {DEF_ETH_MISO_PIN}
     , pinMosi {DEF_ETH_MOSI_PIN}
     , pinIrq {DEF_ETH_IRQ_PIN}
-    , pinRst {DEF_ETH_RST_PIN}
-{}
+    , pinRst {DEF_ETH_RST_PIN} {}
 
 const char* SettingEthernet::getKey() {
     constexpr static const char* const key = "eth";
     return key;
 }
 
-SettingChanges::SettingChange SettingEthernet::getChangeFlag() const {
-    return SettingChange::Ethernet;
-}
+SettingChanges::SettingChange SettingEthernet::getChangeFlag() const { return SettingChange::Ethernet; }
 
 void SettingEthernet::toJson(JsonObject obj, bool includePassword) {
     obj[F("en")]   = this->enabled;

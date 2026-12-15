@@ -12,20 +12,17 @@ SettingCmt::SettingCmt()
     , pinSdio {DEF_CMT_SDIO}
     , pinCsb {DEF_CMT_CSB}
     , pinFcsb {DEF_CMT_FCSB}
-    , pinIrq {DEF_CMT_IRQ}
-{}
+    , pinIrq {DEF_CMT_IRQ} {}
 
 const char* SettingCmt::getKey() {
     constexpr static const char* const key = "cmt";
     return key;
 }
 
-SettingChanges::SettingChange SettingCmt::getChangeFlag() const {
-    return SettingChange::Cmt;
-}
+SettingChanges::SettingChange SettingCmt::getChangeFlag() const { return SettingChange::Cmt; }
 
 void SettingCmt::toJson(JsonObject obj, bool includePassword) {
-    obj[F("en")]   = (bool) this->enabled;
+    obj[F("en")]   = (bool)this->enabled;
     obj[F("clk")]  = this->pinSclk;
     obj[F("dio")]  = this->pinSdio;
     obj[F("csb")]  = this->pinCsb;

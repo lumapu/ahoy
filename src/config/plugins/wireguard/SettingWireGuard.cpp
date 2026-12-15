@@ -5,11 +5,7 @@
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
 
-
-
-#include "config/plugins/wireguard/SettingWireGuard.h"
-
-
+    #include "config/plugins/wireguard/SettingWireGuard.h"
 
 SettingWireGuard::SettingWireGuard()
     : enabled {false}
@@ -21,24 +17,14 @@ SettingWireGuard::SettingWireGuard()
     , peer_public_key {""}
     , peer_allowed_ips {"0.0.0.0/0"}
     , peer_endpoint {"fqdn:51820"}
-    , peer_persistent_keepalive {25}
-{
-}
-
-
+    , peer_persistent_keepalive {25} {}
 
 const char* SettingWireGuard::getKey() {
     constexpr static const char* const key = "wg";
     return key;
 }
 
-
-
-SettingChanges::SettingChange SettingWireGuard::getChangeFlag() const {
-    return SettingChange::WireGuard;
-}
-
-
+SettingChanges::SettingChange SettingWireGuard::getChangeFlag() const { return SettingChange::WireGuard; }
 
 void SettingWireGuard::toJson(JsonObject obj, bool includePassword) {
     obj["enabled"] = this->enabled;
@@ -46,20 +32,18 @@ void SettingWireGuard::toJson(JsonObject obj, bool includePassword) {
     // Interface
     obj[F("interface_address")] = this->interface_address;
     obj[F("interface_gateway")] = this->interface_gateway;
-    obj[F("interface_dns")] = this->interface_dns;
-    obj[F("interface_mtu")] = this->interface_mtu;
-    if(includePassword)
+    obj[F("interface_dns")]     = this->interface_dns;
+    obj[F("interface_mtu")]     = this->interface_mtu;
+    if (includePassword)
         obj[F("interface_private_key")] = this->interface_private_key;
 
     // Peer
-    obj[F("peer_allowed_ips")] = this->peer_allowed_ips;
-    obj[F("peer_endpoint")] = this->peer_endpoint;
+    obj[F("peer_allowed_ips")]          = this->peer_allowed_ips;
+    obj[F("peer_endpoint")]             = this->peer_endpoint;
     obj[F("peer_persistent_keepalive")] = this->peer_persistent_keepalive;
-    if(includePassword)
+    if (includePassword)
         obj[F("peer_public_key")] = this->peer_public_key;
 }
-
-
 
 void SettingWireGuard::fromJson(JsonObject obj, bool fromFile) {
     getVal<bool>(obj, "enabled", &this->enabled);
@@ -75,7 +59,5 @@ void SettingWireGuard::fromJson(JsonObject obj, bool fromFile) {
     getString(obj, "peer_endpoint", this->peer_endpoint);
     getVal<uint8_t>(obj, "peer_persistent_keepalive", &this->peer_persistent_keepalive);
 }
-
-
 
 #endif /*ENABLE_PLUGIN_WIREGUARD*/

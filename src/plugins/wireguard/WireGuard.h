@@ -6,30 +6,29 @@
 #pragma once
 
 #ifndef __WIREGUARD_HPP__
-#define __WIREGUARD_HPP__
+    #define __WIREGUARD_HPP__
 
-#if defined(ENABLE_PLUGIN_WIREGUARD)
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
 
-// #define ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS
+    // #define ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS
 
-#include <Arduino.h>
-#include <IPAddress.h>
+        #include <Arduino.h>
+        #include <IPAddress.h>
 
-#include <lwip/netif.h>
+        #include <lwip/netif.h>
 
-#include "config/plugins/wireguard/SettingWireGuard.h"
+        #include "config/plugins/wireguard/SettingWireGuard.h"
 
-#define WGC_RECONNECT_INTERVAL 10000
-#define WGC_DNS_RETRY_INTERVAL 5000
-#define WGC_MAX_ALLOWED_IP_ROUTES 8
-
+        #define WGC_RECONNECT_INTERVAL 10000
+        #define WGC_DNS_RETRY_INTERVAL 5000
+        #define WGC_MAX_ALLOWED_IP_ROUTES 8
 
 class WireGuardWrapper : public Component {
     public:
-        WireGuardWrapper(IApp *app, HmSystem *sys);
+        WireGuardWrapper(IApp* app, HmSystem* sys);
         virtual ~WireGuardWrapper() = default;
 
-        void setup(SettingWireGuard *cfg, bool networkConnected);
+        void setup(SettingWireGuard* cfg, bool networkConnected);
         uint32_t loop() override;
 
         bool isConnected();
@@ -47,9 +46,9 @@ class WireGuardWrapper : public Component {
         bool splitHostPort(const String& fqdn_port, String& fqdn, uint16_t& port);
 
     private:
-        IApp *app;
-        HmSystem *sys;
-        SettingWireGuard *cfg;
+        IApp* app;
+        HmSystem* sys;
+        SettingWireGuard* cfg;
 
         String Address;
         String PrivateKey;
@@ -86,6 +85,6 @@ class WireGuardWrapper : public Component {
         bool connected;
 };
 
-#endif /*ENABLE_PLUGIN_WIREGUARD*/
+    #endif /*ENABLE_PLUGIN_WIREGUARD*/
 
 #endif /*__WIREGUARD_HPP__*/

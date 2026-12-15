@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGSZEROEXPORT_HPP__
-#define __SETTINGSZEROEXPORT_HPP__
+    #define __SETTINGSZEROEXPORT_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingZeroExport : public SettingBase {
     public:

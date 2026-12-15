@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSDISPLAY_HPP__
-#define __SETTINGSDISPLAY_HPP__
+    #define __SETTINGSDISPLAY_HPP__
 
-#if defined(ENABLE_PLUGIN_DISPLAY)
+    #if defined(ENABLE_PLUGIN_DISPLAY)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingDisplay : public SettingBase {
     private: /*types*/
@@ -35,8 +35,8 @@ class SettingDisplay : public SettingBase {
         uint8_t graph_ratio;
         uint8_t graph_size;
         uint8_t rot;
-        //uint16_t wakeUp;
-        //uint16_t sleepAt;
+        // uint16_t wakeUp;
+        // uint16_t sleepAt;
         uint8_t contrast;
         uint8_t disp_data;
         uint8_t disp_clk;
@@ -47,6 +47,6 @@ class SettingDisplay : public SettingBase {
         uint8_t pirPin;
 };
 
-#endif /*ENABLE_PLUGIN_DISPLAY*/
+    #endif /*ENABLE_PLUGIN_DISPLAY*/
 
 #endif /*__SETTINGSDISPLAY_HPP__*/

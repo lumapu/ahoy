@@ -6,28 +6,28 @@
 #pragma once
 
 #ifndef __HEURISTICSINVERTER_HPP__
-#define __HEURISTICSINVERTER_HPP__
+    #define __HEURISTICSINVERTER_HPP__
 
-#include <cstdint>
-#include "hm/Radio.hpp"
+    #include <cstdint>
+    #include "hm/Radio.hpp"
 
 class Inverter;
 
 class HeuristicInverter {
     private: /* types */
         static constexpr int8_t RfMaxChannelId = 5;
-        static constexpr int8_t RfMaxQuality = 4;
-        static constexpr int8_t RfMinQuality = -6;
-        static constexpr int8_t Rf_NotAvail = - 99;
+        static constexpr int8_t RfMaxQuality   = 4;
+        static constexpr int8_t RfMinQuality   = -6;
+        static constexpr int8_t Rf_NotAvail    = -99;
 
         static constexpr uint8_t TestPeriodMaxSendCnt = 50;
         static constexpr uint8_t TestPeriodMaxFailCnt = 5;
-        static constexpr uint8_t TxTestChannel1stUse = 0xff;
+        static constexpr uint8_t TxTestChannel1stUse  = 0xff;
 
         static constexpr int8_t RfTxChannelQualityGood = 2;
-        static constexpr int8_t RfTxChannelQualityOk = 1;
-        static constexpr int8_t RfTxChannelQualityLow = -1;
-        static constexpr int8_t RfTxChannelQualityBad = -2;
+        static constexpr int8_t RfTxChannelQualityOk   = 1;
+        static constexpr int8_t RfTxChannelQualityLow  = -1;
+        static constexpr int8_t RfTxChannelQualityBad  = -2;
 
         static constexpr uint8_t channelList[RfMaxChannelId] = {03, 23, 40, 61, 75};
 
@@ -57,16 +57,16 @@ class HeuristicInverter {
     private:
         Inverter& iv;
         bool enabled;
-        int8_t  txRfQuality[RfMaxChannelId]; // heuristics tx quality (check 'Heuristics.h')
-        uint8_t txRfChId; // RF TX channel id
+        int8_t txRfQuality[RfMaxChannelId]; // heuristics tx quality (check 'Heuristics.h')
+        uint8_t txRfChId;                   // RF TX channel id
         uint8_t lastBestTxChId;
 
         uint8_t testPeriodSendCnt;
         uint8_t testPeriodFailCnt;
         uint8_t testChId;
-        int8_t  saveOldTestQuality;
+        int8_t saveOldTestQuality;
         uint8_t lastRxFragments;
-        bool    rxSpeeds[2];   // is inverter responding very fast respective fast?
+        bool rxSpeeds[2];      // is inverter responding very fast respective fast?
         uint8_t rxSpeedCnt[2]; // count how many messages had been received very fast respective fast (10 max)
 };
 

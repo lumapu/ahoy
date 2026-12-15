@@ -6,10 +6,10 @@
 #pragma once
 
 #ifndef __SETTINGSERIAL_HPP__
-#define __SETTINGSERIAL_HPP__
+    #define __SETTINGSERIAL_HPP__
 
-#include "config/SettingBase.h"
-#include "utils/DebugPrint.hpp"
+    #include "config/SettingBase.h"
+    #include "utils/DebugPrint.hpp"
 
 class SettingSerial : public SettingBase {
     public:
@@ -26,7 +26,6 @@ class SettingSerial : public SettingBase {
         bool privacyLog;
         bool printWholeTrace;
         uint16_t module_mask;
-
 };
 
 #endif /*__SETTINGSERIAL_HPP__*/

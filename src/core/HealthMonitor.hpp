@@ -6,40 +6,39 @@
 #pragma once
 
 #ifndef __HEALTHMONITOR_HPP__
-#define __HEALTHMONITOR_HPP__
+    #define __HEALTHMONITOR_HPP__
 
-#include <Arduino.h>
-#include <ArduinoJson.h>
+    #include <Arduino.h>
+    #include <ArduinoJson.h>
 
 class HealthMonitor {
-    private: /* types */
+    private:                                               /* types */
         static constexpr float StallThresholdUs = 1000000; // 1 second
 
     public:
         explicit HealthMonitor()
-            : lastLoopStartMicros (0)
-            , lastLoopDuration (0)
+            : lastLoopStartMicros(0)
+            , lastLoopDuration(0)
 
-            , stallCounter (0)
-            , maxStallDurationUs (0)
+            , stallCounter(0)
+            , maxStallDurationUs(0)
 
-            , avg1 (0.0f)
-            , avg5 (0.0f)
-            , avg15 (0.0f)
-            , avg1h (0.0f)
-            , avg12h (0.0f)
-            , avg24h (0.0f)
+            , avg1(0.0f)
+            , avg5(0.0f)
+            , avg15(0.0f)
+            , avg1h(0.0f)
+            , avg12h(0.0f)
+            , avg24h(0.0f)
 
             , lpsCounter(0)
             , lastLpsCalcMillis(millis())
-            , currentLps(0)
-        {
+            , currentLps(0) {
             lastLoopStartMicros = micros();
         }
 
         inline void onLoopStart() {
-            uint32_t now = micros();
-            lastLoopDuration = now - lastLoopStartMicros;
+            uint32_t now        = micros();
+            lastLoopDuration    = now - lastLoopStartMicros;
             lastLoopStartMicros = now;
         }
 
@@ -51,18 +50,18 @@ class HealthMonitor {
 
         // serialize everything into JSON
         void toJson(JsonObject obj) const {
-            obj["stall_cnt"] = stallCounter;
+            obj["stall_cnt"]    = stallCounter;
             obj["max_stall_us"] = maxStallDurationUs;
 
             obj["lps"] = currentLps;
 
             JsonObject avg = obj["us"].to<JsonObject>();
-            avg["avg1"] = avg1;
-            avg["avg5"] = avg5;
-            avg["avg15"] = avg15;
-            avg["avg60"] = avg1h;
-            avg["avg12h"] = avg12h;
-            avg["avg24h"] = avg24h;
+            avg["avg1"]    = avg1;
+            avg["avg5"]    = avg5;
+            avg["avg15"]   = avg15;
+            avg["avg60"]   = avg1h;
+            avg["avg12h"]  = avg12h;
+            avg["avg24h"]  = avg24h;
         }
 
     private:
@@ -75,19 +74,19 @@ class HealthMonitor {
 
         void updateAverages(uint32_t d) {
             // EWMA smoothing coefficients (exponential weighted moving average)
-            const float a1    = 1.0f / 60.0f;
-            const float a5    = 1.0f / 300.0f;
-            const float a15   = 1.0f / 900.0f;
+            const float a1  = 1.0f / 60.0f;
+            const float a5  = 1.0f / 300.0f;
+            const float a15 = 1.0f / 900.0f;
 
-            const float a1h   = 1.0f / 3600.0f;
-            const float a12h  = 1.0f / 43200.0f;
-            const float a24h  = 1.0f / 86400.0f;
+            const float a1h  = 1.0f / 3600.0f;
+            const float a12h = 1.0f / 43200.0f;
+            const float a24h = 1.0f / 86400.0f;
 
-            avg1  += a1  * (d - avg1);
-            avg5  += a5  * (d - avg5);
+            avg1 += a1 * (d - avg1);
+            avg5 += a5 * (d - avg5);
             avg15 += a15 * (d - avg15);
 
-            avg1h  += a1h  * (d - avg1h);
+            avg1h += a1h * (d - avg1h);
             avg12h += a12h * (d - avg12h);
             avg24h += a24h * (d - avg24h);
         }

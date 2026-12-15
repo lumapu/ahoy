@@ -5,16 +5,16 @@
 
 #if defined(ENABLE_UTIL_STORE)
 
-#include "utils/Nvs.hpp"
-#include "utils/store_defines.h"
+    #include "utils/Nvs.hpp"
+    #include "utils/store_defines.h"
 
-#include <esp_task_wdt.h>
-#include <Wire.h>
-#include <LittleFS.h>
+    #include <esp_task_wdt.h>
+    #include <Wire.h>
+    #include <LittleFS.h>
 
-#include "utils/i2c.h"
-#include "utils/LittleFs.hpp"
-#include "utils/DebugPrint.hpp"
+    #include "utils/i2c.h"
+    #include "utils/LittleFs.hpp"
+    #include "utils/DebugPrint.hpp"
 
 Nvs& Nvs::instance() {
     static Nvs _instance;
@@ -26,12 +26,9 @@ Nvs::Nvs()
     , _size {0}
     , _i2c_address {0}
     , _buffer {nullptr}
-    , _initialized {false}
-{}
+    , _initialized {false} {}
 
-Nvs::~Nvs() {
-    cleanup();
-}
+Nvs::~Nvs() { cleanup(); }
 
 void Nvs::cleanup() {
     if (this->_buffer) {
@@ -113,7 +110,7 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
                 this->_buffer[addr] = 0x00;
             }
             this->_buffer[STORE_VERSION] = STORE_VERSION__001;
-            this->_buffer[STORE_STATE] = STORE_STATE__OK;
+            this->_buffer[STORE_STATE]   = STORE_STATE__OK;
 
             auto lock = LittleFs::instance().lock(portMAX_DELAY);
             if (lock) {
@@ -137,9 +134,7 @@ bool Nvs::init(Mode mode, size_t size, uint8_t i2c_address) {
     return true;
 }
 
-bool Nvs::isInitialized() const {
-    return this->_initialized;
-}
+bool Nvs::isInitialized() const { return this->_initialized; }
 
 uint8_t Nvs::read_byte(uint16_t addr) {
     uint8_t result = 0xFF;
@@ -187,7 +182,7 @@ bool Nvs::write_byte(uint16_t addr, uint8_t value) {
         auto lock = LittleFs::instance().lock(portMAX_DELAY);
         if (lock) {
             this->_buffer[addr] = value;
-            File file = LittleFS.open("/store.bin", "w");
+            File file           = LittleFS.open("/store.bin", "w");
             if (!file)
                 return result;
 

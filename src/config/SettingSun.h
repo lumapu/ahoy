@@ -6,13 +6,13 @@
 #pragma once
 
 #ifndef __SETTINGSUN_HPP__
-#define __SETTINGSUN_HPP__
+    #define __SETTINGSUN_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingSun : public SettingBase {
     private: /*types*/
-        constexpr static float LatMidGermany = 51.1f;
+        constexpr static float LatMidGermany  = 51.1f;
         constexpr static float LongMidGermany = 10.5f;
 
     public:

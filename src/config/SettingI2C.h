@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGI2C_HPP__
-#define __SETTINGI2C_HPP__
+    #define __SETTINGI2C_HPP__
 
-#if defined(ENABLE_UTIL_I2C)
+    #if defined(ENABLE_UTIL_I2C)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingI2C : public SettingBase {
     private: /*types*/
@@ -32,6 +32,6 @@ class SettingI2C : public SettingBase {
         uint32_t freq;
 };
 
-#endif /*ENABLE_UTIL_I2C*/
+    #endif /*ENABLE_UTIL_I2C*/
 
 #endif /*__SETTINGI2C_HPP__*/

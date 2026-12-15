@@ -6,67 +6,59 @@
 #pragma once
 
 #ifndef __SCHEDULER_HPP__
-#define __SCHEDULER_HPP__
+    #define __SCHEDULER_HPP__
 
-#include <functional>
-#include <array>
-#include <string>
-#include <string_view>
-#include <ArduinoJson.h>
+    #include <functional>
+    #include <array>
+    #include <string>
+    #include <string_view>
+    #include <ArduinoJson.h>
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+    #include <freertos/FreeRTOS.h>
+    #include <freertos/semphr.h>
 
-#include "core/Component.hpp"
+    #include "core/Component.hpp"
 
 class Scheduler : public Component {
     public: /* types */
         static constexpr uint8_t InvalidTimerId = 0xff;
 
     private: /* types */
-        constexpr static uint8_t MaxNumberOfTickers = 50;
+        constexpr static uint8_t MaxNumberOfTickers   = 50;
         constexpr static uint8_t MaxNumberOfMsTickers = 20;
 
-        enum class TimeStep {
-            Second = 1,
-            Minute = 60,
-            Hour = 3600,
-            HalfDay = 43200,
-            Day = 86400
-        };
+        enum class TimeStep { Second = 1, Minute = 60, Hour = 3600, HalfDay = 43200, Day = 86400 };
 
         using Callback = std::function<void()>;
 
         struct tickerEntry {
-            Callback cb;
-            uint32_t timeout;
-            uint32_t reload;
-            bool isTimestamp;
-            std::string name;
+                Callback cb;
+                uint32_t timeout;
+                uint32_t reload;
+                bool isTimestamp;
+                std::string name;
 
-            tickerEntry()
-                : cb(NULL)
-                , timeout(0)
-                , reload(0)
-                , isTimestamp(false)
-                , name()
-            {}
+                tickerEntry()
+                    : cb(NULL)
+                    , timeout(0)
+                    , reload(0)
+                    , isTimestamp(false)
+                    , name() {}
         };
 
         struct msTickerEntry {
-            Callback cb;
-            uint32_t endTime;
-            bool manual; // true: not auto-fired by checkMsTicker(), only queried via isMsTickerElapsed()
-            bool active;
-            bool elapsed;
+                Callback cb;
+                uint32_t endTime;
+                bool manual; // true: not auto-fired by checkMsTicker(), only queried via isMsTickerElapsed()
+                bool active;
+                bool elapsed;
 
-            msTickerEntry()
-                : cb(NULL)
-                , endTime(0)
-                , manual(false)
-                , active(false)
-                , elapsed(true)
-            {}
+                msTickerEntry()
+                    : cb(NULL)
+                    , endTime(0)
+                    , manual(false)
+                    , active(false)
+                    , elapsed(true) {}
         };
 
     public:

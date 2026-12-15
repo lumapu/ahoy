@@ -6,15 +6,14 @@
 #pragma once
 
 #ifndef __SETTINGSWIREGUARD_HPP__
-#define __SETTINGSWIREGUARD_HPP__
+    #define __SETTINGSWIREGUARD_HPP__
 
-#if defined(ENABLE_PLUGIN_WIREGUARD)
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingWireGuard : public SettingBase {
     public: /* types */
-
     public:
         SettingWireGuard();
         virtual ~SettingWireGuard() = default;
@@ -37,6 +36,6 @@ class SettingWireGuard : public SettingBase {
         uint8_t peer_persistent_keepalive;
 };
 
-#endif /*ENABLE_PLUGIN_WIREGUARD*/
+    #endif /*ENABLE_PLUGIN_WIREGUARD*/
 
 #endif /*__SETTINGSWIREGUARD_HPP__*/

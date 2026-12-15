@@ -32,13 +32,13 @@ AhoyLib::HmSerial makeSerial(uint8_t b5, uint8_t b4, uint8_t b3, uint8_t b2, uin
 class AhoyInverterInfoTest : public ::testing::Test {
     protected:
         void SetUp() override {
-            mock_millis = 0u;
-            mock_micros = 0u;
+            mock_millis       = 0u;
+            mock_micros       = 0u;
             mock_esp_timer_us = 0;
         }
 };
 
-}  // namespace
+} // namespace
 
 TEST_F(AhoyInverterInfoTest, InitializesDefaultMetadataAndRadioIdMapping) {
     const AhoyLib::HmSerial serial = makeSerial(0x00u, 0x00u, 0x12u, 0x34u, 0x56u, 0x78u);
@@ -191,31 +191,27 @@ TEST_F(AhoyInverterInfoTest, CalculatesProductionYearAndCalendarWeekAtBoundaries
 
 TEST_F(AhoyInverterInfoTest, ConcurrentConstructionAndReadsHaveNoDataRaces) {
     constexpr std::size_t kThreadCount = 8u;
-    constexpr std::size_t kIterations = 250u;
+    constexpr std::size_t kIterations  = 250u;
     std::atomic<bool> startFlag {false};
     std::atomic<std::size_t> mismatchCount {0u};
 
     std::vector<std::thread> workers;
     workers.reserve(kThreadCount);
 
-    for(std::size_t t = 0u; t < kThreadCount; ++t) {
+    for (std::size_t t = 0u; t < kThreadCount; ++t) {
         workers.emplace_back([&, t]() {
-            while(!startFlag.load(std::memory_order_acquire)) {
+            while (!startFlag.load(std::memory_order_acquire)) {
                 std::this_thread::yield();
             }
 
-            for(std::size_t i = 0u; i < kIterations; ++i) {
-                const uint8_t idByte = static_cast<uint8_t>((t * 31u + i) & 0xFFu);
+            for (std::size_t i = 0u; i < kIterations; ++i) {
+                const uint8_t idByte           = static_cast<uint8_t>((t * 31u + i) & 0xFFu);
                 const AhoyLib::HmSerial serial = makeSerial(0x14u, 0x21u, 0x84u, 0x90u, 0x11u, idByte);
                 const AhoyLib::AhoyInverterInfo info(serial);
 
-                if((info.generation != AhoyLib::Generation::HMS)
-                    || (info.numCh != 4u)
-                    || (info.getType() != AhoyLib::AhoyInverterInfo::Type::INV_TYPE_4CH)
-                    || (info.prodYear != 2022u)
-                    || (info.prodKw != 49u)
-                    || (info.radioId.b[4] != idByte)
-                    || (info.radioId.b[0] != 0x01u)) {
+                if ((info.generation != AhoyLib::Generation::HMS) || (info.numCh != 4u) ||
+                    (info.getType() != AhoyLib::AhoyInverterInfo::Type::INV_TYPE_4CH) || (info.prodYear != 2022u) ||
+                    (info.prodKw != 49u) || (info.radioId.b[4] != idByte) || (info.radioId.b[0] != 0x01u)) {
                     mismatchCount.fetch_add(1u, std::memory_order_relaxed);
                 }
             }
@@ -223,7 +219,7 @@ TEST_F(AhoyInverterInfoTest, ConcurrentConstructionAndReadsHaveNoDataRaces) {
     }
 
     startFlag.store(true, std::memory_order_release);
-    for(auto &worker : workers) {
+    for (auto& worker : workers) {
         worker.join();
     }
 

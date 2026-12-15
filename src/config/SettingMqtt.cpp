@@ -14,28 +14,25 @@ SettingMqtt::SettingMqtt()
     , pwd {}
     , topic {}
     , json {false}
-    , enableRetain {true}
-{}
+    , enableRetain {true} {}
 
 const char* SettingMqtt::getKey() {
     constexpr static const char* const key = "mqtt";
     return key;
 }
 
-SettingChanges::SettingChange SettingMqtt::getChangeFlag() const {
-    return SettingChange::Mqtt;
-}
+SettingChanges::SettingChange SettingMqtt::getChangeFlag() const { return SettingChange::Mqtt; }
 
 void SettingMqtt::toJson(JsonObject obj, bool includePassword) {
-    obj[F("en")] = enabled;
-    obj[F("broker")] = broker;
-    obj[F("port")] = port;
+    obj[F("en")]       = enabled;
+    obj[F("broker")]   = broker;
+    obj[F("port")]     = port;
     obj[F("clientId")] = clientId;
-    obj[F("user")] = user;
-    if(includePassword)
+    obj[F("user")]     = user;
+    if (includePassword)
         obj[F("pwd")] = pwd;
-    obj[F("topic")] = topic;
-    obj[F("json")] = json;
+    obj[F("topic")]  = topic;
+    obj[F("json")]   = json;
     obj[F("retain")] = enableRetain;
 }
 

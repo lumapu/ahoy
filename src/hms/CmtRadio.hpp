@@ -6,18 +6,18 @@
 #pragma once
 
 #ifndef __CMTRADIO_HPP__
-#define __CMTRADIO_HPP__
+    #define __CMTRADIO_HPP__
 
-#include "hms/cmt2300a.h"
-#include "hm/Radio.hpp"
-#include "config/SettingCmt.h"
+    #include "hms/cmt2300a.h"
+    #include "hm/Radio.hpp"
+    #include "config/SettingCmt.h"
 
 class CmtRadio : public Radio {
     private: /* types */
         static constexpr uint64_t DefaultDtuSn = 0x81001765;
 
     public:
-        CmtRadio(SettingCmt *cfg);
+        CmtRadio(SettingCmt* cfg);
         virtual ~CmtRadio() = default;
 
         void setup(uint8_t region = 0);
@@ -28,19 +28,19 @@ class CmtRadio : public Radio {
         bool isChipConnected(void) const override;
 
         void setExpectedRxFrames(uint8_t frames) override;
-        void send(Inverter *iv, const HmPacketId pid, const PacketArgs& args) override;
-        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
-        bool sendFirmware(Inverter *iv, uint8_t packetId, const uint8_t *payload, uint8_t len) override;
+        void send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) override;
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+        bool sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* payload, uint8_t len) override;
         bool firmwareTxReady() override;
         uint8_t firmwareBootChannel() override { return getBootCh(); }
-        #endif
+    #endif
 
-        bool switchFrequencyFromBootCh(Inverter *iv, uint8_t toCh) override;
-        bool switchFrequencyCh(Inverter *iv, uint8_t fromCh, uint8_t toCh) override;
+        bool switchFrequencyFromBootCh(Inverter* iv, uint8_t toCh) override;
+        bool switchFrequencyCh(Inverter* iv, uint8_t fromCh, uint8_t toCh) override;
 
         void switchChannel(uint8_t channel, bool force) override;
-        std::pair<uint16_t,uint16_t> getFreqRangeMhz() override;
-        std::pair<uint8_t,uint8_t> getChannelRange() override;
+        std::pair<uint16_t, uint16_t> getFreqRangeMhz() override;
+        std::pair<uint8_t, uint8_t> getChannelRange() override;
         void setRegion(uint8_t region) override;
 
         String describeRxChannel(uint8_t ch, int8_t rssi) override;

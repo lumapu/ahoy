@@ -5,13 +5,9 @@
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
 
+    #include "plugins/cashflow/Cashflow.h"
 
-
-#include "plugins/cashflow/Cashflow.h"
-
-
-
-Cashflow::Cashflow(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
+Cashflow::Cashflow(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Cashflow)
     , app {app}
     , sys {sys}
@@ -19,24 +15,24 @@ Cashflow::Cashflow(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> ht
     , cfg {nullptr}
 
     #if defined(ENABLE_MQTT)
-//    , mqttTopic {}
-//    , mqttSendData {false}
-//    , mqttSendDataAsJSON {false}
-        , mqtt {nullptr}
+    //    , mqttTopic {}
+    //    , mqttSendData {false}
+    //    , mqttSendDataAsJSON {false}
+    , mqtt {nullptr}
     #endif /*ENABLE_MQTT*/
 
     , isInitialized {false}
 
     , previousTsp {millis()}
 
-//    , httpHelper {httpHelper}
+    //    , httpHelper {httpHelper}
 
     , newData {false}
     , newDataCb {newDataCb}
 
-//    , val {}
-//    , txTopic {}
-//    , txPayload {}
+    //    , val {}
+    //    , txTopic {}
+    //    , txPayload {}
 
     , cfgs {}
     , deferredCfgDeletes {}
@@ -44,32 +40,28 @@ Cashflow::Cashflow(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> ht
     , sumConsum {}
     , sumDeliver {}
 
-    , networkConnected {false}
-{}
+    , networkConnected {false} {
+}
 
-
-
-#if defined(ENABLE_MQTT)
-    void Cashflow::setup(SettingCashflow *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
-        this->cfg = cfg;
+    #if defined(ENABLE_MQTT)
+void Cashflow::setup(SettingCashflow* cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt* mqtt) {
+    this->cfg = cfg;
     //    this->mqttTopic = mqttBaseTopic;
     //    this->mqttSendDataAsJSON = mqttSendDataAsJSON;
-        this->mqtt = mqtt;
+    this->mqtt = mqtt;
 
     //    if(this->mqtt->isConnected())
     //        this->onMqttConnect();
 
-        this->isInitialized = true;
-    }
-#else
-    void Cashflow::setup(SettingCashflow *cfg) {
-        this->cfg = cfg;
+    this->isInitialized = true;
+}
+    #else
+void Cashflow::setup(SettingCashflow* cfg) {
+    this->cfg = cfg;
 
-        this->isInitialized = true;
-    }
-#endif /*ENABLE_MQTT*/
-
-
+    this->isInitialized = true;
+}
+    #endif /*ENABLE_MQTT*/
 
 uint32_t Cashflow::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
@@ -83,28 +75,28 @@ uint32_t Cashflow::loop() {
     }
     this->previousTsp = millis();
 
-//    if (this->cfg->debug) {
-//        Log.debug(DebugPrint::Function::Cashflow, "loop");
-//    }
+    //    if (this->cfg->debug) {
+    //        Log.debug(DebugPrint::Function::Cashflow, "loop");
+    //    }
 
     this->cleanDeferredCfgDeletes();
 
     this->forEachCfg([this](CashflowCfg& cfg) {
-//        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.refresh * 1000))
-//            return true; // skip cfg
-//        cfg.previousTsp = millis();
+        //        if ((millis() - cfg.previousTsp) < ((uint32_t)cfg.refresh * 1000))
+        //            return true; // skip cfg
+        //        cfg.previousTsp = millis();
 
-//        if (this->cfg->debug) {
-//            Log.info(DebugPrint::Function::Cashflow, "loop: cfg: %d state: %d", cfg.id, cfg.state);
-//        }
+        //        if (this->cfg->debug) {
+        //            Log.info(DebugPrint::Function::Cashflow, "loop: cfg: %d state: %d", cfg.id, cfg.state);
+        //        }
 
-//        uint8_t cfgId = cfg->id;
-//        uint8_t cfgGeneration = cfg->generation;
+        //        uint8_t cfgId = cfg->id;
+        //        uint8_t cfgGeneration = cfg->generation;
 
         return true;
     });
 
-    if(this->newData && this->newDataCb) {
+    if (this->newData && this->newDataCb) {
         this->newData = false;
         (this->newDataCb)();
     }
@@ -112,15 +104,9 @@ uint32_t Cashflow::loop() {
     return 0;
 }
 
+void Cashflow::onNetworkConnectionChanged(bool connected) { this->networkConnected = connected; }
 
-
-void Cashflow::onNetworkConnectionChanged(bool connected) {
-    this->networkConnected = connected;
-}
-
-
-
-#if defined(ENABLE_MQTT)
+    #if defined(ENABLE_MQTT)
 bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
         return false;
@@ -131,8 +117,6 @@ bool Cashflow::onMqttMessage(const std::string& topic, const std::string& payloa
 
     return topicHasTargetReached;
 }
-#endif /*ENABLE_MQTT*/
-
-
+    #endif /*ENABLE_MQTT*/
 
 #endif /*ENABLE_PLUGIN_CASHFLOW*/

@@ -183,12 +183,13 @@ TEST(HttpHeaderParserTest, ContentLengthEdgeCases) {
     EXPECT_EQ(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Length: \t 9\r\n\r\n")->contentLength, 9u);
     EXPECT_EQ(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Length: abc\r\n\r\n")->contentLength, 0u);
     EXPECT_EQ(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Length: -5\r\n\r\n")->contentLength, 0u);
-    EXPECT_EQ(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999999\r\n\r\n")->contentLength, 0u);
+    EXPECT_EQ(
+        HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999999\r\n\r\n")->contentLength,
+        0u);
 }
 
 TEST(HttpHeaderParserTest, ContentLengthInMiddleOfHeaderBlock) {
-    auto h = HttpHeaderParser::tryParse(
-        "HTTP/1.1 200 OK\r\nServer: x\r\nContent-Length: 123\r\nX-Other: y\r\n\r\n");
+    auto h = HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nServer: x\r\nContent-Length: 123\r\nX-Other: y\r\n\r\n");
     ASSERT_TRUE(h.has_value());
     EXPECT_EQ(h->contentLength, 123u);
 }
@@ -200,7 +201,8 @@ TEST(HttpHeaderParserTest, HasContentLengthDistinguishesMissingFromZero) {
 }
 
 TEST(HttpHeaderParserTest, ContentTypeParametersAreIgnored) {
-    EXPECT_TRUE(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=utf-8\r\n\r\n")->isJson);
+    EXPECT_TRUE(
+        HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=utf-8\r\n\r\n")->isJson);
     EXPECT_TRUE(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Type: application/json \r\n\r\n")->isJson);
     EXPECT_FALSE(HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Type: application/jsonx; a=b\r\n\r\n")->isJson);
 }
@@ -224,8 +226,7 @@ TEST(HttpHeaderParserTest, ConnectionCloseDetected) {
 }
 
 TEST(HttpHeaderParserTest, ConnectionCloseIsIgnoredForChunkedResponses) {
-    auto h = HttpHeaderParser::tryParse(
-        "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n");
+    auto h = HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n");
     ASSERT_TRUE(h.has_value());
     EXPECT_TRUE(h->isChunked);
     EXPECT_FALSE(h->connectionClose);
@@ -267,8 +268,8 @@ TEST(HttpHeaderParserDetailTest, FindValueStartSkipsSpacesAndTabs) {
 // lower-case names (HTTP/2 style proxies, some embedded stacks) are not understood,
 // which makes the response look "complete" after the first packet.
 TEST(HttpHeaderParserTest, HeaderNamesAreCaseInsensitive) {
-    auto h = HttpHeaderParser::tryParse(
-        "HTTP/1.1 200 OK\r\ncontent-length: 5\r\ncontent-type: application/json\r\n\r\n");
+    auto h =
+        HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\ncontent-length: 5\r\ncontent-type: application/json\r\n\r\n");
     ASSERT_TRUE(h.has_value());
     EXPECT_EQ(h->contentLength, 5u);
     EXPECT_TRUE(h->isJson);
@@ -280,8 +281,7 @@ TEST(HttpHeaderParserTest, HeaderNamesAreCaseInsensitive) {
 
 // Substring search: "X-Content-Length" is picked up as "Content-Length".
 TEST(HttpHeaderParserTest, HeaderNameMatchesWholeNameOnly) {
-    auto h = HttpHeaderParser::tryParse(
-        "HTTP/1.1 200 OK\r\nX-Content-Length: 99\r\nContent-Length: 5\r\n\r\n");
+    auto h = HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nX-Content-Length: 99\r\nContent-Length: 5\r\n\r\n");
     ASSERT_TRUE(h.has_value());
     EXPECT_EQ(h->contentLength, 5u);
 }
@@ -290,8 +290,7 @@ TEST(HttpHeaderParserTest, HeaderNameMatchesWholeNameOnly) {
 // recognised as JSON because the whole value is compared. Low impact: only skips the
 // "strip around outermost object" step of the chunked decoder.
 TEST(HttpHeaderParserTest, JsonContentTypeWithCharsetIsDetected) {
-    auto h = HttpHeaderParser::tryParse(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n\r\n");
+    auto h = HttpHeaderParser::tryParse("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n\r\n");
     ASSERT_TRUE(h.has_value());
     EXPECT_TRUE(h->isJson);
 }
@@ -461,7 +460,7 @@ TEST(HttpChunkedDecoderTest, IncompleteTrailerIsNotComplete) {
 }
 
 TEST(HttpChunkedDecoderTest, ChunkSizeJustBeyondBufferIsIncomplete) {
-    EXPECT_FALSE(decodeBody("6\r\nhello\r\n").complete);   // needs 6 + CRLF, has 5 + CRLF
+    EXPECT_FALSE(decodeBody("6\r\nhello\r\n").complete); // needs 6 + CRLF, has 5 + CRLF
     EXPECT_FALSE(decodeBody("5\r\nhello\r").complete);
     EXPECT_FALSE(decodeBody("FFFFFFFF\r\n0\r\n\r\n").complete);
 }
@@ -474,8 +473,8 @@ namespace {
 std::string decodeBase64(const std::string& in) {
     std::string out(in.size() + 1, '\0');
     size_t len = 0;
-    int rc = mbedtls_base64_decode(reinterpret_cast<unsigned char*>(&out[0]), out.size(), &len,
-                                   reinterpret_cast<const unsigned char*>(in.data()), in.size());
+    int rc     = mbedtls_base64_decode(reinterpret_cast<unsigned char*>(&out[0]), out.size(), &len,
+                                       reinterpret_cast<const unsigned char*>(in.data()), in.size());
     EXPECT_EQ(rc, 0);
     out.resize(len);
     return out;
@@ -501,7 +500,8 @@ TEST(HttpRequestBuilderTest, Base64HandlesBinaryAndLongInput) {
     EXPECT_EQ(HttpRequestBuilder::base64Encode(std::string("\x00\xff\xfe", 3)), "AP/+");
 
     std::string longInput(300, 'x');
-    for (size_t i = 0; i < longInput.size(); ++i) longInput[i] = static_cast<char>(i * 7);
+    for (size_t i = 0; i < longInput.size(); ++i)
+        longInput[i] = static_cast<char>(i * 7);
     const std::string enc = HttpRequestBuilder::base64Encode(longInput);
     EXPECT_EQ(enc.size(), (longInput.size() + 2) / 3 * 4);
     EXPECT_EQ(enc.find('\n'), std::string::npos); // no line breaks
@@ -554,8 +554,9 @@ TEST(HttpRequestBuilderTest, HostWithPortIsPassedThroughVerbatim) {
 
 TEST(HttpTypesTest, RequestStoresConstructorArguments) {
     bool called = false;
-    HttpClientRequest req("http://h/p", "u:p", [&](uint32_t, int, const std::string&) { called = true; },
-                          HttpClientRequest::AcceptType::Json);
+    HttpClientRequest req(
+        "http://h/p", "u:p", [&](uint32_t, int, const std::string&) { called = true; },
+        HttpClientRequest::AcceptType::Json);
     EXPECT_EQ(req.url, "http://h/p");
     EXPECT_EQ(req.auth, "u:p");
     EXPECT_EQ(req.accept, HttpClientRequest::AcceptType::Json);

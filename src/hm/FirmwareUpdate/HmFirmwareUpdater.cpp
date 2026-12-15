@@ -5,7 +5,7 @@
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
-#include "HmFirmwareUpdater.hpp"
+    #include "HmFirmwareUpdater.hpp"
 
 namespace AhoyLib::HmFirmware {
 

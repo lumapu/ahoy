@@ -8,8 +8,8 @@
 #include <cstring>
 #include <cstdint>
 
-#define ALL_FRAMES      0x80
-#define SINGLE_FRAME    0x81
+#define ALL_FRAMES 0x80
+#define SINGLE_FRAME 0x81
 
 #include "../hm/hmDefines.h"
 #include "../hm/HmEncryption.hpp"
@@ -17,32 +17,31 @@
 #include "../utils/Util.hpp"
 
 class HmPacketTest : public ::testing::Test {
-protected:
-    HmPacket packet;
-    uint8_t testIvSn[4] = {0x11, 0x22, 0x33, 0x44};
-    uint32_t testDtuSn  = 0xF007BAA1;
+    protected:
+        HmPacket packet;
+        uint8_t testIvSn[4] = {0x11, 0x22, 0x33, 0x44};
+        uint32_t testDtuSn  = 0xF007BAA1;
 
-    std::vector<uint8_t> capturedPayload;
-    bool callbackTriggered = false;
+        std::vector<uint8_t> capturedPayload;
+        bool callbackTriggered = false;
 
-    HmPacket::RadioCallback getCallback() {
-        return [this](const uint8_t* payload, const uint8_t len) {
-            callbackTriggered = true;
-            capturedPayload.assign(payload, payload + len);
-        };
-    }
+        HmPacket::RadioCallback getCallback() {
+            return [this](const uint8_t* payload, const uint8_t len) {
+                callbackTriggered = true;
+                capturedPayload.assign(payload, payload + len);
+            };
+        }
 
-    void SetUp() override {
-        Timer.setTimestamp(0xAABBCCDD);
-        packet.setDtuSn(testDtuSn);
-        capturedPayload.clear();
-        callbackTriggered = false;
-    }
+        void SetUp() override {
+            Timer.setTimestamp(0xAABBCCDD);
+            packet.setDtuSn(testDtuSn);
+            capturedPayload.clear();
+            callbackTriggered = false;
+        }
 };
 
-
 TEST_F(HmPacketTest, GetIvRFVersion_BuildsCorrectPacket) {
-    bool result = packet.begin(testIvSn, HmPacketId::GetIvRFVersion, HmPacket::EmptyArgs{}, nullptr, getCallback());
+    bool result = packet.begin(testIvSn, HmPacketId::GetIvRFVersion, HmPacket::EmptyArgs {}, nullptr, getCallback());
 
     ASSERT_TRUE(result);
     ASSERT_TRUE(callbackTriggered);
@@ -69,7 +68,7 @@ TEST_F(HmPacketTest, GetIvRFVersion_BuildsCorrectPacket) {
 }
 
 TEST_F(HmPacketTest, FirmwareDownload_FailsIfIvSnIsNull) {
-    HmPacket::WriteMultiFrameArgs args{1, nullptr, 0};
+    HmPacket::WriteMultiFrameArgs args {1, nullptr, 0};
     bool result = packet.begin(nullptr, HmPacketId::FirmwareDownload, args, nullptr, getCallback());
 
     EXPECT_FALSE(result);
@@ -78,7 +77,7 @@ TEST_F(HmPacketTest, FirmwareDownload_FailsIfIvSnIsNull) {
 
 TEST_F(HmPacketTest, FirmwareDownload_FailsIfPayloadExceedsChunkSize) {
     uint8_t dummyData[HmPacket::ChunkSize + 1] = {0};
-    HmPacket::WriteMultiFrameArgs args{1, dummyData, HmPacket::ChunkSize + 1};
+    HmPacket::WriteMultiFrameArgs args {1, dummyData, HmPacket::ChunkSize + 1};
 
     bool result = packet.begin(testIvSn, HmPacketId::FirmwareDownload, args, nullptr, getCallback());
 
@@ -88,7 +87,7 @@ TEST_F(HmPacketTest, FirmwareDownload_FailsIfPayloadExceedsChunkSize) {
 
 TEST_F(HmPacketTest, FirmwareDownload_ValidChunkUsesXorChecksumInsteadOfCrc8) {
     uint8_t data[4] = {0xAA, 0xBB, 0xCC, 0xDD};
-    HmPacket::WriteMultiFrameArgs args{0x02, data, 4};
+    HmPacket::WriteMultiFrameArgs args {0x02, data, 4};
 
     bool result = packet.begin(testIvSn, HmPacketId::FirmwareDownload, args, nullptr, getCallback());
 
@@ -107,15 +106,15 @@ TEST_F(HmPacketTest, FirmwareDownload_ValidChunkUsesXorChecksumInsteadOfCrc8) {
 }
 
 TEST_F(HmPacketTest, StatusAndCommand_NormalRequestIncludesAlarmIdAndCrc16) {
-    HmPacket::StatusCommandArgs args{0x0B, 0x1234};
+    HmPacket::StatusCommandArgs args {0x0B, 0x1234};
 
     bool result = packet.begin(testIvSn, HmPacketId::StatusAndCommand, args, nullptr, getCallback());
 
     ASSERT_TRUE(result);
     ASSERT_EQ(capturedPayload.size(), 27); // 24 payload + 2 CRC16 + 1 CRC8
 
-    EXPECT_EQ(capturedPayload[9], 0x80);   // AllFrames
-    EXPECT_EQ(capturedPayload[10], 0x0B);  // Sub-command
+    EXPECT_EQ(capturedPayload[9], 0x80);  // AllFrames
+    EXPECT_EQ(capturedPayload[10], 0x0B); // Sub-command
 
     EXPECT_EQ(capturedPayload[12], 0xAA);
     EXPECT_EQ(capturedPayload[13], 0xBB);
@@ -136,7 +135,7 @@ TEST_F(HmPacketTest, StatusAndCommand_NormalRequestIncludesAlarmIdAndCrc16) {
 }
 
 TEST_F(HmPacketTest, StatusAndCommand_RetransmitRequestOmitsCrc16) {
-    HmPacket::StatusCommandArgs args{0x83, 0x0000}; // Bit 0x80 set -> retransmit frame 3
+    HmPacket::StatusCommandArgs args {0x83, 0x0000}; // Bit 0x80 set -> retransmit frame 3
 
     bool result = packet.begin(testIvSn, HmPacketId::StatusAndCommand, args, nullptr, getCallback());
 
@@ -147,7 +146,7 @@ TEST_F(HmPacketTest, StatusAndCommand_RetransmitRequestOmitsCrc16) {
 }
 
 TEST_F(HmPacketTest, ControlCommand_ActivePowerLimitSetsSubCmd0x0BAndControlValue) {
-    HmPacket::ControlCommandArgs args{
+    HmPacket::ControlCommandArgs args {
         static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr),
         0x01900000 // e.g. 400W limit
     };
@@ -169,27 +168,27 @@ TEST_F(HmPacketTest, WriteGridProfile_MultiFrameAccumulatesCrc16AcrossFrames) {
     uint8_t frame2Data[4]  = {0x05, 0x06, 0x07, 0x08};
 
     // Frame 1 (initializes multiFrameCrc = 0xFFFF)
-    HmPacket::WriteMultiFrameArgs args1{0x01, frame1Data, 16};
+    HmPacket::WriteMultiFrameArgs args1 {0x01, frame1Data, 16};
     ASSERT_TRUE(packet.begin(testIvSn, HmPacketId::WriteGridProfile, args1, nullptr, getCallback()));
     ASSERT_EQ(capturedPayload.size(), 27); // 26 + 1 CRC8
     EXPECT_EQ(capturedPayload[9], 0x01);
 
     // Frame 2 (last frame has ALL_FRAMES bit 0x80 set -> appends accumulated CRC16)
-    HmPacket::WriteMultiFrameArgs args2{0x82, frame2Data, 4};
+    HmPacket::WriteMultiFrameArgs args2 {0x82, frame2Data, 4};
     ASSERT_TRUE(packet.begin(testIvSn, HmPacketId::WriteGridProfile, args2, nullptr, getCallback()));
     ASSERT_EQ(capturedPayload.size(), 17); // 10 header + 4 payload + 2 CRC16 + 1 CRC8
     EXPECT_EQ(capturedPayload[9], 0x82);
 
     // Calculate expected accumulated CRC16
     uint16_t expectedCrc = Util::crc16(frame1Data, 16, 0xFFFF);
-    expectedCrc = Util::crc16(frame2Data, 4, expectedCrc);
+    expectedCrc          = Util::crc16(frame2Data, 4, expectedCrc);
 
     EXPECT_EQ(capturedPayload[14], (expectedCrc >> 8) & 0xFF);
     EXPECT_EQ(capturedPayload[15], expectedCrc & 0xFF);
 }
 
 TEST_F(HmPacketTest, ChannelChange_SetsFrequencyBytesAndChannel) {
-    HmPacket::ChannelChangeArgs args{23};
+    HmPacket::ChannelChangeArgs args {23};
 
     bool result = packet.begin(testIvSn, HmPacketId::ChannelChange, args, nullptr, getCallback());
 
@@ -204,7 +203,7 @@ TEST_F(HmPacketTest, ChannelChange_SetsFrequencyBytesAndChannel) {
 
 TEST_F(HmPacketTest, UnknownPacketId_ReturnsFalse) {
     auto invalidPid = static_cast<HmPacketId>(0xFF);
-    bool result = packet.begin(testIvSn, invalidPid, HmPacket::EmptyArgs{}, nullptr, getCallback());
+    bool result     = packet.begin(testIvSn, invalidPid, HmPacket::EmptyArgs {}, nullptr, getCallback());
 
     EXPECT_FALSE(result);
     EXPECT_FALSE(callbackTriggered);
@@ -212,7 +211,7 @@ TEST_F(HmPacketTest, UnknownPacketId_ReturnsFalse) {
 
 TEST_F(HmPacketTest, WriteGridProfile_OversizedPayload) {
     uint8_t oversizedData[30] = {0xFF};
-    HmPacket::WriteMultiFrameArgs args{0x81, oversizedData, 25};
+    HmPacket::WriteMultiFrameArgs args {0x81, oversizedData, 25};
 
     bool result = packet.begin(testIvSn, HmPacketId::WriteGridProfile, args, nullptr, getCallback());
     EXPECT_FALSE(result);
@@ -220,19 +219,20 @@ TEST_F(HmPacketTest, WriteGridProfile_OversizedPayload) {
 }
 
 TEST_F(HmPacketTest, AnyPacket_IvSnIsNull) {
-    bool result = packet.begin(nullptr, HmPacketId::GetIvRFVersion, HmPacket::EmptyArgs{}, nullptr, getCallback());
+    bool result = packet.begin(nullptr, HmPacketId::GetIvRFVersion, HmPacket::EmptyArgs {}, nullptr, getCallback());
     EXPECT_FALSE(result);
 }
 
 TEST_F(HmPacketTest, MismatchedVariantArgs) {
     EXPECT_NO_THROW({
-        bool result = packet.begin(testIvSn, HmPacketId::ControlCommand, HmPacket::EmptyArgs{}, nullptr, getCallback());
+        bool result =
+            packet.begin(testIvSn, HmPacketId::ControlCommand, HmPacket::EmptyArgs {}, nullptr, getCallback());
         EXPECT_FALSE(result);
     });
 }
 
 TEST_F(HmPacketTest, ControlCommand_PowerOnOffTooHighCmd) {
-    HmPacket::ControlCommandArgs args{0x06, 0x12345678};
+    HmPacket::ControlCommandArgs args {0x06, 0x12345678};
 
     bool result = packet.begin(testIvSn, HmPacketId::ControlCommand, args, nullptr, getCallback());
 

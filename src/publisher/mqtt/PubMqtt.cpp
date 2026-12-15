@@ -323,9 +323,9 @@ bool PubMqtt::publish(const char* subTopic, const char* payload, bool retained, 
     else
         fullTopic = sTopic;
 
-    uint32_t time = millis();
+    uint32_t time           = millis();
     const uint16_t packetId = this->client.publish(fullTopic.c_str(), qos, retained, payload);
-    time = millis() - time;
+    time                    = millis() - time;
 
     // espMqttClientAsync returns 0 if the publish could not be queued.
     if (packetId == 0)
@@ -399,8 +399,8 @@ void PubMqtt::unsubscribeExtern(const std::string subTopic) {
 void PubMqtt::removeOwnSubscriptions() {
     for (const auto& own : this->ownTopics) {
         this->subscribedTopics.erase(std::remove_if(this->subscribedTopics.begin(), this->subscribedTopics.end(),
-                        [&own](const auto& entry) { return std::get<0>(entry) == own; }),
-            this->subscribedTopics.end());
+                                                    [&own](const auto& entry) { return std::get<0>(entry) == own; }),
+                                     this->subscribedTopics.end());
     }
     this->ownTopics.clear();
 }

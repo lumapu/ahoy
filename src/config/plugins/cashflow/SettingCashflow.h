@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSCASHFLOW_HPP__
-#define __SETTINGSCASHFLOW_HPP__
+    #define __SETTINGSCASHFLOW_HPP__
 
-#if defined(ENABLE_PLUGIN_CASHFLOW)
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingCashflow : public SettingBase {
     public:
@@ -24,12 +24,12 @@ class SettingCashflow : public SettingBase {
 
     public:
         bool enabled;
-//        bool log_over_webserial;
-//        bool log_over_mqtt;
-//        bool debug;
-//        bool mqttSendData;
+        //        bool log_over_webserial;
+        //        bool log_over_mqtt;
+        //        bool debug;
+        //        bool mqttSendData;
 };
 
-#endif /*ENABLE_PLUGIN_CASHFLOW*/
+    #endif /*ENABLE_PLUGIN_CASHFLOW*/
 
 #endif /*__SETTINGSCASHFLOW_HPP__*/

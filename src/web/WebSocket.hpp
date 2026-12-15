@@ -6,19 +6,19 @@
 #pragma once
 
 #ifndef __WEBSOCKET_HPP__
-#define __WEBSOCKET_HPP__
+    #define __WEBSOCKET_HPP__
 
-#include "appInterface.h"
-#include <ESPAsyncWebServer.h>
-#include "web/WebDependencies.hpp"
-#include "web/WebSerial.hpp"
+    #include "appInterface.h"
+    #include <ESPAsyncWebServer.h>
+    #include "web/WebDependencies.hpp"
+    #include "web/WebSerial.hpp"
 
-#include "dataManager/Subscriber/WebSubscriber.hpp"
-#include "dataManager/Subscriber/DashboardSubscriber.hpp"
+    #include "dataManager/Subscriber/WebSubscriber.hpp"
+    #include "dataManager/Subscriber/DashboardSubscriber.hpp"
 
-#if defined(ENABLE_PLUGIN_HISTORY)
-#include "plugins/history/History.h"
-#endif /*ENABLE_PLUGIN_HISTORY*/
+    #if defined(ENABLE_PLUGIN_HISTORY)
+        #include "plugins/history/History.h"
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 
 class SettingSystem;
 
@@ -39,46 +39,47 @@ class WebSocket {
         };
 
     public: /* types */
-
     public:
-        WebSocket(IApp *app, HmSystem *sys, AsyncWebSocket& ws, std::shared_ptr<HttpClientQueue> httpQueue);
+        WebSocket(IApp* app, HmSystem* sys, AsyncWebSocket& ws, std::shared_ptr<HttpClientQueue> httpQueue);
 
         void setup(WebDependencies dependencies, const SettingSystem& systemConfig);
         void loop();
         void setNetworkState(bool connected);
-        void onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t len);
-        void debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp, const DebugPrint::Function& function, const char* msg);
+        void onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data,
+                     size_t len);
+        void debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp,
+                              const DebugPrint::Function& function, const char* msg);
 
         void onInverterUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
         void onDashboardUpdate(std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data);
 
-        #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_POWERMETER)
+    #if defined(ENABLE_PLUGIN_POWERMETER)
         void payloadEventPowermeter();
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_CONSUMER)
+    #if defined(ENABLE_PLUGIN_CONSUMER)
         void payloadEventConsumer();
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_BATTERY)
+    #if defined(ENABLE_PLUGIN_BATTERY)
         void payloadEventBattery();
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_FORECAST)
+    #if defined(ENABLE_PLUGIN_FORECAST)
         void payloadEventForecast();
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_CASHFLOW)
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
         void payloadEventCashflow();
-        #endif
+    #endif
 
-        #if defined(ENABLE_PLUGIN_HISTORY)
+    #if defined(ENABLE_PLUGIN_HISTORY)
         void historyEvent(HistoryData::StorageType type);
-        #endif
+    #endif
 
     private:
         bool addSubscriber(WebsocketType type, uint32_t clientId);
@@ -87,8 +88,8 @@ class WebSocket {
         void sendSubscriber(WebsocketType sendType, const JsonDocument& doc);
 
     private:
-        IApp *app;
-        HmSystem *sys;
+        IApp* app;
+        HmSystem* sys;
         AsyncWebSocket& ws;
         std::shared_ptr<HttpClientQueue> httpQueue;
 
@@ -101,9 +102,9 @@ class WebSocket {
         uint32_t wsLastCleanup;
         size_t otaDiff;
 
-        #if defined (FEATURE_WEBSERIAL)
+    #if defined(FEATURE_WEBSERIAL)
         WebSerial webSerial;
-        #endif
+    #endif
 
         DataManagement::WebSubscriber liveSubscriber;
         DataManagement::DashboardSubscriber dashboardSubscriber;

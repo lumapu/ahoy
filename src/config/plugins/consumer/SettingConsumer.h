@@ -6,11 +6,11 @@
 #pragma once
 
 #ifndef __SETTINGSCONSUMER_HPP__
-#define __SETTINGSCONSUMER_HPP__
+    #define __SETTINGSCONSUMER_HPP__
 
-#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
 
-#include "config/SettingBase.h"
+        #include "config/SettingBase.h"
 
 class SettingConsumer : public SettingBase {
     public:
@@ -29,6 +29,6 @@ class SettingConsumer : public SettingBase {
         bool debug;
 };
 
-#endif /*ENABLE_PLUGIN_CONSUMER*/
+    #endif /*ENABLE_PLUGIN_CONSUMER*/
 
 #endif /*__SETTINGSCONSUMER_HPP__*/

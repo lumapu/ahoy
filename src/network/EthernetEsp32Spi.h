@@ -6,14 +6,14 @@
 #pragma once
 
 #ifndef __ETHERNETESP32SPI_HPP__
-#define __ETHERNETESP32SPI_HPP__
+    #define __ETHERNETESP32SPI_HPP__
 
-#if defined(ETHERNET)
-#include <Arduino.h>
-#include <esp_netif.h>
-#include <esp_log.h>
-#include <WiFiGeneric.h>
-#include "utils/SpiPatcher.h"
+    #if defined(ETHERNET)
+        #include <Arduino.h>
+        #include <esp_netif.h>
+        #include <esp_log.h>
+        #include <WiFiGeneric.h>
+        #include "utils/SpiPatcher.h"
 
 // Functions from WiFiGeneric
 void tcpipInit();
@@ -21,20 +21,19 @@ void add_esp_interface_netif(esp_interface_t interface, esp_netif_t* esp_netif);
 
 class EthernetEsp32Spi {
     public:
-
-        EthernetEsp32Spi() :
-            eth_handle(nullptr),
-            eth_netif(nullptr) {}
+        EthernetEsp32Spi()
+            : eth_handle(nullptr)
+            , eth_netif(nullptr) {}
 
         void begin(int8_t pin_miso, int8_t pin_mosi, int8_t pin_sclk, int8_t pin_cs, int8_t pin_int, int8_t pin_rst) {
-            if(nullptr != eth_handle)
+            if (nullptr != eth_handle)
                 return;
 
             // Prevent W5500 SPI error logging from entering console locks in the TCP/IP thread.
             // This masks the error log only; it does not fix SPI transmission failures.
             esp_log_level_set("w5500.mac", ESP_LOG_NONE);
 
-            if(-1 != pin_rst) {
+            if (-1 != pin_rst) {
                 gpio_reset_pin(static_cast<gpio_num_t>(pin_rst));
                 gpio_set_direction(static_cast<gpio_num_t>(pin_rst), GPIO_MODE_OUTPUT);
                 gpio_set_level(static_cast<gpio_num_t>(pin_rst), 0);
@@ -52,37 +51,35 @@ class EthernetEsp32Spi {
             gpio_reset_pin(static_cast<gpio_num_t>(pin_int));
             gpio_set_pull_mode(static_cast<gpio_num_t>(pin_int), GPIO_PULLUP_ONLY);
 
-            #if defined(CONFIG_IDF_TARGET_ESP32S3)
+        #if defined(CONFIG_IDF_TARGET_ESP32S3)
             mHostDevice = SPI3_HOST;
-            #else
+        #else
             mHostDevice = (14 == pin_sclk) ? SPI2_HOST : SPI3_HOST;
-            #endif
+        #endif
 
             mSpiPatcher = SpiPatcher::getInstance(mHostDevice, false);
             mSpiPatcher->initBus(pin_mosi, pin_miso, pin_sclk, SPI_DMA_CH_AUTO);
 
-            spi_device_interface_config_t devcfg = {
-                .command_bits = 16, // actually address phase
-                .address_bits = 8, // actually command phase
-                .dummy_bits = 0,
-                .mode = 0,
-                .duty_cycle_pos = 0,
-                .cs_ena_pretrans = 0, // only 0 supported
-                .cs_ena_posttrans = 0, // only 0 supported
-                .clock_speed_hz = 20000000, // stable with on OpenDTU Fusion Shield
-                .input_delay_ns = 0,
-                .spics_io_num = pin_cs,
-                .flags = 0,
-                .queue_size = 20,
-                .pre_cb = nullptr,
-                .post_cb = nullptr
-            };
+            spi_device_interface_config_t devcfg = {.command_bits     = 16, // actually address phase
+                                                    .address_bits     = 8,  // actually command phase
+                                                    .dummy_bits       = 0,
+                                                    .mode             = 0,
+                                                    .duty_cycle_pos   = 0,
+                                                    .cs_ena_pretrans  = 0,      // only 0 supported
+                                                    .cs_ena_posttrans = 0,      // only 0 supported
+                                                    .clock_speed_hz = 20000000, // stable with on OpenDTU Fusion Shield
+                                                    .input_delay_ns = 0,
+                                                    .spics_io_num   = pin_cs,
+                                                    .flags          = 0,
+                                                    .queue_size     = 20,
+                                                    .pre_cb         = nullptr,
+                                                    .post_cb        = nullptr};
 
             mSpiPatcher->addDevice(mHostDevice, &devcfg, &spi);
             mSpiPatcher->registerDevice(SpiPatcher::Device::W5500);
 
             // Reset sequence
-            if(-1 != pin_rst) {
+            if (-1 != pin_rst) {
                 delay(2); // W5500: RESET low for at least 2 ms
                 gpio_set_level(static_cast<gpio_num_t>(pin_rst), 1);
                 delay(10); // W5500: allow 10 ms after reset release
@@ -94,15 +91,15 @@ class EthernetEsp32Spi {
             ESP_ERROR_CHECK(tcpip_adapter_set_default_eth_handlers()); // ?
 
             eth_w5500_config_t w5500_config = ETH_W5500_DEFAULT_CONFIG(spi);
-            w5500_config.int_gpio_num = pin_int;
+            w5500_config.int_gpio_num       = pin_int;
 
-            eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
+            eth_mac_config_t mac_config   = ETH_MAC_DEFAULT_CONFIG();
             mac_config.rx_task_stack_size = 4096;
-            esp_eth_mac_t *mac = esp_eth_mac_new_w5500(&w5500_config, &mac_config);
+            esp_eth_mac_t* mac            = esp_eth_mac_new_w5500(&w5500_config, &mac_config);
 
             eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
-            phy_config.reset_gpio_num = -1;
-            esp_eth_phy_t *phy = esp_eth_phy_new_w5500(&phy_config);
+            phy_config.reset_gpio_num   = -1;
+            esp_eth_phy_t* phy          = esp_eth_phy_new_w5500(&phy_config);
 
             esp_eth_config_t eth_config = ETH_DEFAULT_CONFIG(mac, phy);
             ESP_ERROR_CHECK(esp_eth_driver_install(&eth_config, &eth_handle));
@@ -114,7 +111,7 @@ class EthernetEsp32Spi {
             ESP_ERROR_CHECK(esp_eth_ioctl(eth_handle, ETH_CMD_S_MAC_ADDR, mac_addr));
 
             esp_netif_config_t netif_config = ESP_NETIF_DEFAULT_ETH();
-            eth_netif = esp_netif_new(&netif_config);
+            eth_netif                       = esp_netif_new(&netif_config);
 
             ESP_ERROR_CHECK(esp_netif_attach(eth_netif, esp_eth_new_netif_glue(eth_handle)));
 
@@ -128,23 +125,22 @@ class EthernetEsp32Spi {
             uint8_t mac_addr[6];
             esp_eth_ioctl(eth_handle, ETH_CMD_G_MAC_ADDR, mac_addr);
             char mac_addr_str[19];
-            for(uint8_t i = 0; i < 6; i++) {
-                snprintf(&mac_addr_str[i*3], sizeof(mac_addr_str), "%02X", mac_addr[i]);
-                mac_addr_str[i*3+2] = ':';
+            for (uint8_t i = 0; i < 6; i++) {
+                snprintf(&mac_addr_str[i * 3], sizeof(mac_addr_str), "%02X", mac_addr[i]);
+                mac_addr_str[i * 3 + 2] = ':';
             }
             mac_addr_str[17] = '\0';
             return String(mac_addr_str);
         }
 
-
     private:
         esp_eth_handle_t eth_handle;
-        esp_netif_t *eth_netif;
+        esp_netif_t* eth_netif;
         spi_host_device_t mHostDevice;
         spi_device_handle_t spi;
-        SpiPatcher *mSpiPatcher;
+        SpiPatcher* mSpiPatcher;
 };
 
-#endif /*ETHERNET_W5500*/
+    #endif /*ETHERNET_W5500*/
 
 #endif /*__ETHERNETESP32SPI_HPP__*/

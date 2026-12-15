@@ -13,14 +13,11 @@
 namespace DataManagement {
 
 DataRegistry::DataRegistry()
-    : subscribers {std::make_shared<const SubscriberList>()}
-{
+    : subscribers {std::make_shared<const SubscriberList>()} {
     mutex = xSemaphoreCreateMutex();
 }
 
-DataRegistry::~DataRegistry() {
-    vSemaphoreDelete(mutex);
-}
+DataRegistry::~DataRegistry() { vSemaphoreDelete(mutex); }
 
 bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t ttl, uint32_t currentTime) {
     if (currentTime == 1)
@@ -30,50 +27,49 @@ bool DataRegistry::update(const SubscriptionTopic& topic, float value, uint32_t 
         return false;
 
     bool valueChanged = false;
-    bool isNewKey = false;
+    bool isNewKey     = false;
 
     auto it = data.find(topic);
     if (it != data.end()) {
         DataPoint& existing = it->second;
 
         // Check for value change
-        if ((topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter))
-            || (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)))
-        {
-            auto field = static_cast<AhoyLib::InverterField>(topic.field);
+        if ((topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Inverter)) ||
+            (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum))) {
+            auto field   = static_cast<AhoyLib::InverterField>(topic.field);
             valueChanged = hasValueChanged(field, existing.value, value);
         } else
             valueChanged = (existing.value != value);
 
         existing.timestamp = currentTime;
-        existing.ttl = ttl;
+        existing.ttl       = ttl;
 
         if (valueChanged) {
-            existing.value = value;
+            existing.value               = value;
             existing.lastChangeTimestamp = currentTime;
-            existing.wasResent = false;
+            existing.wasResent           = false;
         } else {
             uint32_t ts = Timer.getTimestamp();
 
-            if(existing.ttl != DataPoint::Infinity) {
-                if(existing.lastChangeTimestamp <= (ts - existing.ttl * FactorResentTtl)) {
-                    existing.wasResent = true;
+            if (existing.ttl != DataPoint::Infinity) {
+                if (existing.lastChangeTimestamp <= (ts - existing.ttl * FactorResentTtl)) {
+                    existing.wasResent           = true;
                     existing.lastChangeTimestamp = ts;
-                    valueChanged = true; // send new value to subscribers
+                    valueChanged                 = true; // send new value to subscribers
                 }
             }
         }
     } else {
-        isNewKey = true;
+        isNewKey     = true;
         valueChanged = true;
 
         DataPoint newPoint;
-        newPoint.value = value;
-        newPoint.timestamp = currentTime;
+        newPoint.value               = value;
+        newPoint.timestamp           = currentTime;
         newPoint.lastChangeTimestamp = currentTime;
-        newPoint.ttl = ttl;
+        newPoint.ttl                 = ttl;
 
-        //Log.info("set: %d -> %d: %.2f", (uint8_t)topic.field, (uint8_t)topic.subCategory, (float) newPoint.value);
+        // Log.info("set: %d -> %d: %.2f", (uint8_t)topic.field, (uint8_t)topic.subCategory, (float) newPoint.value);
         data[topic] = newPoint;
     }
 
@@ -91,7 +87,7 @@ bool DataRegistry::get(const SubscriptionTopic& topic, DataPoint& out) const {
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
         return false;
 
-    auto it = data.find(topic);
+    auto it    = data.find(topic);
     bool found = (it != data.end());
 
     if (found) {
@@ -108,7 +104,7 @@ void DataRegistry::getAll(const SubscriptionTopic& triggerTopic, GetAllCb cb) co
         return;
 
     for (const auto& [topic, dataPoint] : data) {
-        if(!topic.matches(triggerTopic))
+        if (!topic.matches(triggerTopic))
             continue;
 
         cb(topic, dataPoint);
@@ -159,7 +155,7 @@ bool DataRegistry::addSubscriber(IDataSubscriber* subscriber) {
     list->reserve(list->size() + 1);
 
     SubscriberEntry entry;
-    entry.subscriber = subscriber;
+    entry.subscriber    = subscriber;
     entry.subscriptions = subscriber->getSubscriptions();
 
     list->push_back(std::move(entry));
@@ -179,9 +175,7 @@ bool DataRegistry::removeSubscriber(IDataSubscriber* subscriber) {
         return false;
 
     auto it = std::find_if(subscribers->begin(), subscribers->end(),
-        [subscriber](const SubscriberEntry& entry) {
-            return entry.subscriber == subscriber;
-        });
+                           [subscriber](const SubscriberEntry& entry) { return entry.subscriber == subscriber; });
 
     bool found = (it != subscribers->end());
 
@@ -200,7 +194,8 @@ bool DataRegistry::removeSubscriber(IDataSubscriber* subscriber) {
     return found;
 }
 
-std::vector<SubscriptionTopic> DataRegistry::getExpiredKeys(uint32_t currentTime, const SubscriptionTopic& filter) const {
+std::vector<SubscriptionTopic> DataRegistry::getExpiredKeys(uint32_t currentTime,
+                                                            const SubscriptionTopic& filter) const {
     std::vector<SubscriptionTopic> expiredKeys;
 
     if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
@@ -210,7 +205,7 @@ std::vector<SubscriptionTopic> DataRegistry::getExpiredKeys(uint32_t currentTime
 
     for (const auto& pair : data) {
         const SubscriptionTopic& topic = pair.first;
-        const DataPoint& data = pair.second;
+        const DataPoint& data          = pair.second;
 
         if (useFilter && !topic.matches(filter))
             continue;
@@ -245,14 +240,14 @@ void DataRegistry::clear() {
 }
 
 void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataPoint& data, bool withMutex) const {
-    if(withMutex) {
+    if (withMutex) {
         if (xSemaphoreTake(mutex, portMAX_DELAY) != pdTRUE)
             return;
     }
 
     std::shared_ptr<const SubscriberList> list = subscribers;
 
-    if(withMutex)
+    if (withMutex)
         xSemaphoreGive(mutex);
 
     for (const auto& entry : *list) {
@@ -266,12 +261,10 @@ void DataRegistry::notifySubscribers(const SubscriptionTopic& topic, const DataP
 }
 
 void DataRegistry::sortSubscribers(SubscriberList& list) {
-    std::sort(list.begin(), list.end(),
-        [](const SubscriberEntry& a, const SubscriberEntry& b) {
-            return compareSubscriberPriority(a.subscriber, b.subscriber);
-        });
+    std::sort(list.begin(), list.end(), [](const SubscriberEntry& a, const SubscriberEntry& b) {
+        return compareSubscriberPriority(a.subscriber, b.subscriber);
+    });
 }
-
 
 bool DataRegistry::hasValueChanged(AhoyLib::InverterField field, float oldValue, float newValue) {
     using Field = AhoyLib::InverterField;

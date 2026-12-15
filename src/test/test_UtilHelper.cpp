@@ -15,13 +15,13 @@
 #include "utils/helper.cpp"
 
 namespace {
-    class ScopedTimezone {
+class ScopedTimezone {
     public:
-        explicit ScopedTimezone(const char *tz) {
-            const char *old = std::getenv("TZ");
+        explicit ScopedTimezone(const char* tz) {
+            const char* old = std::getenv("TZ");
             if (old != nullptr) {
                 hadOld_ = true;
-                oldTz_ = old;
+                oldTz_  = old;
             }
             setenv("TZ", tz, 1);
             tzset();
@@ -37,18 +37,18 @@ namespace {
         }
 
     private:
-        bool hadOld_{false};
-        std::string oldTz_{};
-    };
+        bool hadOld_ {false};
+        std::string oldTz_ {};
+};
 
-    class HelperTest : public ::testing::Test {
+class HelperTest : public ::testing::Test {
     protected:
         void SetUp() override {
             // Ensure deterministic timezone behavior across all time formatting tests
             setenv("TZ", "UTC0", 1);
             tzset();
         }
-    };
+};
 } // namespace
 
 //-----------------------------------------------------------------------------
@@ -63,7 +63,7 @@ TEST_F(HelperTest, CheckMaskEvaluatesBitmasksAccurately) {
 }
 
 TEST_F(HelperTest, CopyU32MacrosSerializeBytesInExpectedOrder) {
-    uint8_t buf[4] = {0u, 0u, 0u, 0u};
+    uint8_t buf[4]     = {0u, 0u, 0u, 0u};
     const uint32_t val = 0x12345678u;
 
     CP_U32_LittleEndian(buf, val);
@@ -228,7 +228,7 @@ TEST_F(HelperTest, ToStringPrecFormatsFloatsAndHandlesInvalidPrecision) {
 
 TEST_F(HelperTest, GetMaxAllocHeapRespectsReserve) {
 #if defined(ESP32)
-    const uint32_t freeDefault = ah::getMaxAllocHeap();
+    const uint32_t freeDefault     = ah::getMaxAllocHeap();
     const uint32_t freeZeroReserve = ah::getMaxAllocHeap(0);
     EXPECT_GE(freeZeroReserve, freeDefault);
 
@@ -254,13 +254,13 @@ TEST_F(HelperTest, ReadTemperatureReturnsValidReading) {
 
 TEST_F(HelperTest, StatelessHelpersAreThreadSafeUnderConcurrentLoad) {
     constexpr size_t kNumThreads = 4u;
-    constexpr int kIterations = 250;
+    constexpr int kIterations    = 250;
     std::vector<std::thread> workers;
     workers.reserve(kNumThreads);
 
     for (size_t t = 0u; t < kNumThreads; ++t) {
         workers.emplace_back([t]() {
-            uint8_t ip[4] = {0u, 0u, 0u, 0u};
+            uint8_t ip[4]  = {0u, 0u, 0u, 0u};
             char ipStr[16] = {0};
 
             for (int i = 0; i < kIterations; ++i) {
@@ -272,14 +272,13 @@ TEST_F(HelperTest, StatelessHelpersAreThreadSafeUnderConcurrentLoad) {
                 EXPECT_STREQ(ipStr, "10.20.30.40");
 
                 EXPECT_EQ(ah::Serial2u64("114182012345"), 0x0000114182012345ULL);
-                EXPECT_EQ(ah::to_string_prec(static_cast<float>(t) + 0.25f, 2),
-                          std::to_string(t) + ".25");
+                EXPECT_EQ(ah::to_string_prec(static_cast<float>(t) + 0.25f, 2), std::to_string(t) + ".25");
                 EXPECT_EQ(ah::getTimeOffset(1700000000), 0);
             }
         });
     }
 
-    for (auto &worker : workers) {
+    for (auto& worker : workers) {
         worker.join();
     }
 }

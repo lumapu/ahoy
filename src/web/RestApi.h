@@ -18,29 +18,29 @@
         #include <ETH.h>
     #endif
 
-#include "utils/DebugPrint.hpp"
-#include "appInterface.h"
-#include "hm/HmSystem.hpp"
-#include "hm/AhoyAlarmParser.hpp"
-#include "utils/helper.h"
-#include "utils/Scheduler.hpp"
-#if defined(ENABLE_UTIL_RTC)
-#include "utils/rtc.h"
-#endif
-#if defined(ENABLE_UTIL_I2C)
-#include "utils/i2c.h"
-#endif
-#if defined(ESP32)
-#include "utils/SpiPatcher.h"
-#endif
-#include "utils/HttpClient/HttpClientQueue.hpp"
-#include "lang.h"
-#include "version.h"
-#include "web/WebDependencies.hpp"
-#include "web/Theme.h"
-#include "web/RadioQuality.hpp"
-#include "dataManager/Subscriber/RestApiHelper.hpp"
-#include "hm/common/ParserHelper.hpp"
+    #include "utils/DebugPrint.hpp"
+    #include "appInterface.h"
+    #include "hm/HmSystem.hpp"
+    #include "hm/AhoyAlarmParser.hpp"
+    #include "utils/helper.h"
+    #include "utils/Scheduler.hpp"
+    #if defined(ENABLE_UTIL_RTC)
+        #include "utils/rtc.h"
+    #endif
+    #if defined(ENABLE_UTIL_I2C)
+        #include "utils/i2c.h"
+    #endif
+    #if defined(ESP32)
+        #include "utils/SpiPatcher.h"
+    #endif
+    #include "utils/HttpClient/HttpClientQueue.hpp"
+    #include "lang.h"
+    #include "version.h"
+    #include "web/WebDependencies.hpp"
+    #include "web/Theme.h"
+    #include "web/RadioQuality.hpp"
+    #include "dataManager/Subscriber/RestApiHelper.hpp"
+    #include "hm/common/ParserHelper.hpp"
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         #include "plugins/zeroExport/ZeroExport.h"
@@ -86,12 +86,12 @@ class RestApi {
             mHeapFrag       = 0;
         }
 
-        void setup(Settings *settings, WebDependencies dependencies) {
-            this->settings = settings;
-            mConfig   = &settings->cfg;
+        void setup(Settings* settings, WebDependencies dependencies) {
+            this->settings     = settings;
+            mConfig            = &settings->cfg;
             this->dependencies = dependencies;
-            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest *request) { })
-                .onBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest* request) {})
+                .onBody([this](AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
                     onApiPostBody(request, data, len, index, total);
                 });
             this->webServer->on("/api", HTTP_GET, [this](AsyncWebServerRequest* request) { onApi(request); });
@@ -137,31 +137,42 @@ class RestApi {
             JsonObject root = responseDoc.to<JsonObject>();
 
             String path = request->url().substring(5);
-            if(path == "system") getSysInfo(request, root);
-            else if(path == "serial") getSerial(request, root);
-            else if(path == "update") getUpdate(request, root);
-            else if(path == "generic") getGeneric(request, root);
-            else if(path == "inverter/list") getInverterList(request, root);
-            #if defined(ENABLE_PLUGIN_POWERMETER)
-            else if(path == "powermeter") getPowermeter(request, root);
-            #endif
-            #if defined(ENABLE_PLUGIN_CONSUMER)
-            else if(path == "consumer") getConsumer(request, root);
-            #endif
-            #if defined(ENABLE_PLUGIN_BATTERY)
-            else if(path == "battery") getBattery(request, root);
-            #endif
-            #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-            else if(path == "zeroexport") getZeroExport(request, root);
-            #endif
-            #if defined(ENABLE_PLUGIN_FORECAST)
-            else if(path == "forecast") getForecast(request, root);
-            #endif
-            #if defined(ENABLE_PLUGIN_CASHFLOW)
-            else if(path == "cashflow") getCashflow(request, root);
-            #endif
-            #if defined(ENABLE_UTIL_I2C)
-            else if(path == "i2c/status") {
+            if (path == "system")
+                getSysInfo(request, root);
+            else if (path == "serial")
+                getSerial(request, root);
+            else if (path == "update")
+                getUpdate(request, root);
+            else if (path == "generic")
+                getGeneric(request, root);
+            else if (path == "inverter/list")
+                getInverterList(request, root);
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+            else if (path == "powermeter")
+                getPowermeter(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+            else if (path == "consumer")
+                getConsumer(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
+            else if (path == "battery")
+                getBattery(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+            else if (path == "zeroexport")
+                getZeroExport(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+            else if (path == "forecast")
+                getForecast(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+            else if (path == "cashflow")
+                getCashflow(request, root);
+    #endif
+    #if defined(ENABLE_UTIL_I2C)
+            else if (path == "i2c/status") {
                 root["display_3c"] = false;
                 root["display_3d"] = false;
                 if (I2C::instance().isInitialized() && I2C::instance().lock(pdMS_TO_TICKS(200))) {
@@ -171,22 +182,23 @@ class RestApi {
                     root["display_3d"] = (Wire.endTransmission() == 0);
                     I2C::instance().unlock();
                 }
-                #if defined(ENABLE_UTIL_RTC)
+        #if defined(ENABLE_UTIL_RTC)
                 uint32_t timestamp = 0;
-                float temperature = 0;
+                float temperature  = 0;
                 bool lostPower = false, eepromFound = false;
                 const bool available = RTC::instance().readDiagnostics(timestamp, temperature, lostPower, eepromFound);
-                root["available"] = available;
+                root["available"]    = available;
                 if (available) {
-                    root["timestamp"] = timestamp;
+                    root["timestamp"]   = timestamp;
                     root["temperature"] = temperature;
-                    root["lost_power"] = lostPower;
-                    root["eeprom"] = eepromFound;
+                    root["lost_power"]  = lostPower;
+                    root["eeprom"]      = eepromFound;
                 }
-                #endif
+        #endif
             }
-            #endif
-            else if(path == "setup/getip") getIp(root);
+    #endif
+            else if (path == "setup/getip")
+                getIp(root);
             else {
                 handlePathWithId(path, "inverter/id/", root,
                                  [this, &root](uint8_t id) { return getInverter(root, id); });
@@ -245,7 +257,8 @@ class RestApi {
                     else if (path == "setup")
                         doc = apiSetup(obj, request->client()->remoteIP().toString().c_str()
     #if defined(AHOY_MULTILINGUAL)
-                                       , request
+                                                ,
+                                       request
     #endif
                         );
                     else {
@@ -700,12 +713,12 @@ class RestApi {
                 if ((iv->lastAlarm[pos].start == 0) && (iv->lastAlarm[pos].end == 0))
                     continue;
 
-                alarm[arrIdx][F("id")]    = iv->lastAlarm[pos].id;
-                alarm[arrIdx][F("code")]  = iv->lastAlarm[pos].code;
+                alarm[arrIdx][F("id")]     = iv->lastAlarm[pos].id;
+                alarm[arrIdx][F("code")]   = iv->lastAlarm[pos].code;
                 alarm[arrIdx][F("seqIdx")] = iv->lastAlarm[pos].seqIdx;
-                alarm[arrIdx][F("str")]   = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration());
-                alarm[arrIdx][F("start")] = iv->lastAlarm[pos].start;
-                alarm[arrIdx][F("end")]   = iv->lastAlarm[pos].end;
+                alarm[arrIdx][F("str")]    = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration());
+                alarm[arrIdx][F("start")]  = iv->lastAlarm[pos].start;
+                alarm[arrIdx][F("end")]    = iv->lastAlarm[pos].end;
                 arrIdx++;
             }
 
@@ -774,7 +787,7 @@ class RestApi {
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->dependencies.powermeter->forEachCfg([cfgArr](PowermeterCfg& cfg) {
-                JsonObject cfgObj = cfgArr.add<JsonObject>();
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")]    = cfg.name;
                 return true;
@@ -812,7 +825,7 @@ class RestApi {
             JsonArray grpArr = obj[F("groups")].to<JsonArray>();
 
             this->dependencies.zeroExport->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
-                JsonObject grpObj = grpArr.add<JsonObject>();
+                JsonObject grpObj    = grpArr.add<JsonObject>();
                 grpObj[F("enabled")] = grp.enabled;
                 grpObj[F("name")]    = grp.name;
 
@@ -840,7 +853,7 @@ class RestApi {
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->dependencies.battery->forEachCfg([cfgArr](BatteryCfg& cfg) {
-                JsonObject cfgObj = cfgArr.add<JsonObject>();
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")]    = cfg.name;
                 return true;
@@ -859,7 +872,7 @@ class RestApi {
             JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
             this->dependencies.forecast->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
-                JsonObject cfgObj = cfgArr.add<JsonObject>();
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
                 cfgObj[F("enabled")] = cfg.enabled;
                 cfgObj[F("name")]    = cfg.name;
                 return true;
@@ -1087,15 +1100,15 @@ class RestApi {
         void getDashboard(JsonObject obj, const char* clientIP) {
             getGeneric(nullptr, obj[F("generic")].to<JsonObject>(), clientIP);
             const auto [sunrise, sunset] = this->app->getSunriseSunSet();
-            obj["ts_sunrise"]         = sunrise;
-            obj["ts_sunset"]          = sunset;
-            obj["ts_offsSr"]          = mConfig->sun.offsetSecMorning;
-            obj["ts_offsSs"]          = mConfig->sun.offsetSecEvening;
+            obj["ts_sunrise"]            = sunrise;
+            obj["ts_sunset"]             = sunset;
+            obj["ts_offsSr"]             = mConfig->sun.offsetSecMorning;
+            obj["ts_offsSs"]             = mConfig->sun.offsetSecEvening;
 
             JsonArray note  = obj[F("notification")].to<JsonArray>();
             JsonArray ivArr = obj[F("inverter")].to<JsonArray>();
             this->sys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
-                JsonObject ivObj        = ivArr.add<JsonObject>();
+                JsonObject ivObj     = ivArr.add<JsonObject>();
                 ivObj["id"]          = iv->getIndex();
                 ivObj["enabled"]     = (bool)iv->enable;
                 ivObj["name"]        = iv->name;
@@ -1124,7 +1137,7 @@ class RestApi {
                     snprintf(info, 50, "%s (%d)",
                              AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration()).c_str(),
                              iv->lastAlarm[pos].code);
-                    JsonObject noteObj    = note.add<JsonObject>();
+                    JsonObject noteObj = note.add<JsonObject>();
                     noteObj["type"]    = String("alarm");
                     noteObj["iv_name"] = iv->name;
                     noteObj["info"]    = String(info);
@@ -1265,9 +1278,9 @@ class RestApi {
     #if defined(ENABLE_PLUGIN_BATTERY)
                 else if (cmd == "bat_state_toggle") {
                     jsonOut[F("id")] = jsonIn[F("id")];
-                    BatteryCfg* cfg = this->dependencies.battery->findCfgById((uint8_t)jsonIn[F("id")]);
-                    if(nullptr != cfg) {
-                        cfg->state = toTristate(jsonIn[F("val")]);
+                    BatteryCfg* cfg  = this->dependencies.battery->findCfgById((uint8_t)jsonIn[F("id")]);
+                    if (nullptr != cfg) {
+                        cfg->state        = toTristate(jsonIn[F("val")]);
                         jsonOut[F("val")] = toBool(cfg->state);
                     }
                 }
@@ -1293,29 +1306,34 @@ class RestApi {
                             bool relative = false;
                             bool validCmd = true;
 
-                            if (cmd == "limit_persistent_relative")         { type = RelativPersistent;    relative = true; }
-                            else if (cmd == "limit_nonpersistent_relative") { type = RelativNonPersistent; relative = true; }
-                            else if (cmd == "limit_persistent_absolute")    { type = AbsolutPersistent; }
-                            else if (cmd == "limit_nonpersistent_absolute") { type = AbsolutNonPersistent; }
-                            else {
+                            if (cmd == "limit_persistent_relative") {
+                                type     = RelativPersistent;
+                                relative = true;
+                            } else if (cmd == "limit_nonpersistent_relative") {
+                                type     = RelativNonPersistent;
+                                relative = true;
+                            } else if (cmd == "limit_persistent_absolute") {
+                                type = AbsolutPersistent;
+                            } else if (cmd == "limit_nonpersistent_absolute") {
+                                type = AbsolutNonPersistent;
+                            } else {
                                 validCmd = false;
                             }
 
                             if (!validCmd) {
                                 jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
-                                retval = false;
+                                retval              = false;
                             } else {
                                 const JsonVariantConst value = jsonIn["val"];
-                                const float limit = value.as<float>();
-                                const float maxLimit = relative ? 100.0f : 6553.5f;
+                                const float limit            = value.as<float>();
+                                const float maxLimit         = relative ? 100.0f : 6553.5f;
 
                                 if (!value.is<float>() || !std::isfinite(limit) || limit < 1.0f || limit > maxLimit) {
                                     jsonOut[F("error")] = F("ERR_LIMIT_INVALID");
-                                    retval = false;
+                                    retval              = false;
                                 } else {
-                                    iv->powerLimitSetPoint = {
-                                        static_cast<uint16_t>(std::round(limit * 10.0f)), type};
-                                    devCtrl = HmSubControlCmd::ActivePowerContr;
+                                    iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(limit * 10.0f)), type};
+                                    devCtrl                = HmSubControlCmd::ActivePowerContr;
                                 }
                             }
                         } else if (cmd == "dev") {
@@ -1344,7 +1362,8 @@ class RestApi {
 
         JsonDocument* apiSetup(JsonObject jsonIn, const char* clientIP
     #if defined(AHOY_MULTILINGUAL)
-                               , AsyncWebServerRequest* request = nullptr
+                               ,
+                               AsyncWebServerRequest* request = nullptr
     #endif
         ) {
             const String cmd  = jsonIn["cmd"];
@@ -1382,9 +1401,9 @@ class RestApi {
                 else if (cmd == F("save_wifi")) {
                     this->app->setWifiCredentials(jsonIn);
                 } else if (cmd == "set_dtu_pwd") {
-                    #if defined (AHOY_MULTILINGUAL)
+    #if defined(AHOY_MULTILINGUAL)
                     mConfig->sys.language = jsonIn["lang"].as<std::string>();
-                    #endif
+    #endif
                     retval = this->app->setDtuPassword(jsonIn["pwd"]);
                 } else if (cmd == "set_privacy") {
                     mConfig->sys.onlineUpdate        = jsonIn["online"];

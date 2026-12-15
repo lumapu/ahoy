@@ -95,7 +95,7 @@ WebServer::WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> 
     , mInverterFirmwareUploadBytes {0}
     , mInverterFirmwareUploadName {}
 #endif
-    {
+{
 }
 
 void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
@@ -104,67 +104,103 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
     // public resources
     mWeb.on("/health-check", HTTP_HEAD, [](AsyncWebServerRequest* request) { request->send(200); });
     mWeb.on("/generate_204", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
-    mWeb.on("/favicon.ico", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeIcon, favicon_ico, favicon_ico_len); });
+    mWeb.on("/favicon.ico", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeIcon, favicon_ico, favicon_ico_len); });
     mWeb.onNotFound([this](AsyncWebServerRequest* request) { showNotFound(request); });
 
     mWeb.on("/login", HTTP_ANY, [this](AsyncWebServerRequest* request) { onLogin(request); });
     mWeb.on("/logout", HTTP_GET, [this](AsyncWebServerRequest* request) { onLogout(request); });
     mWeb.on("/colors.css", HTTP_GET, [this](AsyncWebServerRequest* request) { onColor(request); });
-    mWeb.on("/style.css", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeCss, style_css, style_css_len); });
-    mWeb.on("/api.js", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJavascript, api_js, api_js_len); });
+    mWeb.on("/style.css", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeCss, style_css, style_css_len); });
+    mWeb.on("/api.js", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJavascript, api_js, api_js_len); });
 
 #ifdef AHOY_MULTILINGUAL
-    mWeb.on("/i18n.js", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJavascript, i18n_js, i18n_js_len); });
-    mWeb.on("/i18n/en.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_en_json, i18n_en_json_len); });
-    mWeb.on("/i18n/de.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_de_json, i18n_de_json_len); });
-    mWeb.on("/i18n/fr.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_fr_json, i18n_fr_json_len); });
-    mWeb.on("/i18n/nl.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_nl_json, i18n_nl_json_len); });
+    mWeb.on("/i18n.js", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJavascript, i18n_js, i18n_js_len); });
+    mWeb.on("/i18n/en.json", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_en_json, i18n_en_json_len); });
+    mWeb.on("/i18n/de.json", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_de_json, i18n_de_json_len); });
+    mWeb.on("/i18n/fr.json", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_fr_json, i18n_fr_json_len); });
+    mWeb.on("/i18n/nl.json", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, i18n_nl_json, i18n_nl_json_len); });
 #endif
 
     // basic pages
     mWeb.on("/", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, true); });
     mWeb.on("/index", HTTP_GET, [this](AsyncWebServerRequest* request) { onIndex(request, false); });
-    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len); });
-    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len); });
+    mWeb.on("/setup", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskSetup, setup_html, setup_html_len);
+    });
+    mWeb.on("/live", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, visualization_html, visualization_html_len);
+    });
     mWeb.on("/wizard", HTTP_GET, [this](AsyncWebServerRequest* request) { onWizard(request); });
     mWeb.on("/reboot", HTTP_ANY, [this](AsyncWebServerRequest* request) { onReboot(request); });
-    mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len); });
-    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len); });
-    mWeb.on("/about", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeHtml, about_html, about_html_len); });
+    mWeb.on("/system", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskSystem, system_html, system_html_len);
+    });
+    mWeb.on("/serial", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskSerial, serial_html, serial_html_len);
+    });
+    mWeb.on("/about", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeHtml, about_html, about_html_len); });
     mWeb.on("/debug", HTTP_GET, [this](AsyncWebServerRequest* request) { onDebug(request); });
 
     // API & metrics
-    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, grid_info_json, grid_info_json_len); });
-    mWeb.on("/zones.json", HTTP_GET, [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, zones_json, zones_json_len); });
-    #ifdef ENABLE_PROMETHEUS_EP
-        mWeb.on("/metrics", HTTP_ANY, [this](AsyncWebServerRequest* request) { showMetrics(request); });
-    #endif
+    mWeb.on("/grid_info.json", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        getResource(request, TypeJson, grid_info_json, grid_info_json_len);
+    });
+    mWeb.on("/zones.json", HTTP_GET,
+            [this](AsyncWebServerRequest* request) { getResource(request, TypeJson, zones_json, zones_json_len); });
+#ifdef ENABLE_PROMETHEUS_EP
+    mWeb.on("/metrics", HTTP_ANY, [this](AsyncWebServerRequest* request) { showMetrics(request); });
+#endif
 
     // plugins
 #if defined(ENABLE_PLUGIN_HISTORY)
-    mWeb.on("/history", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len); });
+    mWeb.on("/history", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskHistory, history_html, history_html_len);
+    });
 #endif
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-    mWeb.on("/zeroexport", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len); });
+    mWeb.on("/zeroexport", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, zeroexport_html, zeroexport_html_len);
+    });
 #endif
 #if defined(ENABLE_PLUGIN_POWERMETER)
-    mWeb.on("/powermeter", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len); });
+    mWeb.on("/powermeter", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, powermeter_html, powermeter_html_len);
+    });
 #endif
 #if defined(ENABLE_PLUGIN_CONSUMER)
-    mWeb.on("/consumer", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len); });
+    mWeb.on("/consumer", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, consumer_html, consumer_html_len);
+    });
 #endif
 #if defined(ENABLE_PLUGIN_BATTERY)
-    mWeb.on("/battery", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len); });
+    mWeb.on("/battery", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, battery_html, battery_html_len);
+    });
 #endif
 #if defined(ENABLE_PLUGIN_FORECAST)
-    mWeb.on("/forecast", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len); });
+    mWeb.on("/forecast", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, forecast_html, forecast_html_len);
+    });
 #endif
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-    mWeb.on("/cashflow", HTTP_ANY, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len); });
+    mWeb.on("/cashflow", HTTP_ANY, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskLive, cashflow_html, cashflow_html_len);
+    });
 #endif
 
     // update / uploads
-    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) { getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len); });
+    mWeb.on("/update", HTTP_GET, [this](AsyncWebServerRequest* request) {
+        getPage(request, SettingSystem::ProtectionMaskUpdate, update_html, update_html_len);
+    });
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
     mWeb.on("/api/iv_fwupdate/status", HTTP_GET,
             [this](AsyncWebServerRequest* request) { onInverterFirmwareStatus(request); });
@@ -196,11 +232,8 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
             doUploadBody(filename, index, data, len, final);
         });
 
-
     this->ws.onEvent([this](AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg,
-                            uint8_t* data, size_t len) {
-        webSocket.onEvent(server, client, type, arg, data, len);
-    });
+                            uint8_t* data, size_t len) { webSocket.onEvent(server, client, type, arg, data, len); });
 
     this->webSocket.setup(dependencies, mConfig->sys);
 
@@ -208,7 +241,6 @@ void WebServer::setup(Settings::Config* config, WebDependencies dependencies) {
     mWeb.begin();
 
     this->ws.textAll("{}");
-
 }
 
 void WebServer::debugLogCallback(const DebugPrint::Level& level, const uint64_t& timestamp,
@@ -342,7 +374,7 @@ void WebServer::getPage(AsyncWebServerRequest* request, uint16_t mask, const uin
     getResource(request, TypeHtml, zipped, len);
 }
 
-void WebServer::getResource(AsyncWebServerRequest *request, const char* type, const uint8_t* zipped, uint32_t len) {
+void WebServer::getResource(AsyncWebServerRequest* request, const char* type, const uint8_t* zipped, uint32_t len) {
     if (type == TypeHtml && request->method() == HTTP_GET && request->url() != "/generate_204" &&
         !mConfig->sys.adminPwd.empty() &&
         !mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true))
@@ -400,7 +432,7 @@ void WebServer::onLogin(AsyncWebServerRequest* request) {
 
     if (request->args() > 0 && request->hasArg("pwd")) {
         String pwdArg = request->arg("pwd");
-        bool unlock = false;
+        bool unlock   = false;
 
         if (mConfig->sys.adminPwd.compare(pwdArg.c_str()) == 0)
             unlock = true;
@@ -530,45 +562,31 @@ AsyncWebServerResponse* WebServer::beginResponse(AsyncWebServerRequest* request,
 }
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-void WebServer::payloadEventZeroExport() {
-    this->webSocket.payloadEventZeroExport();
-}
+void WebServer::payloadEventZeroExport() { this->webSocket.payloadEventZeroExport(); }
 #endif
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
-void WebServer::payloadEventPowermeter() {
-    this->webSocket.payloadEventPowermeter();
-}
+void WebServer::payloadEventPowermeter() { this->webSocket.payloadEventPowermeter(); }
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
-void WebServer::payloadEventConsumer() {
-    this->webSocket.payloadEventConsumer();
-}
+void WebServer::payloadEventConsumer() { this->webSocket.payloadEventConsumer(); }
 #endif
 
 #if defined(ENABLE_PLUGIN_BATTERY)
-void WebServer::payloadEventBattery() {
-    this->webSocket.payloadEventBattery();
-}
+void WebServer::payloadEventBattery() { this->webSocket.payloadEventBattery(); }
 #endif
 
 #if defined(ENABLE_PLUGIN_FORECAST)
-void WebServer::payloadEventForecast() {
-    this->webSocket.payloadEventForecast();
-}
+void WebServer::payloadEventForecast() { this->webSocket.payloadEventForecast(); }
 #endif
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-void WebServer::payloadEventCashflow() {
-    this->webSocket.payloadEventCashflow();
-}
+void WebServer::payloadEventCashflow() { this->webSocket.payloadEventCashflow(); }
 #endif
 
 #if defined(ENABLE_PLUGIN_HISTORY)
-void WebServer::historyEvent(HistoryData::StorageType type) {
-    this->webSocket.historyEvent(type);
-}
+void WebServer::historyEvent(HistoryData::StorageType type) { this->webSocket.historyEvent(type); }
 #endif
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
@@ -634,11 +652,11 @@ void WebServer::onInverterFirmwareStatus(AsyncWebServerRequest* request) {
     const esp_partition_t* storagePartition = nullptr != mInverterFirmwareUploadPartition
                                                   ? mInverterFirmwareUploadPartition
                                                   : inactiveInverterFirmwarePartition();
-    const size_t partitionCapacity = nullptr != storagePartition
-                                         ? (storagePartition->size < AhoyLib::HmFirmware::Service::MaxFirmwareFileSize
-                                                ? storagePartition->size
-                                                : AhoyLib::HmFirmware::Service::MaxFirmwareFileSize)
-                                         : 0;
+    const size_t partitionCapacity          = nullptr != storagePartition
+                                                  ? (storagePartition->size < AhoyLib::HmFirmware::Service::MaxFirmwareFileSize
+                                                         ? storagePartition->size
+                                                         : AhoyLib::HmFirmware::Service::MaxFirmwareFileSize)
+                                                  : 0;
     const size_t largestPsram =
         psramFound() ? heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : 0;
     const size_t psramCapacity = largestPsram < AhoyLib::HmFirmware::Service::MaxFirmwareFileSize

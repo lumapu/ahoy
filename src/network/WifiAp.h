@@ -6,16 +6,16 @@
 #pragma once
 
 #ifndef __WIFIAP_HPP__
-#define __WIFIAP_HPP__
+    #define __WIFIAP_HPP__
 
-#include "network/NetworkConfig.h"
+    #include "network/NetworkConfig.h"
 
 class WifiAp {
     public:
         WifiAp();
         virtual ~WifiAp() = default;
 
-        void setup(const NetworkConfig *config);
+        void setup(const NetworkConfig* config);
         void loop();
 
         void enable();
@@ -23,7 +23,7 @@ class WifiAp {
         bool isEnabled() const;
 
     private:
-        const NetworkConfig *config;
+        const NetworkConfig* config;
         DNSServer dns;
         IPAddress ip;
         bool enabled;

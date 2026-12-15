@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGCMT_HPP__
-#define __SETTINGCMT_HPP__
+    #define __SETTINGCMT_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingCmt : public SettingBase {
     public:

@@ -6,33 +6,32 @@
 #pragma once
 
 #ifndef __LED_HPP__
-#define __LED_HPP__
+    #define __LED_HPP__
 
-#include <cstdint>
-#include "core/Component.hpp"
-#include "config/SettingLed.h"
+    #include <cstdint>
+    #include "core/Component.hpp"
+    #include "config/SettingLed.h"
 
-#include "appInterface.h"
-#include "hm/HmInverter.hpp"
-#include "publisher/mqtt/PubMqtt.hpp"
+    #include "appInterface.h"
+    #include "hm/HmInverter.hpp"
+    #include "publisher/mqtt/PubMqtt.hpp"
 
 class Led : public Component {
-    private: /* types */
+    private:                                       /* types */
         static constexpr uint32_t Timeout = 15000; // [ms]
 
     public:
         Led(IApp& app, HmSystem& sys)
             : Component(Type::Led)
-            , app { app }
-            , sys { sys }
+            , app {app}
+            , sys {sys}
             , config {}
-            , idTimer {Scheduler::InvalidTimerId}
-        {
+            , idTimer {Scheduler::InvalidTimerId} {
             this->preventLoopCall = true; // has timer loop
         }
 
         // delete copy constructor
-        Led(const Led&) = delete;
+        Led(const Led&)            = delete;
         Led& operator=(const Led&) = delete;
 
         virtual ~Led() = default;
@@ -48,7 +47,7 @@ class Led : public Component {
             }
 
             uint8_t led_off = (this->config.highActive) ? 0 : 255;
-            for(uint8_t i = 0; i < 3; i ++) {
+            for (uint8_t i = 0; i < 3; i++) {
                 if (this->config.led[i] != DEF_PIN_OFF) {
                     pinMode(this->config.led[i], OUTPUT);
                     analogWrite(this->config.led[i], led_off);
@@ -59,7 +58,7 @@ class Led : public Component {
 
         void innerLoop() {
             uint8_t led_off = (this->config.highActive) ? 0 : 255;
-            uint8_t led_on = (this->config.highActive) ? (this->config.luminance) : (255-this->config.luminance);
+            uint8_t led_on  = (this->config.highActive) ? (this->config.luminance) : (255 - this->config.luminance);
 
             bool ivIsOn = false;
             sys.loopThroughInverters([this, &ivIsOn](Inverter* iv) {
@@ -72,23 +71,24 @@ class Led : public Component {
                 analogWrite(this->config.led[0], led_on);
             }
 
-
             if (this->config.led[1] != DEF_PIN_OFF) {
-                #if defined(ENABLE_MQTT)
-                app.getMqttInfos([this, &led_on, &led_off](const bool connected, const uint8_t reason, const uint32_t rx, const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[]) {
-                    if(connected && (reason == static_cast<uint8_t>(PubMqtt::DisconnectReason::USER_OK))) {
+    #if defined(ENABLE_MQTT)
+                app.getMqttInfos([this, &led_on, &led_off](const bool connected, const uint8_t reason,
+                                                           const uint32_t rx, const uint32_t tx,
+                                                           const uint32_t notConnected, const uint32_t publishDelay[]) {
+                    if (connected && (reason == static_cast<uint8_t>(PubMqtt::DisconnectReason::USER_OK))) {
                         analogWrite(this->config.led[1], led_on);
                     } else {
                         analogWrite(this->config.led[1], led_off);
                     }
                 });
-                #endif
+    #endif
             }
 
             uint32_t timestamp = Timer.getTimestamp();
             if (this->config.led[2] != DEF_PIN_OFF) {
                 const auto [sunrise, sunset] = this->app.getSunriseSunSetWithOffset();
-                if((timestamp > sunset) || (timestamp < sunrise))
+                if ((timestamp > sunset) || (timestamp < sunrise))
                     analogWrite(this->config.led[2], led_on);
                 else
                     analogWrite(this->config.led[2], led_off);

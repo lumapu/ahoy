@@ -8,6 +8,4 @@
 
 inline int64_t mock_esp_timer_us = 0;
 
-inline int64_t esp_timer_get_time(void) {
-    return mock_esp_timer_us;
-}
+inline int64_t esp_timer_get_time(void) { return mock_esp_timer_us; }

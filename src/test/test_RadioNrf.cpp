@@ -52,16 +52,19 @@ class TestInverter : public Inverter {
 // It reports CMT so that HeuristicInverter never treats it as an NrfRadio.
 class SpyRadio : public Radio {
     public:
-        struct Sent { Inverter* iv; HmPacketId pid; };
+        struct Sent {
+                Inverter* iv;
+                HmPacketId pid;
+        };
 
         Type getRadioType() const override { return Type::CMT; }
         bool isSupported(Generation) const override { return true; }
         uint32_t loop(void) override { return 0u; }
         String describeRxChannel(uint8_t, int8_t) override { return String(); }
         void send(Inverter* iv, const HmPacketId pid, const PacketArgs&) override { sent.push_back({iv, pid}); }
-        #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+#if defined(ENABLE_IV_FIRMWARE_UPDATE)
         bool sendFirmware(Inverter*, uint8_t, const uint8_t*, uint8_t) override { return false; }
-        #endif
+#endif
 
         std::vector<Sent> sent;
 };
@@ -282,7 +285,7 @@ TEST_F(NrfRadioTest, InnerLoopTxIrqTransitionsToRxWithCorrectGenerationOffset) {
     TestNrfRadio radio;
     radio.setup(23u, 19u, 18u, 5u, 17u, 16u);
     TestInverter hmIv(0u, 0x0000001122334455ULL, AhoyLib::Generation::HM);
-    radio.lastIv  = &hmIv;
+    radio.lastIv = &hmIv;
 
     // HM generation uses RX channel offset 3
     getMockChip().regs[0x07] = Nrf24::IrqTxDs;

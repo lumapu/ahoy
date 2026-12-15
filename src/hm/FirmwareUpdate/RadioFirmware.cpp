@@ -5,10 +5,10 @@
 
 #if defined(ENABLE_IV_FIRMWARE_UPDATE)
 
-#include "../NrfRadio.hpp"
-#include "../../hms/CmtRadio.hpp"
+    #include "../NrfRadio.hpp"
+    #include "../../hms/CmtRadio.hpp"
 
-#include "../../utils/Util.hpp"
+    #include "../../utils/Util.hpp"
 
 bool CmtRadio::firmwareTxReady() { return this->cmt.isTxReady(); }
 
@@ -19,56 +19,56 @@ bool CmtRadio::sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* data,
     uint8_t* sn      = iv->info.serial.b;
     bool transmitted = false;
     HmPacket::WriteMultiFrameArgs args {packetId, data, dataLen};
-    this->request.begin(
-        sn, HmPacketId::FirmwareDownload, args, &iv->encryption,
-        [this, iv, &transmitted](const uint8_t* payload, const uint8_t len) {
-            this->cmt.switchChannel(this->cmt.getBootCh());
-            this->catchForceChannel = false;
+    this->request.begin(sn, HmPacketId::FirmwareDownload, args, &iv->encryption,
+                        [this, iv, &transmitted](const uint8_t* payload, const uint8_t len) {
+                            this->cmt.switchChannel(this->cmt.getBootCh());
+                            this->catchForceChannel = false;
 
-            if (this->serialDebug) {
-                char msg[300];
-                uint8_t pos =
-                    snprintf(msg, 300, "(#%d) FirmwareUpdate TX %.2fMhz | ", iv->getIndex(), this->cmt.getFreqKhz() / 1000.0f);
-                if (this->printWholeTrace)
-                    Util::dumpPayload(&msg[pos], 300 - pos, payload, len,
-                                      ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
-                else
-                    snprintf(&msg[pos], 300 - pos, "%02X %02X", payload[0], payload[9]);
-                Log.debug(DebugPrint::Function::Inverter, msg);
-            }
+                            if (this->serialDebug) {
+                                char msg[300];
+                                uint8_t pos = snprintf(msg, 300, "(#%d) FirmwareUpdate TX %.2fMhz | ", iv->getIndex(),
+                                                       this->cmt.getFreqKhz() / 1000.0f);
+                                if (this->printWholeTrace)
+                                    Util::dumpPayload(
+                                        &msg[pos], 300 - pos, payload, len,
+                                        ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
+                                else
+                                    snprintf(&msg[pos], 300 - pos, "%02X %02X", payload[0], payload[9]);
+                                Log.debug(DebugPrint::Function::Inverter, msg);
+                            }
 
-            this->hoppingMillis = 0xffffffff;
-            this->hoppingActive = false;
+                            this->hoppingMillis = 0xffffffff;
+                            this->hoppingActive = false;
 
-            uint8_t txPowerLevel = iv->getPowerLevel();
-            if (txPowerLevel > 30)
-                txPowerLevel = 10;
-            this->cmt.setPaLevel(static_cast<int8_t>(txPowerLevel) - 10);
+                            uint8_t txPowerLevel = iv->getPowerLevel();
+                            if (txPowerLevel > 30)
+                                txPowerLevel = 10;
+                            this->cmt.setPaLevel(static_cast<int8_t>(txPowerLevel) - 10);
 
-            CmtStatus status = this->cmt.tx(payload, len);
-            this->sendMillis = millis();
-            if (CmtStatus::Success != status) {
-                Log.error(DebugPrint::Function::Inverter, "CMT FirmwareUpdate TX failed, code: %d", static_cast<uint8_t>(status));
-                if (CmtStatus::ErrorRxInFifo == status)
-                    this->irqRcvd = true;
-                return;
-            }
-            this->rqstGetRx = true;
-            iv->mDtuTxCnt++;
-            transmitted = true;
-        });
+                            CmtStatus status = this->cmt.tx(payload, len);
+                            this->sendMillis = millis();
+                            if (CmtStatus::Success != status) {
+                                Log.error(DebugPrint::Function::Inverter, "CMT FirmwareUpdate TX failed, code: %d",
+                                          static_cast<uint8_t>(status));
+                                if (CmtStatus::ErrorRxInFifo == status)
+                                    this->irqRcvd = true;
+                                return;
+                            }
+                            this->rqstGetRx = true;
+                            iv->mDtuTxCnt++;
+                            transmitted = true;
+                        });
     return transmitted;
 }
 
 namespace {
 constexpr uint32_t FirmwareChannelHoppingMicros = 5192;
-uint8_t lastFwNrfTxChannel = 0xffU;
-}
+uint8_t lastFwNrfTxChannel                      = 0xffU;
+} // namespace
 
 namespace AhoyLib::HmFirmware {
 uint8_t nrfFirmwareTxChannel() { return lastFwNrfTxChannel; }
-}
-
+} // namespace AhoyLib::HmFirmware
 
 struct NrfRadio::FirmwareState {
         bool hopActive             = false;
@@ -143,9 +143,9 @@ bool NrfRadio::handleFirmwareRadioLoop() {
     if (nullptr == this->lastIv)
         return true;
 
-#if defined(ENABLE_COMPONENT_TIMER)
+    #if defined(ENABLE_COMPONENT_TIMER)
     const uint32_t startTimeUs = micros();
-#endif
+    #endif
 
     if (!this->irqRcvd) {
         if (this->nrf24.payloadLength() > 0U) {
@@ -171,9 +171,9 @@ bool NrfRadio::handleFirmwareRadioLoop() {
         this->timeslotStart    = millis();
         this->innerLoopTimeout = 1;
 
-#if defined(ENABLE_COMPONENT_TIMER)
+    #if defined(ENABLE_COMPONENT_TIMER)
         this->updateTimeInfo(micros() - startTimeUs);
-#endif
+    #endif
         return true;
     }
 
@@ -196,9 +196,9 @@ bool NrfRadio::handleFirmwareRadioLoop() {
         this->rxReady = false;
     }
 
-#if defined(ENABLE_COMPONENT_TIMER)
+    #if defined(ENABLE_COMPONENT_TIMER)
     this->updateTimeInfo(micros() - startTimeUs);
-#endif
+    #endif
     return true;
 }
 
@@ -294,8 +294,8 @@ bool NrfRadio::sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* data,
 
             if (this->serialDebug) {
                 char msg[300];
-                uint8_t pos =
-                    snprintf(msg, 300, "(#%d) FirmwareUpdate TX %d CH %2d | ", iv->getIndex(), len, mRfChLst[this->txChannelIndex]);
+                uint8_t pos = snprintf(msg, 300, "(#%d) FirmwareUpdate TX %d CH %2d | ", iv->getIndex(), len,
+                                       mRfChLst[this->txChannelIndex]);
                 if (this->printWholeTrace)
                     Util::dumpPayload(&msg[pos], 300 - pos, payload, len,
                                       ((this->privacyMode) ? Util::DumpMode::PrivateSerial : Util::DumpMode::Serial));
@@ -316,11 +316,11 @@ bool NrfRadio::sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* data,
                 }
             }
 
-            const bool keepCeHigh = !finalFirmwarePacket;
-            const bool txOk = continueFirmwareBurst
-                                  ? this->nrf24.transmitFastBlocking(payload, len, 60000, keepCeHigh)
-                                  : this->nrf24.transmitBlocking(mRfChLst[this->txChannelIndex], txAddr, payload, len,
-                                                                 60000, false, keepCeHigh);
+            const bool keepCeHigh    = !finalFirmwarePacket;
+            const bool txOk          = continueFirmwareBurst
+                                           ? this->nrf24.transmitFastBlocking(payload, len, 60000, keepCeHigh)
+                                           : this->nrf24.transmitBlocking(mRfChLst[this->txChannelIndex], txAddr, payload, len,
+                                                                          60000, false, keepCeHigh);
             this->firmware->lastTxOk = txOk;
             const uint8_t arc        = this->nrf24.getRetransmits();
             this->irqRcvd            = false;
@@ -349,8 +349,9 @@ bool NrfRadio::sendFirmware(Inverter* iv, uint8_t packetId, const uint8_t* data,
             }
 
             if (this->serialDebug && !txOk) {
-                Log.debug(DebugPrint::Function::Inverter, "(#%d) FirmwareUpdate NRF TX result=FAIL arc=%u RX CH %u", iv->getIndex(),
-                          static_cast<unsigned>(arc), static_cast<unsigned>(mRfChLst[this->firmware->hopChannelIndex]));
+                Log.debug(DebugPrint::Function::Inverter, "(#%d) FirmwareUpdate NRF TX result=FAIL arc=%u RX CH %u",
+                          iv->getIndex(), static_cast<unsigned>(arc),
+                          static_cast<unsigned>(mRfChLst[this->firmware->hopChannelIndex]));
             }
 
             iv->mDtuTxCnt++;

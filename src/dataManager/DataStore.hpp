@@ -6,36 +6,36 @@
 #pragma once
 
 #ifndef __DATASTORE_HPP__
-#define __DATASTORE_HPP__
+    #define __DATASTORE_HPP__
 
-#include "dataManager/DataRegistry.hpp"
-//#include "AggregationEngine.hpp"
-#include <functional>
-#include <map>
-#include <vector>
+    #include "dataManager/DataRegistry.hpp"
+    // #include "AggregationEngine.hpp"
+    #include <functional>
+    #include <map>
+    #include <vector>
 
-#include "dataManager/SubscriptionTopic.hpp"
-#include "hm/common/InverterDataFields.hpp"
-#include "hm/HmInverter.hpp"
+    #include "dataManager/SubscriptionTopic.hpp"
+    #include "hm/common/InverterDataFields.hpp"
+    #include "hm/HmInverter.hpp"
 
-#include "core/Component.hpp"
+    #include "core/Component.hpp"
 
 namespace DataManagement {
 
 class DataStore : public Component {
     public: /* types */
-        using InverterStatus = Inverter::InverterStatus;
+        using InverterStatus  = Inverter::InverterStatus;
         using RefreshCallback = std::function<void(SubscriptionTopic::Category)>;
 
     private: /* types */
         static constexpr uint32_t MinRefreshInterval = 60000;
 
-        using Topic = SubscriptionTopic;
+        using Topic    = SubscriptionTopic;
         using Category = Topic::Category;
 
         struct InverterStringStorage {
-            std::vector<DcStringData> strings;
-            uint32_t timestamp;
+                std::vector<DcStringData> strings;
+                uint32_t timestamp;
         };
 
     public:
@@ -45,7 +45,8 @@ class DataStore : public Component {
         void clear();
 
         void set(const SubscriptionTopic& topic, float value, uint16_t ttl = DataPoint::Infinity);
-        void setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field, float value, uint32_t ts, uint16_t ttl = DataRegistry::DefaultTtlInverterData);
+        void setInverterData(uint8_t inverterId, AhoyLib::InverterCategory category, AhoyLib::InverterField field,
+                             float value, uint32_t ts, uint16_t ttl = DataRegistry::DefaultTtlInverterData);
         void setAggregationData(const SubscriptionTopic& topic, float value, uint32_t ts);
         void setForecastData(uint8_t hour, uint8_t field, float value, uint32_t ts);
 
@@ -56,7 +57,6 @@ class DataStore : public Component {
         bool subscribe(IDataSubscriber* subscriber);
         bool unsubscribe(IDataSubscriber* subscriber);
 
-
         void registerRefreshCallback(SubscriptionTopic::Category category, RefreshCallback callback);
         void unregisterRefreshCallback(SubscriptionTopic::Category category);
 
@@ -65,7 +65,7 @@ class DataStore : public Component {
 
     private:
         DataRegistry registry;
-        //AggregationEngine aggregation;
+        // AggregationEngine aggregation;
 
         std::map<Category, RefreshCallback> refreshCallbacks;
         std::map<Category, uint32_t> lastRefreshTrigger;

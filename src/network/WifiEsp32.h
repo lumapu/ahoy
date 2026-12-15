@@ -6,13 +6,13 @@
 #pragma once
 
 #ifndef __WIFIESP32_HPP__
-#define __WIFIESP32_HPP__
+    #define __WIFIESP32_HPP__
 
-#if defined(ESP32)
+    #if defined(ESP32)
 
-#include <functional>
-#include <AsyncUDP.h>
-#include "network/Network.h"
+        #include <functional>
+        #include <AsyncUDP.h>
+        #include "network/Network.h"
 
 class WifiEsp32 : public AhoyNetwork {
     public:
@@ -34,6 +34,6 @@ class WifiEsp32 : public AhoyNetwork {
         uint8_t idTimerWifiReconnect;
 };
 
-#endif /*ESP32*/
+    #endif /*ESP32*/
 
 #endif /*__WIFIESP32_HPP__*/

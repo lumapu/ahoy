@@ -39,7 +39,7 @@ NrfRadio::NrfRadio()
 
     , nrf24 {}
     , lastIv {nullptr} {
-    this->type = Component::Type::NrfRadio;
+    this->type       = Component::Type::NrfRadio;
     this->dtuRadioId = ((uint64_t)(((this->dtuSn >> 24) & 0xFF) | ((this->dtuSn >> 8) & 0xFF00) |
                                    ((this->dtuSn << 8) & 0xFF0000) | ((this->dtuSn << 24) & 0xFF000000))
                         << 8) |
@@ -77,9 +77,7 @@ void NrfRadio::setup(uint8_t pinMosi, uint8_t pinMiso, uint8_t pinSclk, uint8_t 
                             TaskCoreNumber);
 }
 
-uint32_t NrfRadio::loop(void) {
-    return 0;
-}
+uint32_t NrfRadio::loop(void) { return 0; }
 
 void NrfRadio::handleIntr() {
     Radio::handleIntr();
@@ -145,7 +143,7 @@ void NrfRadio::innerLoop() {
         this->rxReady      = (irq & Nrf24::IrqRxDr) != 0;
         this->lastIrqTime  = millis();
 
-        if (tx_ok || tx_fail) {     // tx related interrupt, basically we should start listening
+        if (tx_ok || tx_fail) {    // tx related interrupt, basically we should start listening
             this->nrf24.flushTx(); // empty TX FIFO
 
             if (this->nrfIsInRxMode) {
@@ -189,10 +187,10 @@ void NrfRadio::innerLoop() {
             if (tx_ok) {
                 this->lastIv->mAckCount++;
                 Log.debug(DebugPrint::Function::Inverter, "(#%d) ACK received | ATT=%u/16 CH=%02u",
-                         this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
+                          this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
             } else {
                 Log.debug(DebugPrint::Function::Inverter, "(#%d) ACK missing | ATT=%u/16 CH=%02u",
-                         this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
+                          this->lastIv->getIndex(), hwAttempts, mRfChLst[this->txChannelIndex]);
             }
         }
 
@@ -279,8 +277,8 @@ void NrfRadio::send(Inverter* iv, const HmPacketId pid, const PacketArgs& args) 
 
         if (this->serialDebug) {
             char msg[120];
-            uint8_t pos = snprintf(msg, 120, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, ch,
-                                   this->txRetriesNext);
+            uint8_t pos =
+                snprintf(msg, 120, "(#%d) TX %d CH %2d, %d ret. | ", iv->getIndex(), len, ch, this->txRetriesNext);
 
             if (this->printWholeTrace)
                 Util::dumpPayload(&msg[pos], 120 - pos, payload, len,
@@ -337,8 +335,8 @@ inline bool NrfRadio::getReceived(void) {
                 this->pushReceivedFrame(p);
 
                 if (p.packet[0] == (static_cast<uint8_t>(HmPacketId::StatusAndCommand) +
-                                    ALL_FRAMES)) {              // response from get information command
-                    isLastPackage = (p.packet[9] > ALL_FRAMES); // > ALL_FRAMES indicates last packet received
+                                    ALL_FRAMES)) {                       // response from get information command
+                    isLastPackage = (p.packet[9] > ALL_FRAMES);          // > ALL_FRAMES indicates last packet received
                     if (this->lastIv->hasSingleFragmentMissingRequest()) // we only expect one frame here...
                         isRetransmitAnswer = true;
                     else if (isLastPackage) {

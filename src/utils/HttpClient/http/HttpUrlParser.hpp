@@ -6,19 +6,19 @@
 #pragma once
 
 #ifndef __HTTPURLPARSER_HPP__
-#define __HTTPURLPARSER_HPP__
+    #define __HTTPURLPARSER_HPP__
 
-#include <string>
-#include <optional>
-#include <charconv>
-#include <cstdint>
+    #include <string>
+    #include <optional>
+    #include <charconv>
+    #include <cstdint>
 
 struct ParsedUrl {
-    std::string scheme;       // always "http" when parse() succeeds
-    std::string userpass;     // "user:pass" extracted from URL, or empty
-    std::string host;
-    uint16_t    port = 80;
-    std::string path;         // always starts with '/'
+        std::string scheme;   // always "http" when parse() succeeds
+        std::string userpass; // "user:pass" extracted from URL, or empty
+        std::string host;
+        uint16_t port = 80;
+        std::string path; // always starts with '/'
 };
 
 namespace HttpUrlParser {
@@ -67,7 +67,7 @@ inline std::optional<ParsedUrl> parse(const std::string& url) {
         const std::string portStr = authority.substr(colon + 1);
         unsigned int port         = 0;
         const auto [ptr, ec]      = std::from_chars(portStr.data(), portStr.data() + portStr.size(), port, 10);
-        if (ec != std::errc{} || ptr != portStr.data() + portStr.size() || port == 0 || port > 65535)
+        if (ec != std::errc {} || ptr != portStr.data() + portStr.size() || port == 0 || port > 65535)
             return std::nullopt;
         result.port = static_cast<uint16_t>(port);
     }

@@ -4,9 +4,9 @@
 //-----------------------------------------------------------------------------
 
 #if defined(ESP32)
-#include <WiFi.h>
+    #include <WiFi.h>
 #else
-#include <ESP8266WiFi.h> // get MAC address
+    #include <ESP8266WiFi.h> // get MAC address
 #endif
 #include <algorithm>
 
@@ -24,67 +24,52 @@ void SettingBase::setDefaultDeviceName(std::string& deviceName) {
     deviceName = buf;
 }
 
-void SettingBase::setHmSystem(HmSystem *sys) {
-    this->sys = sys;
-}
+void SettingBase::setHmSystem(HmSystem* sys) { this->sys = sys; }
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
-void SettingBase::setZeroExport(ZeroExport *ze) {
-    this->ze = ze;
-}
+void SettingBase::setZeroExport(ZeroExport* ze) { this->ze = ze; }
 #endif
 
 #if defined(ENABLE_PLUGIN_POWERMETER)
-void SettingBase::setPowermeter(Powermeter *pm) {
-    this->pm = pm;
-}
+void SettingBase::setPowermeter(Powermeter* pm) { this->pm = pm; }
 #endif
 
 #if defined(ENABLE_PLUGIN_CONSUMER)
-void SettingBase::setConsumer(Consumer *con) {
-    this->con = con;
-}
+void SettingBase::setConsumer(Consumer* con) { this->con = con; }
 #endif
 
 #if defined(ENABLE_PLUGIN_BATTERY)
-void SettingBase::setBattery(Battery *bat) {
-    this->bat = bat;
-}
+void SettingBase::setBattery(Battery* bat) { this->bat = bat; }
 #endif
 
 #if defined(ENABLE_PLUGIN_FORECAST)
-void SettingBase::setForecast(Forecast *fo) {
-    this->fo = fo;
-}
+void SettingBase::setForecast(Forecast* fo) { this->fo = fo; }
 #endif
 
 #if defined(ENABLE_PLUGIN_CASHFLOW)
-void SettingBase::setCashflow(Cashflow *cf) {
-    this->cf = cf;
-}
+void SettingBase::setCashflow(Cashflow* cf) { this->cf = cf; }
 #endif
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
-void SettingBase::setWireGuard(WireGuardWrapper *wg) {
-    this->wg = wg;
-}
+void SettingBase::setWireGuard(WireGuardWrapper* wg) { this->wg = wg; }
 #endif
 
-void SettingBase::ip2Arr(uint8_t ip[], const char *ipStr) {
+void SettingBase::ip2Arr(uint8_t ip[], const char* ipStr) {
     uint8_t p = 1;
     memset(ip, 0, 4);
-    for(uint8_t i = 0; i < 16; i++) {
-        if(ipStr[i] == 0)
+    for (uint8_t i = 0; i < 16; i++) {
+        if (ipStr[i] == 0)
             return;
-        if(0 == i)
+        if (0 == i)
             ip[0] = static_cast<uint8_t>(atoi(ipStr));
-        else if(ipStr[i] == '.')
-            ip[p++] = static_cast<uint8_t>(atoi(&ipStr[i+1]));
+        else if (ipStr[i] == '.')
+            ip[p++] = static_cast<uint8_t>(atoi(&ipStr[i + 1]));
     }
 }
 
 void SettingBase::cleanMqttTopic(std::string& str) {
-    if (str.empty()) return;
+    if (str.empty())
+        return;
 
     // check all characters expect the last one
     for (size_t i = 0; i < str.length() - 1; ++i) {
@@ -100,20 +85,16 @@ void SettingBase::cleanMqttTopic(std::string& str) {
     }
 }
 
-void SettingBase::ip2Char(uint8_t ip[], char *str) {
-    if(0 == ip[0])
+void SettingBase::ip2Char(uint8_t ip[], char* str) {
+    if (0 == ip[0])
         str[0] = '\0';
     else
         snprintf(str, 16, "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
 }
 
-double SettingBase::round1(double value) {
-    return (int)(value * 10 + 0.5) / 10.0;
-}
+double SettingBase::round1(double value) { return (int)(value * 10 + 0.5) / 10.0; }
 
-double SettingBase::round3(double value) {
-    return (int)(value * 1000 + 0.5) / 1000.0;
-}
+double SettingBase::round3(double value) { return (int)(value * 1000 + 0.5) / 1000.0; }
 
 HmSystem* SettingBase::sys = nullptr;
 
@@ -132,9 +113,7 @@ void SettingBase::inverterFromRef(uint64_t ref, uint8_t& index, uint64_t& serial
     index        = (nullptr != iv) ? iv->getIndex() : InvalidInverterIndex;
 }
 
-uint64_t SettingBase::inverterRef(uint8_t index, uint64_t serial) {
-    return (0 != serial) ? serial : index;
-}
+uint64_t SettingBase::inverterRef(uint8_t index, uint64_t serial) { return (0 != serial) ? serial : index; }
 
 #if defined(ENABLE_PLUGIN_ZEROEXPORT)
 ZeroExport* SettingBase::ze = nullptr;

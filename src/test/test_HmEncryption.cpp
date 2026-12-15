@@ -12,52 +12,51 @@
 
 #include "hm/HmEncryption.cpp"
 
-
 class HmEncryptionTest : public ::testing::Test {
-protected:
-    HmEncryption enc;
-    // Sample Hoymiles frame header (Command + 4-byte Inverter ID + 4-byte DTU ID)
-    const uint8_t baseHeader[9] = {0x15, 0x11, 0x22, 0x33, 0x44, 0x80, 0x01, 0x02, 0x03};
+    protected:
+        HmEncryption enc;
+        // Sample Hoymiles frame header (Command + 4-byte Inverter ID + 4-byte DTU ID)
+        const uint8_t baseHeader[9] = {0x15, 0x11, 0x22, 0x33, 0x44, 0x80, 0x01, 0x02, 0x03};
 
-    void SetUp() override {
-        Timer.setTimestamp(1700000000); // Fixed timestamp for deterministic buckets
-        enc.setEnabled(false);
-    }
+        void SetUp() override {
+            Timer.setTimestamp(1700000000); // Fixed timestamp for deterministic buckets
+            enc.setEnabled(false);
+        }
 
-    // Helper: Executes a complete successful handshake up to PendingConfirmation
-    void performSuccessfulHandshake() {
-        enc.setEnabled(true);
-        ASSERT_EQ(enc.getHandshakePacketId(), HmPacketId::SeedExchange);
+        // Helper: Executes a complete successful handshake up to PendingConfirmation
+        void performSuccessfulHandshake() {
+            enc.setEnabled(true);
+            ASSERT_EQ(enc.getHandshakePacketId(), HmPacketId::SeedExchange);
 
-        // 1. SeedExchange TX
-        uint8_t txFrame[32] = {};
-        memcpy(txFrame, baseHeader, 9);
-        txFrame[0] = static_cast<uint8_t>(HmPacketId::SeedExchange);
-        uint8_t len = 10;
+            // 1. SeedExchange TX
+            uint8_t txFrame[32] = {};
+            memcpy(txFrame, baseHeader, 9);
+            txFrame[0]  = static_cast<uint8_t>(HmPacketId::SeedExchange);
+            uint8_t len = 10;
 
-        ASSERT_TRUE(enc.prepareTx(HmPacketId::SeedExchange, txFrame, len));
-        ASSERT_EQ(len, 27);
-        ASSERT_EQ(txFrame[9], 0x81);
+            ASSERT_TRUE(enc.prepareTx(HmPacketId::SeedExchange, txFrame, len));
+            ASSERT_EQ(len, 27);
+            ASSERT_EQ(txFrame[9], 0x81);
 
-        // 2. SeedExchange RX (inverter echoes seed back in 0xB5 frame)
-        uint8_t rxSeed[27] = {};
-        memcpy(rxSeed, txFrame, 27);
-        rxSeed[0] = 0xB5;
-        rxSeed[26] = Util::crc8(rxSeed, 26);
+            // 2. SeedExchange RX (inverter echoes seed back in 0xB5 frame)
+            uint8_t rxSeed[27] = {};
+            memcpy(rxSeed, txFrame, 27);
+            rxSeed[0]  = 0xB5;
+            rxSeed[26] = Util::crc8(rxSeed, 26);
 
-        ASSERT_TRUE(enc.prepareRx(rxSeed, 27, Timer.getTimestamp()));
-        ASSERT_EQ(enc.getHandshakePacketId(), HmPacketId::ConfigExchange);
+            ASSERT_TRUE(enc.prepareRx(rxSeed, 27, Timer.getTimestamp()));
+            ASSERT_EQ(enc.getHandshakePacketId(), HmPacketId::ConfigExchange);
 
-        // 3. ConfigExchange TX
-        uint8_t txConfig[32] = {};
-        memcpy(txConfig, baseHeader, 9);
-        txConfig[0] = static_cast<uint8_t>(HmPacketId::ConfigExchange);
-        len = 10;
+            // 3. ConfigExchange TX
+            uint8_t txConfig[32] = {};
+            memcpy(txConfig, baseHeader, 9);
+            txConfig[0] = static_cast<uint8_t>(HmPacketId::ConfigExchange);
+            len         = 10;
 
-        ASSERT_TRUE(enc.prepareTx(HmPacketId::ConfigExchange, txConfig, len));
-        ASSERT_EQ(len, 27);
-        EXPECT_TRUE(enc.canUseSession()); // State is now PendingConfirmation
-    }
+            ASSERT_TRUE(enc.prepareTx(HmPacketId::ConfigExchange, txConfig, len));
+            ASSERT_EQ(len, 27);
+            EXPECT_TRUE(enc.canUseSession()); // State is now PendingConfirmation
+        }
 };
 
 // 1. Test: Frames pass through unmodified when encryption is disabled
@@ -67,7 +66,7 @@ TEST_F(HmEncryptionTest, DisabledPassThrough) {
     EXPECT_EQ(enc.getHandshakePacketId(), HmPacketId::Undefined);
 
     uint8_t frame[15] = {0x15, 1, 2, 3, 4, 5, 6, 7, 8, 0x80, 0xAA, 0xBB, 0xCC, 0xDD, 0x00};
-    uint8_t len = 15;
+    uint8_t len       = 15;
     EXPECT_TRUE(enc.prepareTx(HmPacketId::StatusAndCommand, frame, len));
     EXPECT_EQ(len, 15);
     EXPECT_EQ(frame[10], 0xAA);
@@ -90,7 +89,7 @@ TEST_F(HmEncryptionTest, HandshakeAndConfirmationFlow) {
     // Simulate valid encrypted response from inverter (0x95) via loopback
     uint8_t rxStatus[27] = {};
     memcpy(rxStatus, txStatus, 27);
-    rxStatus[0] = static_cast<uint8_t>(HmPacketId::StatusAndCommand) | 0x80; // 0x95
+    rxStatus[0]  = static_cast<uint8_t>(HmPacketId::StatusAndCommand) | 0x80; // 0x95
     rxStatus[26] = Util::crc8(rxStatus, 26);
 
     ASSERT_TRUE(enc.prepareRx(rxStatus, 27, Timer.getTimestamp()));
@@ -114,7 +113,7 @@ TEST_F(HmEncryptionTest, ResetAfterThreeFailures) {
     EXPECT_FALSE(enc.registerRequestFailure()); // Failure 1 again
     EXPECT_FALSE(enc.registerRequestFailure()); // Failure 2 again
 
-    EXPECT_TRUE(enc.registerRequestFailure());  // Failure 3 -> Triggers reset
+    EXPECT_TRUE(enc.registerRequestFailure()); // Failure 3 -> Triggers reset
     EXPECT_FALSE(enc.canUseSession());
     EXPECT_EQ(enc.getHandshakePacketId(), HmPacketId::SeedExchange);
 }
@@ -125,7 +124,7 @@ TEST_F(HmEncryptionTest, RekeyingAfter300Seconds) {
 
     uint8_t frame1[32] = {};
     memcpy(frame1, baseHeader, 9);
-    frame1[9] = 0x01;
+    frame1[9]    = 0x01;
     uint8_t len1 = 12;
     ASSERT_TRUE(enc.prepareTx(HmPacketId::StatusAndCommand, frame1, len1));
 
@@ -134,7 +133,7 @@ TEST_F(HmEncryptionTest, RekeyingAfter300Seconds) {
 
     uint8_t frame2[32] = {};
     memcpy(frame2, baseHeader, 9);
-    frame2[9] = 0x01;
+    frame2[9]    = 0x01;
     uint8_t len2 = 12;
     ASSERT_TRUE(enc.prepareTx(HmPacketId::StatusAndCommand, frame2, len2));
 
@@ -146,7 +145,7 @@ TEST_F(HmEncryptionTest, RekeyingAfter300Seconds) {
 TEST_F(HmEncryptionTest, RejectsInvalidCrcOnRx) {
     enc.setEnabled(true);
     uint8_t badFrame[27] = {0xB5, 1, 2, 3};
-    badFrame[26] = Util::crc8(badFrame, 26) ^ 0xFF; // Intentionally corrupted CRC
+    badFrame[26]         = Util::crc8(badFrame, 26) ^ 0xFF; // Intentionally corrupted CRC
 
     EXPECT_FALSE(enc.prepareRx(badFrame, 27, Timer.getTimestamp()));
 }

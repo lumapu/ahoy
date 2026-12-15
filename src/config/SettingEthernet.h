@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGETHERNET_HPP__
-#define __SETTINGETHERNET_HPP__
+    #define __SETTINGETHERNET_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingEthernet : public SettingBase {
     public:

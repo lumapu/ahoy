@@ -12,21 +12,21 @@
     #include <algorithm>
     #include <ESPAsyncWebServer.h>
 
-#include <Update.h>
-#include "core/Component.hpp"
-#include "appInterface.h"
-#include "utils/DebugPrint.hpp"
-#include "utils/helper.h"
-#include "config/Settings.h"
-#include "hm/HmSystem.hpp"
-#include "web/WebDependencies.hpp"
-#include "web/WebSocket.hpp"
-#if defined(ENABLE_IV_FIRMWARE_UPDATE)
-#include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
-#include <esp_ota_ops.h>
-#include <esp_partition.h>
-#endif
-#include "utils/HttpClient/HttpClientQueue.hpp"
+    #include <Update.h>
+    #include "core/Component.hpp"
+    #include "appInterface.h"
+    #include "utils/DebugPrint.hpp"
+    #include "utils/helper.h"
+    #include "config/Settings.h"
+    #include "hm/HmSystem.hpp"
+    #include "web/WebDependencies.hpp"
+    #include "web/WebSocket.hpp"
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+        #include "hm/FirmwareUpdate/HmFirmwareUpdateService.hpp"
+        #include <esp_ota_ops.h>
+        #include <esp_partition.h>
+    #endif
+    #include "utils/HttpClient/HttpClientQueue.hpp"
 
 const char* const pinArgNames[] = {"pinCs",
                                    "pinCe",
@@ -56,18 +56,18 @@ const char* const pinArgNames[] = {"pinCs",
 };
 
 class WebServer : public Component {
-    private: /* types */
+    private:                                                            /* types */
         static constexpr uint32_t MaxUptimeForLoginWithSerial = 5 * 60; // in minutes
-        static constexpr const char* TypeJson = "application/json; charset=utf-8";
-        static constexpr const char* TypeJavascript = "text/javascript";
-        static constexpr const char* TypeCss = "text/css";
-        static constexpr const char* TypeIcon = "image/x-icon";
-        static constexpr const char* TypeHtml = "text/html; charset=UTF-8";
+        static constexpr const char* TypeJson                 = "application/json; charset=utf-8";
+        static constexpr const char* TypeJavascript           = "text/javascript";
+        static constexpr const char* TypeCss                  = "text/css";
+        static constexpr const char* TypeIcon                 = "image/x-icon";
+        static constexpr const char* TypeHtml                 = "text/html; charset=UTF-8";
 
-   public:
-        WebServer(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue);
+    public:
+        WebServer(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue);
 
-        void setup(Settings::Config *config, WebDependencies dependencies);
+        void setup(Settings::Config* config, WebDependencies dependencies);
 
         uint32_t loop();
         void lastWill();
@@ -78,8 +78,8 @@ class WebServer : public Component {
 
         AsyncWebServer* getWebSrvPtr(void);
 
-        void doUpdateBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
-        void doUploadBody(String filename, size_t index, uint8_t *data, size_t len, bool final);
+        void doUpdateBody(String filename, size_t index, uint8_t* data, size_t len, bool final);
+        void doUploadBody(String filename, size_t index, uint8_t* data, size_t len, bool final);
 
     #if defined(ENABLE_PLUGIN_ZEROEXPORT)
         void payloadEventZeroExport();
@@ -113,7 +113,7 @@ class WebServer : public Component {
         bool checkProtection(AsyncWebServerRequest* request);
 
         void getPage(AsyncWebServerRequest* request, uint16_t mask, const uint8_t* zipped, uint32_t len);
-        void getResource(AsyncWebServerRequest *request, const char* type, const uint8_t* zipped, uint32_t len);
+        void getResource(AsyncWebServerRequest* request, const char* type, const uint8_t* zipped, uint32_t len);
 
     #if defined(ENABLE_IV_FIRMWARE_UPDATE)
         void onInverterFirmwareStatus(AsyncWebServerRequest* request);
@@ -126,17 +126,17 @@ class WebServer : public Component {
         void doInverterFirmwareClearRecovery(AsyncWebServerRequest* request);
         bool beginInverterFirmwareUpload(size_t expectedSize);
         void resetInverterFirmwareUpload();
-        #endif
+    #endif
         bool isDtuUpdateProtected(AsyncWebServerRequest* request) const;
-        void doUpdate(AsyncWebServerRequest *request);
-        void doUpload(AsyncWebServerRequest *request);
-        void onIndex(AsyncWebServerRequest *request, bool checkAp = true);
-        void onLogin(AsyncWebServerRequest *request);
-        void onLogout(AsyncWebServerRequest *request);
-        void onColor(AsyncWebServerRequest *request);
-        void showNotFound(AsyncWebServerRequest *request);
-        void onReboot(AsyncWebServerRequest *request);
-        void onWizard(AsyncWebServerRequest *request);
+        void doUpdate(AsyncWebServerRequest* request);
+        void doUpload(AsyncWebServerRequest* request);
+        void onIndex(AsyncWebServerRequest* request, bool checkAp = true);
+        void onLogin(AsyncWebServerRequest* request);
+        void onLogout(AsyncWebServerRequest* request);
+        void onColor(AsyncWebServerRequest* request);
+        void showNotFound(AsyncWebServerRequest* request);
+        void onReboot(AsyncWebServerRequest* request);
+        void onWizard(AsyncWebServerRequest* request);
         void onAbout(AsyncWebServerRequest* request);
         void onDebug(AsyncWebServerRequest* request);
 
@@ -144,7 +144,7 @@ class WebServer : public Component {
                                               const uint8_t* content, size_t len,
                                               AwsTemplateProcessor callback = nullptr);
 
-        #ifdef ENABLE_PROMETHEUS_EP
+    #ifdef ENABLE_PROMETHEUS_EP
         // Note
         // Prometheus exposition format is defined here:
         // https://github.com/prometheus/docs/blob/main/content/docs/instrumenting/exposition_formats.md NOTE: Grouping
@@ -171,8 +171,8 @@ class WebServer : public Component {
             metricsStateInverterIvTxCnt        = 14,
             metricsStateInverterDtuRxCnt       = 15,
             metricsStateInverterDtuTxCnt       = 16,
-            metricStateRealtimeFieldId         = metricsStateInverterDtuTxCnt +
-                1, // ensure that this state follows the last per_inverter state
+            metricStateRealtimeFieldId =
+                metricsStateInverterDtuTxCnt + 1, // ensure that this state follows the last per_inverter state
             metricStateRealtimeInverterId,
             metricsStateAlarmData,
             metricsStateStart,
@@ -218,10 +218,8 @@ class WebServer : public Component {
              [](Inverter<>* iv) -> uint64_t { return iv->radioStatistics.ivSent; }},
             {"radio_dtu_loss_cnt", "counter", metricConstInverterFormat,
              [](Inverter<>* iv) -> uint64_t { return iv->radioStatistics.dtuLoss; }},
-            { "radio_dtu_sent_cnt",
-              "counter",
-              metricConstInverterFormat,
-              [](Inverter<>* iv) -> uint64_t { return iv->radioStatistics.dtuSent; } }};
+            {"radio_dtu_sent_cnt", "counter", metricConstInverterFormat,
+             [](Inverter<>* iv) -> uint64_t { return iv->radioStatistics.dtuSent; }}};
 
         void showMetrics(AsyncWebServerRequest* request) {
             DPRINTLN(DBG_VERBOSE, F("web::showMetrics"));
@@ -519,7 +517,7 @@ class WebServer : public Component {
         String mInverterFirmwareUploadName;
     #endif
 
-        Settings::Config *mConfig = nullptr;
+        Settings::Config* mConfig = nullptr;
 
     private:
         /*constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,

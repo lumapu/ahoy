@@ -231,8 +231,7 @@ void HmSystem::zeroIvValues() {
     DataManagement::SubscriptionTopic maxPowerTopic(
         static_cast<uint8_t>(DataManagement::SubscriptionTopic::Category::InverterSum),
         static_cast<uint8_t>(AhoyLib::InverterCategory::AcChannel),
-        static_cast<uint8_t>(AhoyLib::InverterField::MaxPower),
-        0);
+        static_cast<uint8_t>(AhoyLib::InverterField::MaxPower), 0);
     Data.set(maxPowerTopic, 0.0f, DataManagement::DataRegistry::DefaultTtlInverterData);
 
     // set values to zero, except yield total

@@ -6,14 +6,14 @@
 #pragma once
 
 #ifndef __SETTINGWIFI_HPP__
-#define __SETTINGWIFI_HPP__
+    #define __SETTINGWIFI_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingWifi : public SettingBase {
     public: /*types*/
-        constexpr static uint8_t MaxPasswordLength = 65;
-        constexpr static uint8_t MaxSsidLength = 33;
+        constexpr static uint8_t MaxPasswordLength      = 65;
+        constexpr static uint8_t MaxSsidLength          = 33;
         constexpr static const char* const defaultApPwd = "ahoy-dtu";
 
     public:

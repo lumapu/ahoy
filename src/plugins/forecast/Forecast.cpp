@@ -5,14 +5,10 @@
 
 #if defined(ENABLE_PLUGIN_FORECAST)
 
+    #include "plugins/forecast/Forecast.hpp"
+    #include <cstring>
 
-
-#include "plugins/forecast/Forecast.hpp"
-#include <cstring>
-
-
-
-Forecast::Forecast(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
+Forecast::Forecast(IApp* app, HmSystem* sys, std::shared_ptr<HttpClientQueue> httpQueue, NewDataCb newDataCb)
     : Component(Type::Forecast)
     , app {app}
     , sys {sys}
@@ -20,10 +16,9 @@ Forecast::Forecast(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> ht
     , cfg {nullptr}
 
     #if defined(ENABLE_MQTT)
-       , mqttTopic {}
-    //    , mqttSendData {false}
-    //    , mqttSendDataAsJSON {false}
-       , mqtt {nullptr}
+    , mqttTopic {} //    , mqttSendData {false}
+                   //    , mqttSendDataAsJSON {false}
+    , mqtt {nullptr}
     #endif /*ENABLE_MQTT*/
 
     , isInitialized {false}
@@ -38,49 +33,45 @@ Forecast::Forecast(IApp *app, HmSystem *sys, std::shared_ptr<HttpClientQueue> ht
 //    , val {}
 //    , txTopic {}
 //    , txPayload {}
-{}
+{
+}
 
+    #if defined(ENABLE_MQTT)
+void Forecast::setup(SettingForecast* cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt* mqtt) {
+    this->cfg = cfg;
 
-
-#if defined(ENABLE_MQTT)
-    void Forecast::setup(SettingForecast *cfg, const std::string mqttBaseTopic, bool mqttSendDataAsJSON, PubMqtt *mqtt) {
-        this->cfg = cfg;
-
-        this->mqttTopic = mqttBaseTopic;
+    this->mqttTopic = mqttBaseTopic;
     //    this->mqttSendDataAsJSON = mqttSendDataAsJSON;
-        this->mqtt = mqtt;
+    this->mqtt = mqtt;
 
     //    if(this->mqtt->isConnected())
     //        this->onMqttConnect();
 
-        forEachCfg([this](Forecast_Cfg& fcCfg) {
-            if (!fcCfg.enabled)
-                return true; // continue forEachCfg
-
-// mqtt subscribe
-
+    forEachCfg([this](Forecast_Cfg& fcCfg) {
+        if (!fcCfg.enabled)
             return true; // continue forEachCfg
-        });
 
-        this->isInitialized = true;
-    }
-#else
-    void Forecast::setup(SettingForecast *cfg) {
-        this->cfg = cfg;
+        // mqtt subscribe
 
-        forEachCfg([this](Forecast_Cfg& fcCfg) {
-            if (!fcCfg.enabled)
-                return true; // continue forEachCfg
+        return true; // continue forEachCfg
+    });
 
+    this->isInitialized = true;
+}
+    #else
+void Forecast::setup(SettingForecast* cfg) {
+    this->cfg = cfg;
 
+    forEachCfg([this](Forecast_Cfg& fcCfg) {
+        if (!fcCfg.enabled)
             return true; // continue forEachCfg
-        });
 
-        this->isInitialized = true;
-    }
-#endif /*ENABLE_MQTT*/
+        return true; // continue forEachCfg
+    });
 
-
+    this->isInitialized = true;
+}
+    #endif /*ENABLE_MQTT*/
 
 uint32_t Forecast::loop() {
     if ((!this->isInitialized) || (!this->cfg->enabled)) {
@@ -105,51 +96,52 @@ uint32_t Forecast::loop() {
 
         Log.verbose(DebugPrint::Function::Forecast, "loop(): cfg: %d", cfg.id);
 
-        uint8_t cfgId = cfg.id;
+        uint8_t cfgId         = cfg.id;
         uint8_t cfgGeneration = cfg.generation;
 
-//        switch (this->state) {
-//            case NONE:
-//                break;
-//            case INIT:
-//                break;
-//            case RUN:
-                switch (cfg.service) {
+        //        switch (this->state) {
+        //            case NONE:
+        //                break;
+        //            case INIT:
+        //                break;
+        //            case RUN:
+        switch (cfg.service) {
 
-                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
-                        case Forecast_Service::MQTT:
-                            this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
+            case Forecast_Service::MQTT:
+                this->loop_Type_Mqtt(cfg, cfgId, cfgGeneration);
+                break;
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
 
-                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
-                        case Forecast_Service::ForecastSolar:
-                            this->loop_Type_ForecastSolar(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
+            case Forecast_Service::ForecastSolar:
+                this->loop_Type_ForecastSolar(cfg, cfgId, cfgGeneration);
+                break;
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
 
-                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
-                        case Forecast_Service::Solcast:
-                            this->loop_Type_Solcast(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
+            case Forecast_Service::Solcast:
+                this->loop_Type_Solcast(cfg, cfgId, cfgGeneration);
+                break;
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
 
-                    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
-                        case Forecast_Service::Meteomatics:
-                            this->loop_Type_Meteomatics(cfg, cfgId, cfgGeneration);
-                            break;
-                    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
+            case Forecast_Service::Meteomatics:
+                this->loop_Type_Meteomatics(cfg, cfgId, cfgGeneration);
+                break;
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
 
-                    default:
-                        Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d state: %d error: service not available/configured.", cfg.id, cfg.state);
-//                        cfg.state = Forecast_Cfg::ForecastState::ERROR;
-                        cfg.wait = 2; //Forecast_Cfg::refreshInit + 60;
-                        break;
-                } // end switch (cfg.type)
+            default:
+                Log.error(DebugPrint::Function::Forecast,
+                          "loop: cfg: %d state: %d error: service not available/configured.", cfg.id, cfg.state);
+                //                        cfg.state = Forecast_Cfg::ForecastState::ERROR;
+                cfg.wait = 2; // Forecast_Cfg::refreshInit + 60;
+                break;
+        } // end switch (cfg.type)
 
-//            default:
-//                break;
-//        } // end switch (this->state)
+        //            default:
+        //                break;
+        //        } // end switch (this->state)
 
         // if (cfg.wait < Forecast_Cfg::refreshMin) {
         //     cfg.wait = Forecast_Cfg::refreshMin;
@@ -162,7 +154,7 @@ uint32_t Forecast::loop() {
         return true;
     });
 
-    if(this->newData && this->newDataCb) {
+    if (this->newData && this->newDataCb) {
         this->newData = false;
         (this->newDataCb)();
     }
@@ -170,65 +162,69 @@ uint32_t Forecast::loop() {
     return 0;
 }
 
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
+void Forecast::loop_Type_Mqtt(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    // Implementation for MQTT type
+}
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
 
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
+void Forecast::loop_Type_ForecastSolar(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d state: %d", cfg.id, cfg.state);
 
-#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT)
-    void Forecast::loop_Type_Mqtt(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-        // Implementation for MQTT type
-    }
-#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_MQTT) */
+    switch (cfg.state) {
 
+        case Forecast_Cfg::ForecastState::ERROR:
+            // #warning("TODO: Errorhandling implementieren")
+            // // Statusseite Forecast blinkt mit gelbem Ausrufezeichen
+            // // Status über MQTT melden
+            // //            if (cfg.errorState < 3) {
+            // //            } else {}
+            Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d state: %d -> %d", cfg.id, cfg.state,
+                      Forecast_Cfg::ForecastState::ENABLED);
+            cfg.state = Forecast_Cfg::ForecastState::ENABLED;
+            cfg.wait  = Forecast_Cfg::refreshInit;
+            break;
 
+        case Forecast_Cfg::ForecastState::FAILED:
+            if (cfg.errorState < 255) {
+                cfg.errorState++;
+            }
+            Log.debug(DebugPrint::Function::Forecast,
+                      "loop(): cfg: %d - Request failed, retrying ... - state: %d -> %d", cfg.id, cfg.state,
+                      Forecast_Cfg::ForecastState::ERROR);
+            cfg.state = Forecast_Cfg::ForecastState::ERROR;
+            cfg.wait  = Forecast_Cfg::refreshDisabled;
+            break;
 
-#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR)
-    void Forecast::loop_Type_ForecastSolar(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-        Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d state: %d", cfg.id, cfg.state);
+        case Forecast_Cfg::ForecastState::OK:
+            if (cfg.errorState > 0) {
+                cfg.errorState--;
+            }
 
-        switch (cfg.state) {
+            // Log.info(DebugPrint::Function::Forecast, "loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W",
+            // cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
 
-            case Forecast_Cfg::ForecastState::ERROR:
-    // #warning("TODO: Errorhandling implementieren")
-    // // Statusseite Forecast blinkt mit gelbem Ausrufezeichen
-    // // Status über MQTT melden
-    // //            if (cfg.errorState < 3) {
-    // //            } else {}
-                Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::ENABLED);
-                cfg.state = Forecast_Cfg::ForecastState::ENABLED;
-                cfg.wait = Forecast_Cfg::refreshInit;
-                break;
+            Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request successful - state: %d -> %d", cfg.id,
+                      cfg.state, Forecast_Cfg::ForecastState::SLEEP);
+            cfg.state = Forecast_Cfg::ForecastState::SLEEP;
+            cfg.wait  = Forecast_Cfg::refreshDisabled;
+            break;
 
-            case Forecast_Cfg::ForecastState::FAILED:
-                if (cfg.errorState < 255) {
-                    cfg.errorState++;
-                }
-                Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request failed, retrying ... - state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::ERROR);
-                cfg.state = Forecast_Cfg::ForecastState::ERROR;
-                cfg.wait = Forecast_Cfg::refreshDisabled;
-                break;
+        case Forecast_Cfg::ForecastState::WAIT:
+            Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request timeout", cfg.id);
+            //           httpQueue->del(cfg.url);
 
-            case Forecast_Cfg::ForecastState::OK:
-                if (cfg.errorState > 0) {
-                    cfg.errorState--;
-                }
+            Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d state: %d -> %d", cfg.id, cfg.state,
+                      Forecast_Cfg::ForecastState::FAILED);
+            cfg.state = Forecast_Cfg::ForecastState::FAILED;
+            cfg.wait  = Forecast_Cfg::refreshDisabled;
+            break;
 
-                // Log.info(DebugPrint::Function::Forecast, "loop: cfg: %d power: P: %f W, P1: %f W, P2: %f W, P3: %f W", cfg.id, cfg.powerSum, cfg.powerL1, cfg.powerL2, cfg.powerL3);
-
-                Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request successful - state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::SLEEP);
-                cfg.state = Forecast_Cfg::ForecastState::SLEEP;
-                cfg.wait = Forecast_Cfg::refreshDisabled;
-                break;
-
-            case Forecast_Cfg::ForecastState::WAIT:
-                Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request timeout", cfg.id);
-    //           httpQueue->del(cfg.url);
-
-                Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::FAILED);
-                cfg.state = Forecast_Cfg::ForecastState::FAILED;
-                cfg.wait = Forecast_Cfg::refreshDisabled;
-                break;
-
-            case Forecast_Cfg::ForecastState::REQUEST:
-                httpQueue->add(cfg.url, "", HttpClientQueue::AcceptType::Json, [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
+        case Forecast_Cfg::ForecastState::REQUEST:
+            httpQueue->add(
+                cfg.url, "", HttpClientQueue::AcceptType::Json,
+                [this, cfgId, cfgGeneration](uint32_t queueId, int returnCode, const std::string& payload) {
                     Forecast_Cfg* cfg = findCfgById(cfgId);
 
                     Log.debug(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request received response", cfg->id);
@@ -236,56 +232,64 @@ uint32_t Forecast::loop() {
                     if (!cfg || (cfg->generation != cfgGeneration)) {
                         Log.error(DebugPrint::Function::Forecast, "cfg %d - Request cfg not found", cfg->id);
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
-                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        cfg->wait  = Forecast_Cfg::refreshDisabled;
                         return;
                     }
 
                     if (returnCode == 422) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request payload: %s", cfg->id,
+                                  returnCode, payload.c_str());
                         cfg->state = Forecast_Cfg::ForecastState::SLEEP;
-//                        cfg->wait = Forecast_Cfg::refreshDisabled;
-// TODO: Fehlerhandling ungültige Daten
+                        //                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        // TODO: Fehlerhandling ungültige Daten
                         cfg->wait = cfg->refresh * 4;
                         return;
                     }
 
                     if (returnCode == 429) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request payload: %s", cfg->id, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request payload: %s", cfg->id,
+                                  returnCode, payload.c_str());
                         cfg->state = Forecast_Cfg::ForecastState::SLEEP;
-//                        cfg->wait = Forecast_Cfg::refreshDisabled;
-// TODO: Fehlerhandling Unzureichendes Kontingent
+                        //                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        // TODO: Fehlerhandling Unzureichendes Kontingent
                         cfg->wait = cfg->refresh * 4;
                         return;
                     }
 
                     if (returnCode != this->HttpCodeOk) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - %d Request %d received error - payload: %s", cfg->id, queueId, returnCode, payload.c_str());
+                        Log.error(DebugPrint::Function::Forecast,
+                                  "loop(): cfg: %d - %d Request %d received error - payload: %s", cfg->id, queueId,
+                                  returnCode, payload.c_str());
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
-                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        cfg->wait  = Forecast_Cfg::refreshDisabled;
                         return;
                     }
 
                     if (payload.length() == 0) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request received empty payload", cfg->id);
+                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request received empty payload",
+                                  cfg->id);
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
-                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        cfg->wait  = Forecast_Cfg::refreshDisabled;
                         return;
                     }
 
-// Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s", cfg->id, payload.c_str());
+                    // Log.info(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload: %s", cfg->id,
+                    // payload.c_str());
 
                     // ArduinoJson 6:
-                    // Parse from the first JSON object without creating an additional std::string via payload.substr(...).
+                    // Parse from the first JSON object without creating an additional std::string via
+                    // payload.substr(...).
                     size_t start = payload.find('{');
                     if (start == std::string::npos) {
-                        Log.error(DebugPrint::Function::Forecast, "loop(): cfg: %d - Request payload contains no JSON object", cfg->id);
+                        Log.error(DebugPrint::Function::Forecast,
+                                  "loop(): cfg: %d - Request payload contains no JSON object", cfg->id);
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
-                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        cfg->wait  = Forecast_Cfg::refreshDisabled;
                         return;
                     }
 
                     const char* jsonPayload = payload.c_str() + start;
-                    size_t jsonLen = payload.length() - start;
+                    size_t jsonLen          = payload.length() - start;
 
                     // Forecast.solar response is a flat object with timestamp keys.
                     // Keep the previous safety margin, but allocate scoped and check overflow explicitly.
@@ -293,40 +297,38 @@ uint32_t Forecast::loop() {
                     DeserializationError error = deserializeJson(doc, jsonPayload, jsonLen);
                     if (error || doc.overflowed()) {
                         Log.error(DebugPrint::Function::Forecast,
-                            "loop(): cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u",
-                            cfg->id,
-                            error.c_str(),
-                            doc.overflowed(),
-                            measureJson(doc)
-                        );
+                                  "loop(): cfg: %d error: request deserializeJson: %s overflow=%u jsonSize=%u", cfg->id,
+                                  error.c_str(), doc.overflowed(), measureJson(doc));
                         cfg->state = Forecast_Cfg::ForecastState::FAILED;
-                        cfg->wait = Forecast_Cfg::refreshDisabled;
+                        cfg->wait  = Forecast_Cfg::refreshDisabled;
                         return;
                     }
 
-time_t tspNow = Timer.getTimestamp();
-time_t from = 0;
-time_t to = 0;
-float toEarn = 0;
-float sum = 0;
+                    time_t tspNow = Timer.getTimestamp();
+                    time_t from   = 0;
+                    time_t to     = 0;
+                    float toEarn  = 0;
+                    float sum     = 0;
 
                     JsonObject result = doc["result"].as<JsonObject>();
                     if (!result.isNull()) {
                         char currentDocDate[11] = {0};
-                        float lastValue = 0;
-                        int targetHour = 0;
+                        float lastValue         = 0;
+                        int targetHour          = 0;
 
                         for (JsonPair kv : result) {
                             const char* timestamp = kv.key().c_str();
-                            float value = kv.value().as<float>();
+                            float value           = kv.value().as<float>();
 
-struct tm tm = {};
-sscanf(timestamp, "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec);
-tm.tm_year -= 1900;
-tm.tm_mon -= 1;
-time_t tsp = mktime(&tm);
+                            struct tm tm = {};
+                            sscanf(timestamp, "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour,
+                                   &tm.tm_min, &tm.tm_sec);
+                            tm.tm_year -= 1900;
+                            tm.tm_mon -= 1;
+                            time_t tsp = mktime(&tm);
 
-                            Log.debug(DebugPrint::Function::Forecast, "cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id, timestamp, value);
+                            Log.debug(DebugPrint::Function::Forecast, "cfg: %d - Zeit: %s, Wert: %.2f Wh", cfg->id,
+                                      timestamp, value);
 
                             char jsonDate[11] = {0};
                             memcpy(jsonDate, timestamp, 10);
@@ -337,7 +339,8 @@ time_t tsp = mktime(&tm);
                                 if (currentDocDate[0] == '\0') {
                                     // set all hours to '0' before the first JSON (-hour)
                                     for (; targetHour < jsonHour; targetHour++) {
-                                        Data.setForecastData(targetHour, static_cast<uint8_t>(ForecastField::Hourly), 0, 1);
+                                        Data.setForecastData(targetHour, static_cast<uint8_t>(ForecastField::Hourly), 0,
+                                                             1);
                                     }
                                 } else {
                                     break;
@@ -346,16 +349,17 @@ time_t tsp = mktime(&tm);
                                 memcpy(currentDocDate, jsonDate, sizeof(currentDocDate));
                             }
 
-if ((to == 0) && (value == 0))
-    from = tsp;
-if ((to < tsp) && (value > 0))
-    to = tsp;
-if ((tspNow >= from) && (tspNow <= to))
-    toEarn = value;
-if (sum < value)
-    sum = value;
-                            Data.setForecastData(jsonHour, static_cast<uint8_t>(ForecastField::Hourly), (value - lastValue), 1); // store diff
-                            lastValue = value;
+                            if ((to == 0) && (value == 0))
+                                from = tsp;
+                            if ((to < tsp) && (value > 0))
+                                to = tsp;
+                            if ((tspNow >= from) && (tspNow <= to))
+                                toEarn = value;
+                            if (sum < value)
+                                sum = value;
+                            Data.setForecastData(jsonHour, static_cast<uint8_t>(ForecastField::Hourly),
+                                                 (value - lastValue), 1); // store diff
+                            lastValue  = value;
                             targetHour = jsonHour + 1;
                         }
 
@@ -364,105 +368,100 @@ if (sum < value)
                             Data.setForecastData(targetHour, static_cast<uint8_t>(ForecastField::Hourly), 0, 1);
                         }
                     } else {
-                        Log.error(DebugPrint::Function::Forecast, "cfg: %d - 'result' nicht gefunden in Payload", cfg->id);
+                        Log.error(DebugPrint::Function::Forecast, "cfg: %d - 'result' nicht gefunden in Payload",
+                                  cfg->id);
                     }
 
                     doc.clear();
 
-                    cfg->from = from;
-                    cfg->to = to;
+                    cfg->from   = from;
+                    cfg->to     = to;
                     cfg->toEarn = toEarn;
-                    cfg->sum = sum;
+                    cfg->sum    = sum;
 
                     this->newData = true;
 
-    //                 #if defined(ENABLE_MQTT)
-    //                     this->sendData(cfg);
-    //                 #endif /*ENABLE_MQTT*/
+                    //                 #if defined(ENABLE_MQTT)
+                    //                     this->sendData(cfg);
+                    //                 #endif /*ENABLE_MQTT*/
 
                     cfg->state = Forecast_Cfg::ForecastState::OK;
-                    cfg->wait = Forecast_Cfg::refreshDisabled;
+                    cfg->wait  = Forecast_Cfg::refreshDisabled;
                 });
-                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::WAIT);
-                cfg.state = Forecast_Cfg::ForecastState::WAIT;
-                cfg.wait = Forecast_Cfg::waitTimeout;
-                break;
+            Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state,
+                      Forecast_Cfg::ForecastState::WAIT);
+            cfg.state = Forecast_Cfg::ForecastState::WAIT;
+            cfg.wait  = Forecast_Cfg::waitTimeout;
+            break;
 
-            case Forecast_Cfg::ForecastState::ENABLED:
-                cfg.url = "http://api.forecast.solar";
-                if (!cfg.apiKey.empty()) {
-                    cfg.url += "/" + cfg.apiKey;
-                }
-                cfg.url += "/estimate/watthours";
-                cfg.url += "/" + std::to_string(cfg.lat) + "/" + std::to_string(cfg.lon);
-                cfg.url += "/" + std::to_string(cfg.ele);
-                cfg.url += "/" + std::to_string(cfg.azi);
-                cfg.url += "/" + std::to_string(cfg.kwp);
-                cfg.url += "?limit=2";
-                cfg.url += "&resolution=60";
-                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - URL: %s", cfg.id, cfg.url.c_str());
-                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::REQUEST);
-                cfg.state = Forecast_Cfg::ForecastState::REQUEST;
-                cfg.wait = Forecast_Cfg::refreshDisabled;
-                break;
+        case Forecast_Cfg::ForecastState::ENABLED:
+            cfg.url = "http://api.forecast.solar";
+            if (!cfg.apiKey.empty()) {
+                cfg.url += "/" + cfg.apiKey;
+            }
+            cfg.url += "/estimate/watthours";
+            cfg.url += "/" + std::to_string(cfg.lat) + "/" + std::to_string(cfg.lon);
+            cfg.url += "/" + std::to_string(cfg.ele);
+            cfg.url += "/" + std::to_string(cfg.azi);
+            cfg.url += "/" + std::to_string(cfg.kwp);
+            cfg.url += "?limit=2";
+            cfg.url += "&resolution=60";
+            Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - URL: %s", cfg.id, cfg.url.c_str());
+            Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state,
+                      Forecast_Cfg::ForecastState::REQUEST);
+            cfg.state = Forecast_Cfg::ForecastState::REQUEST;
+            cfg.wait  = Forecast_Cfg::refreshDisabled;
+            break;
 
-            case Forecast_Cfg::ForecastState::SLEEP:
-                if (cfg.refresh == 0) {
-                    Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d refresh is 0", cfg.id);
-                    cfg.state = Forecast_Cfg::ForecastState::ERROR;
-                    cfg.wait = Forecast_Cfg::refreshInit;
-                } else {
-                    uint32_t espTime = Timer.getTimestamp();
-                    uint32_t next = ((espTime / cfg.refresh) * cfg.refresh) + cfg.refresh;
-                    Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d espTime: %d next: %d", cfg.id, espTime, next);
-                    Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::ENABLED);
-                    cfg.state = Forecast_Cfg::ForecastState::ENABLED;
-                    cfg.wait = next - espTime;
-                }
-                break;
+        case Forecast_Cfg::ForecastState::SLEEP:
+            if (cfg.refresh == 0) {
+                Log.error(DebugPrint::Function::Forecast, "loop: cfg: %d refresh is 0", cfg.id);
+                cfg.state = Forecast_Cfg::ForecastState::ERROR;
+                cfg.wait  = Forecast_Cfg::refreshInit;
+            } else {
+                uint32_t espTime = Timer.getTimestamp();
+                uint32_t next    = ((espTime / cfg.refresh) * cfg.refresh) + cfg.refresh;
+                Log.verbose(DebugPrint::Function::Forecast, "fc: loop: cfg: %d espTime: %d next: %d", cfg.id, espTime,
+                            next);
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d state: %d -> %d", cfg.id, cfg.state,
+                          Forecast_Cfg::ForecastState::ENABLED);
+                cfg.state = Forecast_Cfg::ForecastState::ENABLED;
+                cfg.wait  = next - espTime;
+            }
+            break;
 
-            case Forecast_Cfg::ForecastState::NONE:
-            default:
-                if (cfg.enabled == true) {
-                    Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - start - state: %d -> %d", cfg.id, cfg.state, Forecast_Cfg::ForecastState::ENABLED);
-                    cfg.state = Forecast_Cfg::ForecastState::ENABLED;
-                    cfg.wait = Forecast_Cfg::refreshInit;
-                } else {
-                    Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d disabled", cfg.id);
-                    // cfg.state = Forecast_Cfg::ForecastState::NONE;
-                    cfg.wait = Forecast_Cfg::refreshInit;
-                }
-                break;
-
-        }
+        case Forecast_Cfg::ForecastState::NONE:
+        default:
+            if (cfg.enabled == true) {
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d - start - state: %d -> %d", cfg.id,
+                          cfg.state, Forecast_Cfg::ForecastState::ENABLED);
+                cfg.state = Forecast_Cfg::ForecastState::ENABLED;
+                cfg.wait  = Forecast_Cfg::refreshInit;
+            } else {
+                Log.debug(DebugPrint::Function::Forecast, "fc: loop: cfg: %d disabled", cfg.id);
+                // cfg.state = Forecast_Cfg::ForecastState::NONE;
+                cfg.wait = Forecast_Cfg::refreshInit;
+            }
+            break;
     }
-#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
-
-
-
-#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
-    void Forecast::loop_Type_Solcast(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-        // Implementation for Solcast type
-    }
-#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
-
-
-
-#if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
-    void Forecast::loop_Type_Meteomatics(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
-        // Implementation for Meteomatics type
-    }
-#endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
-
-
-
-void Forecast::onNetworkConnectionChanged(bool connected) {
-    this->networkConnected = connected;
 }
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_FORECASTSOLAR) */
 
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST)
+void Forecast::loop_Type_Solcast(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    // Implementation for Solcast type
+}
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_SOLCAST) */
 
+    #if defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS)
+void Forecast::loop_Type_Meteomatics(Forecast_Cfg& cfg, uint8_t cfgId, uint8_t cfgGeneration) {
+    // Implementation for Meteomatics type
+}
+    #endif /* defined(ENABLE_PLUGIN_FORECAST_ENABLE_TYPE_METEOMATICS) */
 
-#if defined(ENABLE_MQTT)
+void Forecast::onNetworkConnectionChanged(bool connected) { this->networkConnected = connected; }
+
+    #if defined(ENABLE_MQTT)
 bool Forecast::onMqttMessage(const std::string& topic, const std::string& payload) {
     if (!this->isInitialized)
         return false;
@@ -488,7 +487,6 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
                 }
             }
         }
-
     }
 
     // Fremdtopic:
@@ -510,44 +508,37 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
                 } else {
                     doc.shrinkToFit();
 
+                    // time_t parseTimestamp(const char* datetime, struct tm* outTm = nullptr) {
+                    //     struct tm tm = {};
 
+                    //     sscanf(datetime, "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour,
+                    //     &tm.tm_min, &tm.tm_sec); tm.tm_year -= 1900; tm.tm_mon  -= 1;
 
-// time_t parseTimestamp(const char* datetime, struct tm* outTm = nullptr) {
-//     struct tm tm = {};
+                    //     time_t ts = mktime(&tm);
 
-//     sscanf(datetime, "%d-%d-%d %d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec);
-//     tm.tm_year -= 1900;
-//     tm.tm_mon  -= 1;
+                    //     if (outTm) {
+                    //         *outTm = tm;
+                    //     }
 
-//     time_t ts = mktime(&tm);
+                    //     return ts;
+                    // }
 
-//     if (outTm) {
-//         *outTm = tm;
-//     }
-
-//     return ts;
-// }
-
-
-
-// for (uint8_t i = 0; i < 24; i++) {
-//     struct tm tm;
-//     time_t ts = parseTimestamp("2026-06-04 21:25:03", &tm);
-//     Log.info(DebugPrint::Function::Forecast, "Index: %d", tm.tm_hour);
-// }
-
-
-
+                    // for (uint8_t i = 0; i < 24; i++) {
+                    //     struct tm tm;
+                    //     time_t ts = parseTimestamp("2026-06-04 21:25:03", &tm);
+                    //     Log.info(DebugPrint::Function::Forecast, "Index: %d", tm.tm_hour);
+                    // }
                 }
-            //     float oldSoC = cfg.SoC;
-            //     if (checkIntegerProperty(topic, cfg.topicSoC, payload, &cfg.SoC, &this->log)) {
-            //         topicHasTargetReached = true;
-            //         if (cfg.SoC != oldSoC) {
-            //             Log.info(DebugPrint::Function::Battery, "mqtt SoC %.2f %", cfg.SoC);
-            //         } else {
-            //             Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d SoC no change %.2f %", cfg.id, cfg.SoC);
-            //         }
-            //     }
+                //     float oldSoC = cfg.SoC;
+                //     if (checkIntegerProperty(topic, cfg.topicSoC, payload, &cfg.SoC, &this->log)) {
+                //         topicHasTargetReached = true;
+                //         if (cfg.SoC != oldSoC) {
+                //             Log.info(DebugPrint::Function::Battery, "mqtt SoC %.2f %", cfg.SoC);
+                //         } else {
+                //             Log.debug(DebugPrint::Function::Battery, "bat: onMqttMessage(): cfg: %d SoC no change
+                //             %.2f %", cfg.id, cfg.SoC);
+                //         }
+                //     }
             }
 
             // switch(cfg.type) {
@@ -569,8 +560,6 @@ bool Forecast::onMqttMessage(const std::string& topic, const std::string& payloa
 
     return topicHasTargetReached;
 }
-#endif /*ENABLE_MQTT*/
-
-
+    #endif /*ENABLE_MQTT*/
 
 #endif /*ENABLE_PLUGIN_FORECAST*/

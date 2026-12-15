@@ -6,9 +6,9 @@
 #pragma once
 
 #ifndef __SETTINGMQTT_HPP__
-#define __SETTINGMQTT_HPP__
+    #define __SETTINGMQTT_HPP__
 
-#include "config/SettingBase.h"
+    #include "config/SettingBase.h"
 
 class SettingMqtt : public SettingBase {
     public: /*types*/

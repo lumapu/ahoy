@@ -13,24 +13,22 @@
         #include "plugins/display/font/OledFontLarge.h"
         #include "version.h"
 
-#ifdef AHOY_MULTILINGUAL
+        #ifdef AHOY_MULTILINGUAL
 
 struct OledTexts {
-    const char* offline;
-    const char* online;
-    const char* noWifi;
-    const char* today;
-    const char* total;
+        const char* offline;
+        const char* online;
+        const char* noWifi;
+        const char* today;
+        const char* total;
 };
 
 // Status lines use the built-in 5x7 font (6 pixels per character).
-inline constexpr OledTexts OledCatalog[] = {
-    {"offline", "Inv. online", "Network not connected", "Day", "Total"},
-    {"aus", "WR aktiv", "Netzwerk getrennt", "Tag", "Gesamt"},
-    {"hors ligne", "Ond. en ligne", "reseau deconnecte", "Jour", "Total"},
-    {"offline", "Omv. online", "geen netwerk", "Vandaag", "Totaal"}
-};
-#endif
+inline constexpr OledTexts OledCatalog[] = {{"offline", "Inv. online", "Network not connected", "Day", "Total"},
+                                            {"aus", "WR aktiv", "Netzwerk getrennt", "Tag", "Gesamt"},
+                                            {"hors ligne", "Ond. en ligne", "reseau deconnecte", "Jour", "Total"},
+                                            {"offline", "Omv. online", "geen netwerk", "Vandaag", "Totaal"}};
+        #endif
 
 // pixel shift offsets (x, y), burn-in protection
 static const int8_t Shift[9][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
@@ -71,16 +69,16 @@ void DisplayOled::config(uint8_t rotation, bool powerSave, bool pixelShift, uint
     }
 }
 
-#ifdef AHOY_MULTILINGUAL
+        #ifdef AHOY_MULTILINGUAL
 void DisplayOled::setLanguage(const std::string& language) {
     const uint8_t index = language == "de" ? 1 : language == "fr" ? 2 : language == "nl" ? 3 : 0;
     if (mLanguageIndex != index) {
         mLanguageIndex = index;
-        mDirty = true;
+        mDirty         = true;
     }
 }
 
-#endif
+        #endif
 
 void DisplayOled::setMotionSensor(int8_t pirPin) {
     mPirPin = pirPin;
@@ -90,8 +88,8 @@ void DisplayOled::setMotionSensor(int8_t pirPin) {
 
 void DisplayOled::setDisplayTimeControl(bool enabled, uint16_t startMinutes, uint16_t endMinutes) {
     mDisplayTimeControl = enabled;
-    mDisplayOffTime = startMinutes;
-    mDisplayOnTime = endMinutes;
+    mDisplayOffTime     = startMinutes;
+    mDisplayOnTime      = endMinutes;
 }
 
 void DisplayOled::setData(float power, float yieldDay, float yieldTotal, uint8_t nrProducing, const String& ip,
@@ -117,10 +115,10 @@ void DisplayOled::loop() {
         if (timestamp > 1700000000) {
             struct tm localTime;
             localtime_r(&timestamp, &localTime);
-            const uint16_t minute = localTime.tm_hour * 60 + localTime.tm_min;
+            const uint16_t minute  = localTime.tm_hour * 60 + localTime.tm_min;
             const bool inOffPeriod = (mDisplayOffTime < mDisplayOnTime)
-                ? (minute >= mDisplayOffTime && minute < mDisplayOnTime)
-                : (minute >= mDisplayOffTime || minute < mDisplayOnTime);
+                                         ? (minute >= mDisplayOffTime && minute < mDisplayOnTime)
+                                         : (minute >= mDisplayOffTime || minute < mDisplayOnTime);
             if (inOffPeriod) {
                 setActive(false);
                 return;
@@ -190,12 +188,12 @@ void DisplayOled::boot() {
 void DisplayOled::render() {
     const int16_t dx = Shift[mShiftStep][0];
     const int16_t dy = Shift[mShiftStep][1];
-#ifdef AHOY_MULTILINGUAL
+        #ifdef AHOY_MULTILINGUAL
     const auto& texts = OledCatalog[mLanguageIndex];
     char buf[32];
-#else
+        #else
     char buf[20];
-#endif
+        #endif
 
     auto put = [&](int16_t x, int16_t y, const char* str, const OledFont* font = nullptr) {
         mOled.text(x + dx, y + dy, str, font);
@@ -224,11 +222,11 @@ void DisplayOled::render() {
     // header
     const char* header = mData.ip.c_str();
     if (!mData.online)
-    #ifdef AHOY_MULTILINGUAL
+        #ifdef AHOY_MULTILINGUAL
         header = texts.noWifi;
-    #else
+        #else
         header = STR_NO_WIFI;
-    #endif
+        #endif
     else if (mShowName && (mData.name.length() > 0))
         header = mData.name.c_str();
     put(mid(0, 128, header), 1, header);
@@ -239,20 +237,20 @@ void DisplayOled::render() {
     else if (mData.power > 0)
         snprintf(buf, sizeof(buf), "%.0f W", mData.power);
     else
-    #ifdef AHOY_MULTILINGUAL
+        #ifdef AHOY_MULTILINGUAL
         snprintf(buf, sizeof(buf), "%s", texts.offline);
     const OledFont* powerFont = OledDriver::textWidth(buf, &OledFontLarge) <= 106 ? &OledFontLarge : nullptr;
     put(mid(10, 108, buf, powerFont), powerFont ? 10 + (24 - powerFont->ascent) / 2 : 19, buf, powerFont);
-    #else
+        #else
         snprintf(buf, sizeof(buf), "%s", STR_OFFLINE);
     put(mid(10, 108, buf, &OledFontLarge), 10 + (24 - OledFontLarge.ascent) / 2, buf, &OledFontLarge);
-    #endif
+        #endif
 
     // signal bars
     drawBars(2 + dx, 12 + dy, mData.wifiRssi, false);
     drawBars(121 + dx, 12 + dy, mData.radioRssi, true);
 
-#ifdef AHOY_MULTILINGUAL
+        #ifdef AHOY_MULTILINGUAL
     yield(34, texts.today, mData.yieldDay, "Wh", "kWh", 1);
     yield(44, texts.total, mData.yieldTotal, "kWh", "MWh", 2);
 
@@ -264,7 +262,7 @@ void DisplayOled::render() {
     else
         snprintf(buf, sizeof(buf), "%s", texts.offline);
     put(mid(0, 128, buf), 55, buf);
-#else
+        #else
     yield(34, STR_TODAY, mData.yieldDay, "Wh", "kWh", 1);
     yield(44, STR_TOTAL, mData.yieldTotal, "kWh", "MWh", 2);
 
@@ -276,15 +274,22 @@ void DisplayOled::render() {
     else
         snprintf(buf, sizeof(buf), "%s", STR_OFFLINE);
     put(mid(0, 128, buf), 55, buf);
-#endif
+        #endif
 }
 
 // four bars (1..4 px wide) stacked bottom up, growing towards the screen center
 void DisplayOled::drawBars(int16_t x, int16_t y, int8_t dBm, bool growLeft) {
     // RX RSSI (right): thresholds adapted for CMT/NRF reception; keep WiFi unchanged.
-    const uint8_t active = growLeft
-        ? ((dBm >= -55) ? 4 : (dBm >= -65) ? 3 : (dBm >= -75) ? 2 : (dBm >= -85) ? 1 : 0)
-        : ((dBm > -50) ? 4 : (dBm > -60) ? 3 : (dBm > -70) ? 2 : (dBm > -80) ? 1 : 0);
+    const uint8_t active = growLeft ? ((dBm >= -55)   ? 4
+                                       : (dBm >= -65) ? 3
+                                       : (dBm >= -75) ? 2
+                                       : (dBm >= -85) ? 1
+                                                      : 0)
+                                    : ((dBm > -50)   ? 4
+                                       : (dBm > -60) ? 3
+                                       : (dBm > -70) ? 2
+                                       : (dBm > -80) ? 1
+                                                     : 0);
 
     for (uint8_t i = 0; i < active; i++) {
         const int16_t w = i + 1;

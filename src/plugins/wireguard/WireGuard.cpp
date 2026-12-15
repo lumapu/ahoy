@@ -5,15 +5,13 @@
 
 #if defined(ENABLE_PLUGIN_WIREGUARD)
 
+    #include "plugins/wireguard/WireGuard.h"
 
-
-#include "plugins/wireguard/WireGuard.h"
-
-#include <lwip/err.h>
-#include <lwip/sys.h>
-#include <lwip/ip.h>
-#include <lwip/ip4.h>
-#include <lwip/netdb.h>
+    #include <lwip/err.h>
+    #include <lwip/sys.h>
+    #include <lwip/ip.h>
+    #include <lwip/ip4.h>
+    #include <lwip/netdb.h>
 
 extern "C" {
     #include <wireguardif.h>
@@ -21,30 +19,28 @@ extern "C" {
 }
 
 struct WgRouteNetifInitData {
-    struct netif* source;
+        struct netif* source;
 };
 
-static err_t wireguardRouteNetifInit(struct netif *netif) {
-    auto *init = static_cast<WgRouteNetifInitData*>(netif->state);
+static err_t wireguardRouteNetifInit(struct netif* netif) {
+    auto* init = static_cast<WgRouteNetifInitData*>(netif->state);
     if ((init == nullptr) || (init->source == nullptr)) {
         return ERR_ARG;
     }
 
     struct netif* source = init->source;
-    netif->state = source->state;
-    netif->name[0] = 'w';
-    netif->name[1] = 'r';
-    netif->output = source->output;
-    netif->linkoutput = nullptr;
-    netif->hwaddr_len = 0;
-    netif->mtu = source->mtu;
-    netif->flags = source->flags;
+    netif->state         = source->state;
+    netif->name[0]       = 'w';
+    netif->name[1]       = 'r';
+    netif->output        = source->output;
+    netif->linkoutput    = nullptr;
+    netif->hwaddr_len    = 0;
+    netif->mtu           = source->mtu;
+    netif->flags         = source->flags;
     return ERR_OK;
 }
 
-
-
-WireGuardWrapper::WireGuardWrapper(IApp *app, HmSystem *sys)
+WireGuardWrapper::WireGuardWrapper(IApp* app, HmSystem* sys)
     : Component(Type::WireGuard)
     , app(app)
     , sys(sys)
@@ -71,26 +67,23 @@ WireGuardWrapper::WireGuardWrapper(IApp *app, HmSystem *sys)
     , wg_netif_peer_index(0xFF)
 
     , initialized(false)
-    , connected(false)
-{
+    , connected(false) {
     memset(&wg_netif_struct, 0, sizeof(struct netif));
     memset(wg_route_netif_structs, 0, sizeof(wg_route_netif_structs));
     memset(wg_route_netifs, 0, sizeof(wg_route_netifs));
 
-    MTU = 1300;
-    PersistentKeepalive = 25;
-    Endpoint_Fqdn_Resolved = false;
+    MTU                              = 1300;
+    PersistentKeepalive              = 25;
+    Endpoint_Fqdn_Resolved           = false;
     Endpoint_Fqdn_LastResolveAttempt = 0;
-    Endpoint_Port = 0;
-    LastConnectAttempt = millis() + 30000;
-    wg_netif_peer_index = 0xFF;
+    Endpoint_Port                    = 0;
+    LastConnectAttempt               = millis() + 30000;
+    wg_netif_peer_index              = 0xFF;
 
     this->preventLoopCall = true; // prevent loop call from component control
 }
 
-
-
-void WireGuardWrapper::setup(SettingWireGuard *cfg, bool networkConnected) {
+void WireGuardWrapper::setup(SettingWireGuard* cfg, bool networkConnected) {
     this->cfg = cfg;
 
     if (this->isConnected()) {
@@ -104,40 +97,32 @@ void WireGuardWrapper::setup(SettingWireGuard *cfg, bool networkConnected) {
         Log.debug(DebugPrint::Function::WireGuard, "initializing...");
 
         // Interface
-        this->Address = this->cfg->interface_address.c_str();
+        this->Address    = this->cfg->interface_address.c_str();
         this->PrivateKey = this->cfg->interface_private_key.c_str();
-        this->DNS = "1.1.1.1,1.0.0.1";
-        this->MTU = 1300;
+        this->DNS        = "1.1.1.1,1.0.0.1";
+        this->MTU        = 1300;
         // Peer
-        this->PublicKey = this->cfg->peer_public_key.c_str();
-        this->AllowedIPs = this->cfg->peer_allowed_ips.c_str();
-        this->Endpoint = this->cfg->peer_endpoint.c_str();
+        this->PublicKey           = this->cfg->peer_public_key.c_str();
+        this->AllowedIPs          = this->cfg->peer_allowed_ips.c_str();
+        this->Endpoint            = this->cfg->peer_endpoint.c_str();
         this->PersistentKeepalive = this->cfg->peer_persistent_keepalive;
     }
 
     this->initialized = true;
 
-    if(networkConnected)
+    if (networkConnected)
         connect();
 }
 
+uint32_t WireGuardWrapper::loop() { return 0; }
 
-uint32_t WireGuardWrapper::loop() {
-    return 0;
-}
-
-
-bool WireGuardWrapper::isConnected() {
-    return this->connected;
-}
-
-
+bool WireGuardWrapper::isConnected() { return this->connected; }
 
 bool WireGuardWrapper::connect() {
-    if(!this->cfg->enabled)
+    if (!this->cfg->enabled)
         return false;
 
-    if(this->connected)
+    if (this->connected)
         return true;
 
     unsigned long now = millis();
@@ -150,7 +135,7 @@ bool WireGuardWrapper::connect() {
     Log.info(DebugPrint::Function::WireGuard, "connecting");
 
     bool wgNetifAdded = false;
-    auto failConnect = [this, &wgNetifAdded]() {
+    auto failConnect  = [this, &wgNetifAdded]() {
         for (uint8_t i = 0; i < this->wg_route_netif_count; i++) {
             if (this->wg_route_netifs[i]) {
                 netif_remove(this->wg_route_netifs[i]);
@@ -162,7 +147,7 @@ bool WireGuardWrapper::connect() {
         if (wgNetifAdded && this->wg_netif) {
             wireguardif_shutdown(this->wg_netif);
             netif_remove(this->wg_netif);
-            this->wg_netif = nullptr;
+            this->wg_netif            = nullptr;
             this->wg_netif_peer_index = WIREGUARDIF_INVALID_INDEX;
         }
 
@@ -198,13 +183,11 @@ bool WireGuardWrapper::connect() {
         return false;
     }
 
-    int slashIndex = this->Address.lastIndexOf('/');
+    int slashIndex     = this->Address.lastIndexOf('/');
     int ifacePrefixLen = (slashIndex >= 0) ? this->Address.substring(slashIndex + 1).toInt() : -1;
     if (ifacePrefixLen <= 0 || ifacePrefixLen > 32) {
-        Log.error(DebugPrint::Function::WireGuard,
-            "Refusing unsafe interface prefix '/%d' for interface_address '%s'",
-            ifacePrefixLen,
-            this->Address.c_str());
+        Log.error(DebugPrint::Function::WireGuard, "Refusing unsafe interface prefix '/%d' for interface_address '%s'",
+                  ifacePrefixLen, this->Address.c_str());
         return false;
     }
 
@@ -213,9 +196,10 @@ bool WireGuardWrapper::connect() {
         return false;
     }
 
-    Log.info(DebugPrint::Function::WireGuard, "ip '%s', mask '%s', gateway '%s'", ipaddr_ntoa(&this->Address_Ip), ipaddr_ntoa(&this->Address_Mask), ipaddr_ntoa(&this->Address_Gateway));
+    Log.info(DebugPrint::Function::WireGuard, "ip '%s', mask '%s', gateway '%s'", ipaddr_ntoa(&this->Address_Ip),
+             ipaddr_ntoa(&this->Address_Mask), ipaddr_ntoa(&this->Address_Gateway));
 
-	// Setup the WireGuard device structure
+    // Setup the WireGuard device structure
     struct wireguardif_init_data wg;
     struct wireguardif_peer peer;
 
@@ -231,11 +215,9 @@ bool WireGuardWrapper::connect() {
     wg.bind_netif = this->findPhysicalNetif();
 
     if (wg.bind_netif == nullptr) {
-        Log.error(DebugPrint::Function::WireGuard,
-            "no physical device available");
+        Log.error(DebugPrint::Function::WireGuard, "no physical device available");
         return false;
     }
-
 
     // initialize peer-structure
     wireguardif_peer_init(&peer);
@@ -247,15 +229,8 @@ bool WireGuardWrapper::connect() {
     this->wg_route_netif_count = 0;
 
     // WireGuard-Netif bei lwIP registrieren
-    this->wg_netif = netif_add(
-        &this->wg_netif_struct,
-        ip_2_ip4(&this->Address_Ip),
-        ip_2_ip4(&this->Address_Mask),
-        ip_2_ip4(&this->Address_Gateway),
-        &wg,
-        &wireguardif_init,
-        &ip_input
-    );
+    this->wg_netif = netif_add(&this->wg_netif_struct, ip_2_ip4(&this->Address_Ip), ip_2_ip4(&this->Address_Mask),
+                               ip_2_ip4(&this->Address_Gateway), &wg, &wireguardif_init, &ip_input);
 
     if (this->wg_netif == nullptr) {
         Log.error(DebugPrint::Function::WireGuard, "failed to initialize WG netif.");
@@ -276,36 +251,35 @@ bool WireGuardWrapper::connect() {
 
     peer.endpoint_ip   = this->Endpoint_Ip;
     peer.endpoint_port = this->Endpoint_Port;
-    peer.keep_alive = this->PersistentKeepalive;
+    peer.keep_alive    = this->PersistentKeepalive;
 
     wireguard_platform_init();
 
     Log.info(DebugPrint::Function::WireGuard, "allowedIPs '%s'", this->AllowedIPs.c_str());
     constexpr uint8_t maxAllowedIpRoutes =
-        (WGC_MAX_ALLOWED_IP_ROUTES < WIREGUARD_MAX_SRC_IPS)
-            ? WGC_MAX_ALLOWED_IP_ROUTES
-            : WIREGUARD_MAX_SRC_IPS;
+        (WGC_MAX_ALLOWED_IP_ROUTES < WIREGUARD_MAX_SRC_IPS) ? WGC_MAX_ALLOWED_IP_ROUTES : WIREGUARD_MAX_SRC_IPS;
     String allowedIpRoutes[maxAllowedIpRoutes];
     uint8_t allowedIpRouteCount = 0;
 
     if (!parseAllowedIPs(this->AllowedIPs.c_str(), allowedIpRoutes, maxAllowedIpRoutes, allowedIpRouteCount)) {
-        Log.error(DebugPrint::Function::WireGuard,
-            "Invalid AllowedIPs format or too many entries (max %u)",
-            maxAllowedIpRoutes);
+        Log.error(DebugPrint::Function::WireGuard, "Invalid AllowedIPs format or too many entries (max %u)",
+                  maxAllowedIpRoutes);
         return failConnect();
     }
 
     uint8_t firstPeerIndex = WIREGUARDIF_INVALID_INDEX;
     for (uint8_t i = 0; i < allowedIpRouteCount; i++) {
         if (!parseCIDR(allowedIpRoutes[i], peer.allowed_ip, peer.allowed_mask)) {
-            Log.error(DebugPrint::Function::WireGuard, "Invalid AllowedIPs CIDR token '%s'", allowedIpRoutes[i].c_str());
+            Log.error(DebugPrint::Function::WireGuard, "Invalid AllowedIPs CIDR token '%s'",
+                      allowedIpRoutes[i].c_str());
             return failConnect();
         }
 
         uint8_t peerIndex = WIREGUARDIF_INVALID_INDEX;
-        err_t addResult = wireguardif_add_peer(wg_netif, &peer, &peerIndex);
+        err_t addResult   = wireguardif_add_peer(wg_netif, &peer, &peerIndex);
         if (addResult != ERR_OK) {
-            Log.error(DebugPrint::Function::WireGuard, "Failed to add AllowedIPs route '%s' (err=%d)", allowedIpRoutes[i].c_str(), addResult);
+            Log.error(DebugPrint::Function::WireGuard, "Failed to add AllowedIPs route '%s' (err=%d)",
+                      allowedIpRoutes[i].c_str(), addResult);
             return failConnect();
         }
 
@@ -313,11 +287,8 @@ bool WireGuardWrapper::connect() {
             firstPeerIndex = peerIndex;
         }
 
-        Log.info(DebugPrint::Function::WireGuard,
-            "allowedIPs[%u] -> ip '%s', mask '%s'",
-            i,
-            ipaddr_ntoa(&peer.allowed_ip),
-            ipaddr_ntoa(&peer.allowed_mask));
+        Log.info(DebugPrint::Function::WireGuard, "allowedIPs[%u] -> ip '%s', mask '%s'", i,
+                 ipaddr_ntoa(&peer.allowed_ip), ipaddr_ntoa(&peer.allowed_mask));
     }
 
     this->wg_netif_peer_index = firstPeerIndex;
@@ -345,13 +316,11 @@ bool WireGuardWrapper::connect() {
 
                 gatewayHostRouteAdded = true;
                 Log.info(DebugPrint::Function::WireGuard,
-                    "AllowedIPs '%s' includes local tunnel IP; using gateway host route %s/32 instead",
-                    allowedIpRoutes[i].c_str(),
-                    ipaddr_ntoa(&routeIp));
+                         "AllowedIPs '%s' includes local tunnel IP; using gateway host route %s/32 instead",
+                         allowedIpRoutes[i].c_str(), ipaddr_ntoa(&routeIp));
             } else {
-                Log.info(DebugPrint::Function::WireGuard,
-                    "Skipping overlapping local AllowedIPs route '%s'",
-                    allowedIpRoutes[i].c_str());
+                Log.info(DebugPrint::Function::WireGuard, "Skipping overlapping local AllowedIPs route '%s'",
+                         allowedIpRoutes[i].c_str());
                 continue;
             }
         }
@@ -360,21 +329,14 @@ bool WireGuardWrapper::connect() {
 
         ip_addr_t routeNetifIp = routeIp;
 
-        WgRouteNetifInitData routeInit { this->wg_netif };
-        struct netif* routeNetif = netif_add(
-            &this->wg_route_netif_structs[i],
-            ip_2_ip4(&routeNetifIp),
-            ip_2_ip4(&routeMask),
-            ip_2_ip4(&routeGw),
-            &routeInit,
-            &wireguardRouteNetifInit,
-            &ip_input
-        );
+        WgRouteNetifInitData routeInit {this->wg_netif};
+        struct netif* routeNetif =
+            netif_add(&this->wg_route_netif_structs[i], ip_2_ip4(&routeNetifIp), ip_2_ip4(&routeMask),
+                      ip_2_ip4(&routeGw), &routeInit, &wireguardRouteNetifInit, &ip_input);
 
         if (routeNetif == nullptr) {
-            Log.error(DebugPrint::Function::WireGuard,
-                "failed to create route netif for AllowedIPs '%s'",
-                allowedIpRoutes[i].c_str());
+            Log.error(DebugPrint::Function::WireGuard, "failed to create route netif for AllowedIPs '%s'",
+                      allowedIpRoutes[i].c_str());
             return failConnect();
         }
 
@@ -389,15 +351,8 @@ bool WireGuardWrapper::connect() {
         ip4addr_ntoa_r(ip_2_ip4(&routeIp), routeIpStr, sizeof(routeIpStr));
         ip4addr_ntoa_r(ip_2_ip4(&routeNetifIp), routeIfIpStr, sizeof(routeIfIpStr));
         ip4addr_ntoa_r(ip_2_ip4(&routeMask), routeMaskStr, sizeof(routeMaskStr));
-        Log.info(DebugPrint::Function::WireGuard,
-            "route-netif %c%c%d for AllowedIPs[%u]: route %s mask %s if-ip %s",
-            routeNetif->name[0],
-            routeNetif->name[1],
-            routeNetif->num,
-            i,
-            routeIpStr,
-            routeMaskStr,
-            routeIfIpStr);
+        Log.info(DebugPrint::Function::WireGuard, "route-netif %c%c%d for AllowedIPs[%u]: route %s mask %s if-ip %s",
+                 routeNetif->name[0], routeNetif->name[1], routeNetif->num, i, routeIpStr, routeMaskStr, routeIfIpStr);
     }
 
     if ((wg_netif_peer_index != WIREGUARDIF_INVALID_INDEX) && !ip_addr_isany(&peer.endpoint_ip)) {
@@ -406,15 +361,14 @@ bool WireGuardWrapper::connect() {
     }
 
     // log all netifs
-    struct netif *n;
+    struct netif* n;
     for (n = netif_list; n != NULL; n = n->next) {
         char ip_str[16], mask_str[16], gw_str[16];
-        ip4addr_ntoa_r(ip_2_ip4(&n->ip_addr),  ip_str,   sizeof(ip_str));
-        ip4addr_ntoa_r(ip_2_ip4(&n->netmask),  mask_str, sizeof(mask_str));
-        ip4addr_ntoa_r(ip_2_ip4(&n->gw),       gw_str,   sizeof(gw_str));
-        Log.info(DebugPrint::Function::WireGuard,
-            "netif %c%c%d  IP: %s  Mask: %s  GW: %s",
-            n->name[0], n->name[1], n->num, ip_str, mask_str, gw_str);
+        ip4addr_ntoa_r(ip_2_ip4(&n->ip_addr), ip_str, sizeof(ip_str));
+        ip4addr_ntoa_r(ip_2_ip4(&n->netmask), mask_str, sizeof(mask_str));
+        ip4addr_ntoa_r(ip_2_ip4(&n->gw), gw_str, sizeof(gw_str));
+        Log.info(DebugPrint::Function::WireGuard, "netif %c%c%d  IP: %s  Mask: %s  GW: %s", n->name[0], n->name[1],
+                 n->num, ip_str, mask_str, gw_str);
     }
 
     Log.info(DebugPrint::Function::WireGuard, "connected");
@@ -422,8 +376,6 @@ bool WireGuardWrapper::connect() {
     this->connected = true;
     return true;
 }
-
-
 
 bool WireGuardWrapper::disconnect() {
     if (!this->initialized) {
@@ -450,7 +402,6 @@ bool WireGuardWrapper::disconnect() {
     return true;
 }
 
-
 void WireGuardWrapper::getInfos(JsonObject obj) {
     auto netifName = [](const struct netif* n) -> String {
         if (n == nullptr) {
@@ -468,32 +419,32 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         ip4addr_ntoa_r(ip_2_ip4(&n->ip_addr), out, outSize);
     };
 
-    obj["en"] = this->cfg->enabled;
-    obj["con"] = this->connected;
-    obj["ip"] = this->cfg->interface_address.c_str();
+    obj["en"]      = this->cfg->enabled;
+    obj["con"]     = this->connected;
+    obj["ip"]      = this->cfg->interface_address.c_str();
     obj["allowed"] = this->AllowedIPs;
 
-#if defined(ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS)
+    #if defined(ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS)
     obj["route_cnt"] = this->wg_route_netif_count;
-    obj["peer_idx"] = this->wg_netif_peer_index;
+    obj["peer_idx"]  = this->wg_netif_peer_index;
 
-    JsonObject endpointObj = obj["endpoint"].to<JsonObject>();
-    endpointObj["cfg"] = this->Endpoint;
-    endpointObj["fqdn"] = this->Endpoint_Fqdn;
-    endpointObj["port"] = this->Endpoint_Port;
-    endpointObj["resolved"] = this->Endpoint_Fqdn_Resolved;
+    JsonObject endpointObj         = obj["endpoint"].to<JsonObject>();
+    endpointObj["cfg"]             = this->Endpoint;
+    endpointObj["fqdn"]            = this->Endpoint_Fqdn;
+    endpointObj["port"]            = this->Endpoint_Port;
+    endpointObj["resolved"]        = this->Endpoint_Fqdn_Resolved;
     endpointObj["last_dns_try_ms"] = this->Endpoint_Fqdn_LastResolveAttempt;
-    endpointObj["resolved_ip"] = ipaddr_ntoa(&this->Endpoint_Ip);
+    endpointObj["resolved_ip"]     = ipaddr_ntoa(&this->Endpoint_Ip);
 
-    JsonObject diagObj = obj["diag"].to<JsonObject>();
+    JsonObject diagObj             = obj["diag"].to<JsonObject>();
     diagObj["last_connect_try_ms"] = this->LastConnectAttempt;
-    diagObj["default_if"] = netifName(netif_default);
-    diagObj["selected_phys_if"] = netifName(findPhysicalNetif());
+    diagObj["default_if"]          = netifName(netif_default);
+    diagObj["selected_phys_if"]    = netifName(findPhysicalNetif());
 
     JsonObject wgObj = diagObj["wg_if"].to<JsonObject>();
-    wgObj["name"] = netifName(this->wg_netif);
-    wgObj["up"] = (this->wg_netif != nullptr) ? netif_is_up(this->wg_netif) : false;
-    wgObj["link"] = (this->wg_netif != nullptr) ? netif_is_link_up(this->wg_netif) : false;
+    wgObj["name"]    = netifName(this->wg_netif);
+    wgObj["up"]      = (this->wg_netif != nullptr) ? netif_is_up(this->wg_netif) : false;
+    wgObj["link"]    = (this->wg_netif != nullptr) ? netif_is_link_up(this->wg_netif) : false;
     if (this->wg_netif != nullptr) {
         char ipStr[16];
         char maskStr[16];
@@ -501,52 +452,44 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         ip4addr_ntoa_r(ip_2_ip4(&this->wg_netif->ip_addr), ipStr, sizeof(ipStr));
         ip4addr_ntoa_r(ip_2_ip4(&this->wg_netif->netmask), maskStr, sizeof(maskStr));
         ip4addr_ntoa_r(ip_2_ip4(&this->wg_netif->gw), gwStr, sizeof(gwStr));
-        wgObj["ip"] = ipStr;
+        wgObj["ip"]   = ipStr;
         wgObj["mask"] = maskStr;
-        wgObj["gw"] = gwStr;
+        wgObj["gw"]   = gwStr;
     }
 
     JsonObject underlayObj = diagObj["underlay_if"].to<JsonObject>();
     struct netif* underlay = findPhysicalNetif();
-    underlayObj["name"] = netifName(underlay);
-    underlayObj["up"] = (underlay != nullptr) ? netif_is_up(underlay) : false;
-    underlayObj["link"] = (underlay != nullptr) ? netif_is_link_up(underlay) : false;
+    underlayObj["name"]    = netifName(underlay);
+    underlayObj["up"]      = (underlay != nullptr) ? netif_is_up(underlay) : false;
+    underlayObj["link"]    = (underlay != nullptr) ? netif_is_link_up(underlay) : false;
     char underlayIp[16];
     netifIp(underlay, underlayIp, sizeof(underlayIp));
     underlayObj["ip"] = underlayIp;
 
-    JsonObject peerObj = diagObj["peer"].to<JsonObject>();
-    bool peerApiUsable = (this->wg_netif != nullptr) && (this->wg_netif_peer_index != WIREGUARDIF_INVALID_INDEX);
+    JsonObject peerObj    = diagObj["peer"].to<JsonObject>();
+    bool peerApiUsable    = (this->wg_netif != nullptr) && (this->wg_netif_peer_index != WIREGUARDIF_INVALID_INDEX);
     peerObj["api_usable"] = peerApiUsable;
-    peerObj["index"] = this->wg_netif_peer_index;
+    peerObj["index"]      = this->wg_netif_peer_index;
     if (peerApiUsable) {
         ip_addr_t currentIp = IPADDR4_INIT(0);
-        u16_t currentPort = 0;
-        err_t peerState = wireguardif_peer_is_up(this->wg_netif, this->wg_netif_peer_index, &currentIp, &currentPort);
+        u16_t currentPort   = 0;
+        err_t peerState  = wireguardif_peer_is_up(this->wg_netif, this->wg_netif_peer_index, &currentIp, &currentPort);
         peerObj["state"] = peerState;
-        peerObj["up"] = (peerState == ERR_OK);
-        peerObj["endpoint_ip"] = ipaddr_ntoa(&currentIp);
+        peerObj["up"]    = (peerState == ERR_OK);
+        peerObj["endpoint_ip"]   = ipaddr_ntoa(&currentIp);
         peerObj["endpoint_port"] = currentPort;
 
-        Log.info(DebugPrint::Function::WireGuard,
-            "getInfos peer api=%d idx=%u state=%d up=%d ep=%s:%u",
-            peerApiUsable ? 1 : 0,
-            this->wg_netif_peer_index,
-            peerState,
-            (peerState == ERR_OK) ? 1 : 0,
-            ipaddr_ntoa(&currentIp),
-            static_cast<unsigned>(currentPort));
+        Log.info(DebugPrint::Function::WireGuard, "getInfos peer api=%d idx=%u state=%d up=%d ep=%s:%u",
+                 peerApiUsable ? 1 : 0, this->wg_netif_peer_index, peerState, (peerState == ERR_OK) ? 1 : 0,
+                 ipaddr_ntoa(&currentIp), static_cast<unsigned>(currentPort));
     } else {
-        peerObj["state"] = ERR_ARG;
-        peerObj["up"] = false;
-        peerObj["endpoint_ip"] = "0.0.0.0";
+        peerObj["state"]         = ERR_ARG;
+        peerObj["up"]            = false;
+        peerObj["endpoint_ip"]   = "0.0.0.0";
         peerObj["endpoint_port"] = 0;
 
-        Log.info(DebugPrint::Function::WireGuard,
-            "getInfos peer api=%d idx=%u state=%d up=0 ep=0.0.0.0:0",
-            peerApiUsable ? 1 : 0,
-            this->wg_netif_peer_index,
-            ERR_ARG);
+        Log.info(DebugPrint::Function::WireGuard, "getInfos peer api=%d idx=%u state=%d up=0 ep=0.0.0.0:0",
+                 peerApiUsable ? 1 : 0, this->wg_netif_peer_index, ERR_ARG);
     }
 
     Log.info(DebugPrint::Function::WireGuard, "getInfos en=%d", this->cfg->enabled ? 1 : 0);
@@ -562,8 +505,9 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         }
 
         JsonObject routeObj = routeArr.add<JsonObject>();
-        routeObj["idx"] = i;
-        routeObj["if"] = String(this->wg_route_netifs[i]->name[0]) + String(this->wg_route_netifs[i]->name[1]) + String(this->wg_route_netifs[i]->num);
+        routeObj["idx"]     = i;
+        routeObj["if"]      = String(this->wg_route_netifs[i]->name[0]) + String(this->wg_route_netifs[i]->name[1]) +
+                         String(this->wg_route_netifs[i]->num);
 
         char ipStr[16];
         char maskStr[16];
@@ -571,10 +515,10 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         ip4addr_ntoa_r(ip_2_ip4(&this->wg_route_netifs[i]->ip_addr), ipStr, sizeof(ipStr));
         ip4addr_ntoa_r(ip_2_ip4(&this->wg_route_netifs[i]->netmask), maskStr, sizeof(maskStr));
         ip4addr_ntoa_r(ip_2_ip4(&this->wg_route_netifs[i]->gw), gwStr, sizeof(gwStr));
-        routeObj["ip"] = ipStr;
+        routeObj["ip"]   = ipStr;
         routeObj["mask"] = maskStr;
-        routeObj["gw"] = gwStr;
-        routeObj["up"] = netif_is_up(this->wg_route_netifs[i]);
+        routeObj["gw"]   = gwStr;
+        routeObj["up"]   = netif_is_up(this->wg_route_netifs[i]);
         routeObj["link"] = netif_is_link_up(this->wg_route_netifs[i]);
 
         Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].idx=%u", i, i);
@@ -582,14 +526,14 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].ip=%s", i, ipStr);
         Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].mask=%s", i, maskStr);
         Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].gw=%s", i, gwStr);
-        Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].up=%d", i, netif_is_up(this->wg_route_netifs[i]) ? 1 : 0);
-        Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].link=%d", i, netif_is_link_up(this->wg_route_netifs[i]) ? 1 : 0);
+        Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].up=%d", i,
+                 netif_is_up(this->wg_route_netifs[i]) ? 1 : 0);
+        Log.info(DebugPrint::Function::WireGuard, "getInfos routes[%u].link=%d", i,
+                 netif_is_link_up(this->wg_route_netifs[i]) ? 1 : 0);
     }
 
     constexpr uint8_t maxAllowedIpRoutes =
-        (WGC_MAX_ALLOWED_IP_ROUTES < WIREGUARD_MAX_SRC_IPS)
-            ? WGC_MAX_ALLOWED_IP_ROUTES
-            : WIREGUARD_MAX_SRC_IPS;
+        (WGC_MAX_ALLOWED_IP_ROUTES < WIREGUARD_MAX_SRC_IPS) ? WGC_MAX_ALLOWED_IP_ROUTES : WIREGUARD_MAX_SRC_IPS;
     String allowedIpRoutes[maxAllowedIpRoutes];
     uint8_t allowedIpRouteCount = 0;
     if (parseAllowedIPs(this->AllowedIPs.c_str(), allowedIpRoutes, maxAllowedIpRoutes, allowedIpRouteCount)) {
@@ -599,15 +543,16 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
             ip_addr_t routeIp;
             ip_addr_t routeMask;
             if (!parseCIDR(allowedIpRoutes[i], routeIp, routeMask)) {
-                Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u] skipped: invalid CIDR '%s'", i, allowedIpRoutes[i].c_str());
+                Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u] skipped: invalid CIDR '%s'", i,
+                         allowedIpRoutes[i].c_str());
                 continue;
             }
 
             ip4_addr_t probeIp4 = *ip_2_ip4(&routeIp);
-            uint32_t mask = lwip_ntohl(ip4_addr_get_u32(ip_2_ip4(&routeMask)));
-            uint32_t hostBits = (~mask);
+            uint32_t mask       = lwip_ntohl(ip4_addr_get_u32(ip_2_ip4(&routeMask)));
+            uint32_t hostBits   = (~mask);
             if (hostBits > 0) {
-                uint32_t base = lwip_ntohl(ip4_addr_get_u32(&probeIp4));
+                uint32_t base  = lwip_ntohl(ip4_addr_get_u32(&probeIp4));
                 uint32_t probe = base + 1;
                 if ((probe & mask) == base) {
                     ip4_addr_set_u32(&probeIp4, lwip_htonl(probe));
@@ -619,8 +564,8 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
             char probeIpStr[16];
             ip4addr_ntoa_r(&probeIp4, probeIpStr, sizeof(probeIpStr));
 
-            JsonObject probeObj = probeArr.add<JsonObject>();
-            probeObj["allowed"] = allowedIpRoutes[i];
+            JsonObject probeObj  = probeArr.add<JsonObject>();
+            probeObj["allowed"]  = allowedIpRoutes[i];
             probeObj["probe_ip"] = probeIpStr;
             if (selected != nullptr) {
                 probeObj["if"] = String(selected->name[0]) + String(selected->name[1]) + String(selected->num);
@@ -628,16 +573,17 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
                 probeObj["if"] = "none";
             }
 
-            Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u].allowed=%s", i, allowedIpRoutes[i].c_str());
+            Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u].allowed=%s", i,
+                     allowedIpRoutes[i].c_str());
             Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u].probe_ip=%s", i, probeIpStr);
-            Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u].if=%s", i, probeObj["if"].as<const char*>());
+            Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe[%u].if=%s", i,
+                     probeObj["if"].as<const char*>());
         }
     } else {
         Log.info(DebugPrint::Function::WireGuard, "getInfos route_probe skipped: AllowedIPs parse failed");
     }
-#endif
+    #endif
 }
-
 
 struct netif* WireGuardWrapper::findPhysicalNetif() {
     // find best interface for WireGuard
@@ -645,16 +591,20 @@ struct netif* WireGuardWrapper::findPhysicalNetif() {
 
     for (struct netif* n = netif_list; n != nullptr; n = n->next) {
         // skip wireguard interface
-        if (n->name[0] == 'w' && n->name[1] == 'g') continue;
+        if (n->name[0] == 'w' && n->name[1] == 'g')
+            continue;
 
         // the interface has to be UP and the link as well
-        if (!netif_is_up(n) || !netif_is_link_up(n)) continue;
+        if (!netif_is_up(n) || !netif_is_link_up(n))
+            continue;
 
         // it has to have a valid IP address
-        if (ip4_addr_isany(netif_ip4_addr(n))) continue;
+        if (ip4_addr_isany(netif_ip4_addr(n)))
+            continue;
 
         // skip loopback adapter
-        if (ip4_addr_isloopback(netif_ip4_addr(n))) continue;
+        if (ip4_addr_isloopback(netif_ip4_addr(n)))
+            continue;
 
         // prioritize ethernet: 'en'
         if (n->name[0] == 'e' && n->name[1] == 'n')
@@ -662,16 +612,16 @@ struct netif* WireGuardWrapper::findPhysicalNetif() {
 
         // fallback to WiFi
         if (n->name[0] == 's' && n->name[1] == 't')
-            if (fallback == nullptr) fallback = n;
+            if (fallback == nullptr)
+                fallback = n;
 
         // other interfaces are the last fallback
-        if (fallback == nullptr) fallback = n;
+        if (fallback == nullptr)
+            fallback = n;
     }
 
     return fallback;
 }
-
-
 
 bool WireGuardWrapper::resolveEndpoint(const char* fqdn, ip_addr_t& resolved_ip) {
     struct addrinfo hint = {};
@@ -691,44 +641,37 @@ bool WireGuardWrapper::resolveEndpoint(const char* fqdn, ip_addr_t& resolved_ip)
     return true;
 }
 
-
-
 bool WireGuardWrapper::parseCIDR(const String& cidr, ip_addr_t& ip, ip_addr_t& subnet) {
     int slashIndex = cidr.indexOf('/');
-    if (slashIndex == -1) return false;
+    if (slashIndex == -1)
+        return false;
 
     String ipPart = cidr.substring(0, slashIndex);
-    if (!ipaddr_aton(ipPart.c_str(), &ip)) return false;
+    if (!ipaddr_aton(ipPart.c_str(), &ip))
+        return false;
 
     int prefixLength = cidr.substring(slashIndex + 1).toInt();
-    if (prefixLength < 0 || prefixLength > 32) return false;
+    if (prefixLength < 0 || prefixLength > 32)
+        return false;
 
-    uint32_t maskHostOrder =
-        (prefixLength == 0)
-            ? 0u
-            : (0xFFFFFFFFu << (32 - prefixLength));
+    uint32_t maskHostOrder = (prefixLength == 0) ? 0u : (0xFFFFFFFFu << (32 - prefixLength));
 
     ip4_addr_t subnet4;
-    IP4_ADDR(
-        &subnet4,
-        (maskHostOrder >> 24) & 0xFF,
-        (maskHostOrder >> 16) & 0xFF,
-        (maskHostOrder >> 8) & 0xFF,
-        maskHostOrder & 0xFF
-    );
+    IP4_ADDR(&subnet4, (maskHostOrder >> 24) & 0xFF, (maskHostOrder >> 16) & 0xFF, (maskHostOrder >> 8) & 0xFF,
+             maskHostOrder & 0xFF);
     ip_addr_copy_from_ip4(subnet, subnet4);
 
     // Validate that host bits are zero (network address only).
     const ip4_addr_t* ip4 = ip_2_ip4(&ip);
-    uint32_t ipHostOrder = lwip_ntohl(ip4_addr_get_u32(ip4));
-    if ((ipHostOrder & ~maskHostOrder) != 0) return false;
+    uint32_t ipHostOrder  = lwip_ntohl(ip4_addr_get_u32(ip4));
+    if ((ipHostOrder & ~maskHostOrder) != 0)
+        return false;
 
     return true;
 }
 
-
-
-bool WireGuardWrapper::parseAllowedIPs(const String& allowedIps, String routes[], uint8_t maxRoutes, uint8_t& routeCount) {
+bool WireGuardWrapper::parseAllowedIPs(const String& allowedIps, String routes[], uint8_t maxRoutes,
+                                       uint8_t& routeCount) {
     String normalized = allowedIps;
     normalized.replace(',', ' ');
     normalized.replace(';', ' ');
@@ -772,36 +715,36 @@ bool WireGuardWrapper::parseAllowedIPs(const String& allowedIps, String routes[]
         }
 
         routes[routeCount++] = token;
-        start = end + 1;
+        start                = end + 1;
     }
 
     return (routeCount > 0);
 }
 
-
-
 bool WireGuardWrapper::splitHostPort(const String& fqdn_port, String& fqdn, uint16_t& port) {
     fqdn = "";
     port = 0;
 
-    if (fqdn_port.length() == 0) return false;
+    if (fqdn_port.length() == 0)
+        return false;
 
     int colonIndex = fqdn_port.lastIndexOf(':');
-    if (colonIndex == -1) return false;
+    if (colonIndex == -1)
+        return false;
 
     fqdn = fqdn_port.substring(0, colonIndex);
 
     String portStr = fqdn_port.substring(colonIndex + 1);
-    if (portStr.length() == 0) return false;
+    if (portStr.length() == 0)
+        return false;
 
     int portInt = portStr.toInt();
-    if (portInt <= 0 || portInt > 65535) return false;
+    if (portInt <= 0 || portInt > 65535)
+        return false;
 
     port = (uint16_t)portInt;
 
     return true;
 }
-
-
 
 #endif /*ENABLE_PLUGIN_WIREGUARD*/

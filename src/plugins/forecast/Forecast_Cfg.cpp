@@ -5,14 +5,10 @@
 
 #if defined(ENABLE_PLUGIN_FORECAST)
 
+    #include <algorithm>
+    #include <cstring>
 
-
-#include <algorithm>
-#include <cstring>
-
-#include "plugins/forecast/Forecast_Cfg.hpp"
-
-
+    #include "plugins/forecast/Forecast_Cfg.hpp"
 
 Forecast_Cfg::Forecast_Cfg(uint8_t id)
     : id {id}
@@ -43,10 +39,6 @@ Forecast_Cfg::Forecast_Cfg(uint8_t id)
     , from {0}
     , to {0}
     , toEarn {0}
-    , sum {0}
-{
-}
-
-
+    , sum {0} {}
 
 #endif /*ENABLE_PLUGIN_FORECAST*/
