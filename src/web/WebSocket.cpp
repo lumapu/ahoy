@@ -142,11 +142,6 @@ void WebSocket::onEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, Aw
                             Timer.once([this, closeId]() { this->ws.close(closeId); }, 0, "ws close");
                             this->app->setRebootFlag();
                         }
-                    } else if (cmd.substr(0, 5) == "catch") {
-                        uint8_t id   = cmd[5] - '0';
-                        Inverter* iv = this->sys->findInverterById(id);
-                        if (iv && !iv->cmtSearch.active)
-                            iv->cmtSearch.start(iv->getRadio()->getChannelRange());
                     }
                 }
 #endif
@@ -304,7 +299,7 @@ void WebSocket::payloadEventZeroExport() {
             JsonObject ivObj = ivArr.add<JsonObject>();
             //            ivObj[F("limit")] = iv->limit;
             ivObj[F("limit")] = 0;
-    #warning("TODO")
+    #warning ("TODO")
             return true;
         });
 
@@ -452,7 +447,7 @@ void WebSocket::payloadEventCashflow() {
     //        cfgObj["SoC"] = cfg.SoC;
     //        cfgObj["U"] = cfg.U;
     //        cfgObj["P"] = cfg.P;
-    #warning("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
+    #warning ("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
 
         return true;
     });
