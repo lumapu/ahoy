@@ -40,7 +40,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function scan() {
             api("/api/ctrl", "scan_networks", {}, (o) => {
                 if (o.success === true) {
-                    document.getElementById("btn_scan").value = "{#SCANNING}"
+                    document.getElementById("btn_scan").replaceWith(ml("input", { type: "button", value: "{#SCANNING}", id: "btn_scan", class: "grow mr-2", onclick: scan }))
                     setTimeout(() => { showNetworks() }, 5000)
                 }
             })
