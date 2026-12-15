@@ -1,51 +1,697 @@
+diff --git a/patches/history.patch b/patches/history.patch
+index f88334fc..e69de29b 100644
+--- a/patches/history.patch
++++ b/patches/history.patch
+@@ -1,636 +0,0 @@
+-diff --git a/src/plugins/history/History.cpp b/src/plugins/history/History.cpp
+-index 55a082a..5d0fad6 100644
+---- a/src/plugins/history/History.cpp
+-+++ b/src/plugins/history/History.cpp
+-@@ -7,12 +7,68 @@
+- 
+- #include "plugins/history/History.h"
+- 
+-+#include <algorithm>
+-+
+- #if defined(ENABLE_UTIL_RTCMEMORY)
+- #include "utils/RTCmemory.h"
+- #endif /*ENABLE_UTIL_RTCMEMORY*/
+- 
+- 
+- 
+-+// Aktualisiert den aktuellen Slot einer kumulativen Reihe und füllt beim
+-+// Slotwechsel alle übersprungenen Slots flach mit dem letzten Wert.
+-+// Rückgabe true, wenn der Slot gewechselt hat (Daten geändert -> speichern).
+-+template <size_t N>
+-+static bool advanceSeries(std::array<uint32_t, N>& arr, int16_t& lastSlot, uint16_t timeSlot, uint32_t value) {
+-+    if (value == 0) return false;
+-+
+-+    if (std::all_of(arr.begin(), arr.end(), [](uint32_t v) { return v == 0; }))
+-+        arr.fill(value);
+-+    else if (arr[lastSlot] < value)
+-+        arr[lastSlot] = value;
+-+
+-+    if (timeSlot == lastSlot) return false;
+-+
+-+    for (uint16_t slot = (lastSlot + 1) % N; ; slot = (slot + 1) % N) {
+-+        arr[slot] = value;
+-+        if (slot == timeSlot) break;
+-+    }
+-+    lastSlot = timeSlot;
+-+    return true;
+-+}
+-+
+-+
+-+
+-+// Liefert nach einem Neustart den zuletzt beschriebenen Slot einer wiederhergestellten
+-+// Reihe (Ende des Maximum-Plateaus im Ring). Damit füllt advanceSeries() die Ausfallzeit
+-+// flach auf, statt Vortageswerte stehen zu lassen (Spike im ersten Slot nach dem Neustart).
+-+// Ohne verwertbare Daten wird der aktuelle Slot verwendet.
+-+template <size_t N>
+-+static int16_t findLastWrittenSlot(const std::array<uint32_t, N>& arr, uint16_t timeSlot) {
+-+    const uint32_t maxValue = *std::max_element(arr.begin(), arr.end());
+-+    if (maxValue == 0) return timeSlot;
+-+
+-+    for (uint16_t slot = 0; slot < N; slot++) {
+-+        if ((arr[slot] == maxValue) && (arr[(slot + 1) % N] < maxValue))
+-+            return slot;
+-+    }
+-+    return timeSlot;
+-+}
+-+
+-+
+-+
+-+static bool isPlausibleStep(uint32_t fromValue, uint32_t fromTs, uint32_t toValue, uint32_t toTs, uint32_t maxPowerW) {
+-+    if (toValue < fromValue) return false;
+-+
+-+    const uint32_t elapsedSeconds = (toTs > fromTs) ? (toTs - fromTs) : 1;
+-+    constexpr uint32_t toleranceWh = 20;
+-+    const uint64_t allowedIncreaseWh = ((uint64_t)maxPowerW * elapsedSeconds + 3599ULL) / 3600ULL + toleranceWh;
+-+
+-+    return (uint64_t)(toValue - fromValue) <= allowedIncreaseWh;
+-+}
+-+
+-+
+-+
+- HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
+-     : Component(Type::History)
+-     , app {app}
+-@@ -33,12 +89,16 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
+- 
+-     , graphYield {}
+-     , graphYieldIsDirty {false}
+--    , graphYieldLastTimeSlot {-1}
+-+    , graphYieldSolarLastTimeSlot {-1}
+-+    , graphYieldConsLastTimeSlot {-1}
+-     , graphYieldConsFcLastValue {0}
+-     , graphYieldSolarFcLastValue {0}
+-     , graphYieldConsLastValue {0}
+-     , graphYieldSolarLastValue {0}
+- 
+-+    , solarFilter {}
+-+    , consumerFilter {}
+-+
+-     , onUpdateEvent {onUpdateEvent}
+- {}
+- 
+-@@ -94,28 +154,16 @@ uint32_t HistoryData::loop() {
+-     uint16_t timeSlot;
+- 
+-     // graphPower
+-+    // Lücken (Kommunikationsausfall, Nacht) werden flach mit dem letzten
+-+    // gefilterten Wert gefüllt, statt einen großen Sprung in einem Slot zu erzeugen.
+-     timeSlot = (graphPowerDataLength * secondsSinceMidnight) / 86400;
+-     if (this->graphPowerLastTimeSlot < 0)
+--        this->graphPowerLastTimeSlot = timeSlot;
+-+        this->graphPowerLastTimeSlot = findLastWrittenSlot(this->graphPower.data, timeSlot);
+- 
+--    if (this->graphPowerLastValue > 0) {
+--        if (this->graphPower.data[this->graphPowerLastTimeSlot] == 0) {
+--            this->graphPower.reset();
+--            this->graphPower.data.fill(this->graphPowerLastValue);
+--        } else {
+--            if (this->graphPowerLastValue > this->graphPower.data[this->graphPowerLastTimeSlot]) {
+--                this->graphPower.data[this->graphPowerLastTimeSlot] = this->graphPowerLastValue;
+--            }
+--        }
+--
+--        if (timeSlot < graphPowerDataLength) {
+--            if (timeSlot != this->graphPowerLastTimeSlot) {
+--                this->graphPower.data[timeSlot] = this->graphPowerLastValue;
+--                this->graphPowerLastTimeSlot = timeSlot;
+--                this->graphPowerIsDirty = true;
+--            }
+--        }
+-+    if (advanceSeries(this->graphPower.data, this->graphPowerLastTimeSlot, timeSlot, this->graphPowerLastValue))
+-+        this->graphPowerIsDirty = true;
+- 
+-+    if (this->graphPowerLastValue > 0) {
+-         if (this->graphPowerIsDirty) {
+-             #if defined(ENABLE_UTIL_RTCMEMORY)
+-             Log.verbose(DebugPrint::Function::System, "loop(): save graphPowerSaveToRtc");
+-@@ -132,33 +180,20 @@ uint32_t HistoryData::loop() {
+-     }
+- 
+-     // graphYield
+-+    // Verbrauch und Solar sind unabhängige Zähler mit unterschiedlicher
+-+    // Verfügbarkeit (z. B. WR schläft, Zähler meldet weiter) -> eigene Slots.
+-     timeSlot = (graphYieldDataLength * secondsSinceMidnight) / 86400;
+--    if (this->graphYieldLastTimeSlot < 0)
+--        this->graphYieldLastTimeSlot = timeSlot;
+--
+--    if (this->graphYieldSolarLastValue > 0) {
+--        if (this->graphYield.solar[this->graphYieldLastTimeSlot] == 0) {
+--            this->graphYield.reset();
+--            this->graphYield.cons.fill(this->graphYieldConsLastValue);
+--            this->graphYield.solar.fill(this->graphYieldSolarLastValue);
+--        } else {
+--            if (this->graphYield.cons[this->graphYieldLastTimeSlot] < this->graphYieldConsLastValue) {
+--                this->graphYield.cons[this->graphYieldLastTimeSlot] = this->graphYieldConsLastValue;
+--            }
+--            if (this->graphYield.solar[this->graphYieldLastTimeSlot] < this->graphYieldSolarLastValue) {
+--                this->graphYield.solar[this->graphYieldLastTimeSlot] = this->graphYieldSolarLastValue;
+--            }
+--        }
+-+    if (this->graphYieldSolarLastTimeSlot < 0)
+-+        this->graphYieldSolarLastTimeSlot = findLastWrittenSlot(this->graphYield.solar, timeSlot);
+-+    if (this->graphYieldConsLastTimeSlot < 0)
+-+        this->graphYieldConsLastTimeSlot = findLastWrittenSlot(this->graphYield.cons, timeSlot);
+- 
+--        if (timeSlot < graphYieldDataLength) {
+--            if (timeSlot != this->graphYieldLastTimeSlot) {
+--                this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
+--                this->graphYield.solar[timeSlot] = this->graphYieldSolarLastValue;
+--                this->graphYieldLastTimeSlot = timeSlot;
+--                this->graphYieldIsDirty = true;
+--            }
+--        }
+-+    if (advanceSeries(this->graphYield.cons, this->graphYieldConsLastTimeSlot, timeSlot, this->graphYieldConsLastValue))
+-+        this->graphYieldIsDirty = true;
+-+    if (advanceSeries(this->graphYield.solar, this->graphYieldSolarLastTimeSlot, timeSlot, this->graphYieldSolarLastValue))
+-+        this->graphYieldIsDirty = true;
+- 
+-+    if (this->graphYieldSolarLastValue > 0 || this->graphYieldConsLastValue > 0) {
+-         if (this->graphYieldIsDirty) {
+-             #if defined(ENABLE_UTIL_RTCMEMORY)
+-             Log.verbose(DebugPrint::Function::System, "loop(): save graphYieldSaveToRtc");
+-@@ -179,6 +214,8 @@ uint32_t HistoryData::loop() {
+- 
+- 
+- 
+-+
+-+
+- void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
+-     obj["lastValueTs"] = this->globalLastTimestamp;
+-     obj["offsetHours"] = -2;
+-@@ -205,6 +242,85 @@ void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
+-             break;
+-     }
+- }
+-+// Filtert einen kumulativen Zähler (A = letzter akzeptierter, B = Kandidat, C = neuer Wert).
+-+// Ergebnis in state.acceptedValue (historienkontinuierlich) und state.acceptedRawValue (roh).
+-+// Rückgabe true, wenn ein neuer Wert akzeptiert wurde.
+-+bool HistoryData::filterCumulative(CumulativeFilterState& s, uint32_t value, uint32_t timestamp, uint32_t maxPowerW, uint32_t historyBaseline) {
+-+    // Unveränderte Werte sendet die DataRegistry erst nach TTL * FactorResentTtl erneut
+-+    // (Inverter 100 s, Powermeter 150 s). Die Lückengrenze muss deutlich darüber liegen,
+-+    // sonst wird bei Schwachlast jeder Wh-Schritt als Lücke verworfen.
+-+    constexpr uint32_t gapResyncSeconds = 2UL
+-+        * DataManagement::DataRegistry::DefaultTtlPowermeter
+-+        * DataManagement::DataRegistry::FactorResentTtl;   // 300 s
+-+
+-+    // Erster Wert legt nur die Basis fest; B wird erst mit C beurteilt.
+-+    if (!s.initialized) {
+-+        s.initialized = true;
+-+        s.acceptedRawValue = value;
+-+        s.acceptedValue = (historyBaseline > 0) ? historyBaseline : value;
+-+        s.acceptedTimestamp = timestamp;
+-+        return false;
+-+    }
+-+
+-+    if (!s.pendingValid) {
+-+        s.pendingRawValue = value;
+-+        s.pendingTimestamp = timestamp;
+-+        s.pendingValid = true;
+-+        return false;
+-+    }
+-+
+-+    bool changed = false;
+-+    const bool abPlausible = isPlausibleStep(s.acceptedRawValue, s.acceptedTimestamp, s.pendingRawValue, s.pendingTimestamp, maxPowerW);
+-+
+-+    // B übernehmen, wenn von A erreichbar oder durch C bestätigt (Zähler-/Summenwechsel).
+-+    // Sonst ist B ein Ausreißer bzw. noch unklar: A bleibt, C wird neuer Kandidat.
+-+    if (abPlausible || isPlausibleStep(s.pendingRawValue, s.pendingTimestamp, value, timestamp, maxPowerW)) {
+-+        const bool abGap = (s.pendingTimestamp > s.acceptedTimestamp)
+-+                        && ((s.pendingTimestamp - s.acceptedTimestamp) > gapResyncSeconds);
+-+
+-+        // Nur ein lückenloser, plausibler Schritt zählt als Energie. Nach einer Lücke
+-+        // oder einem bestätigten Sprung wird nur neu synchronisiert (kein Spike).
+-+        if (abPlausible && !abGap)
+-+            s.acceptedValue += s.pendingRawValue - s.acceptedRawValue;
+-+
+-+        s.acceptedRawValue = s.pendingRawValue;
+-+        s.acceptedTimestamp = s.pendingTimestamp;
+-+        changed = true;
+-+    }
+-+
+-+    s.pendingRawValue = value;
+-+    s.pendingTimestamp = timestamp;
+-+    return changed;
+-+}
+-+
+-+
+-+
+-+uint32_t HistoryData::getSolarMaxPowerW() const {
+-+    uint32_t totalPowerW = 0;
+-+
+-+    this->sys->loopThroughInverters([&totalPowerW](Inverter* iv) {
+-+        if (!iv->enable) return;
+-+        for (uint16_t channelPowerW : iv->channelMaxPower)
+-+            totalPowerW += channelPowerW;
+-+    });
+-+
+-+    // Fehlende Kanalleistung darf den Filter nicht zu streng machen.
+-+    return (totalPowerW > 0) ? totalPowerW : fallbackMaxPowerW;
+-+}
+-+
+-+
+-+
+-+uint32_t HistoryData::getSolarHistoryBaseline() const {
+-+    return std::max(*std::max_element(this->graphPower.data.begin(), this->graphPower.data.end()),
+-+                    *std::max_element(this->graphYield.solar.begin(), this->graphYield.solar.end()));
+-+}
+-+
+-+
+-+
+-+uint32_t HistoryData::getConsumerHistoryBaseline() const {
+-+    return *std::max_element(this->graphYield.cons.begin(), this->graphYield.cons.end());
+-+}
+-+
+- 
+- 
+- 
+-@@ -219,9 +335,13 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
+-             if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
+-                 uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+-                 if (value == 0) continue;
+--                if (this->globalYieldDay < value) this->globalYieldDay = value;
+--                if (this->graphPowerLastValue < value) this->graphPowerLastValue = value;
+--                if (this->graphYieldSolarLastValue < value) this->graphYieldSolarLastValue = value;
+-+
+-+                const uint32_t baseline = this->solarFilter.initialized ? 0 : this->getSolarHistoryBaseline();
+-+                if (this->filterCumulative(this->solarFilter, value, point.timestamp, this->getSolarMaxPowerW(), baseline)) {
+-+                    if (this->globalYieldDay < this->solarFilter.acceptedRawValue) this->globalYieldDay = this->solarFilter.acceptedRawValue;
+-+                    if (this->graphPowerLastValue < this->solarFilter.acceptedValue) this->graphPowerLastValue = this->solarFilter.acceptedValue;
+-+                    if (this->graphYieldSolarLastValue < this->solarFilter.acceptedValue) this->graphYieldSolarLastValue = this->solarFilter.acceptedValue;
+-+                }
+-                 Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solar: yield: %d Wh", value);
+-             }
+-             continue;
+-@@ -248,7 +368,12 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
+-                 if (topic.index >= graphYieldDataLength) continue;
+- // TODO: Vergleich topic.index == Config.Powermeter.Cfg.Id == Verbrauchszähler
+-                 uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+--                this->graphYieldConsLastValue = value;
+-+                if (value == 0) continue;
+-+
+-+                const uint32_t baseline = this->consumerFilter.initialized ? 0 : this->getConsumerHistoryBaseline();
+-+                if (this->filterCumulative(this->consumerFilter, value, point.timestamp, fallbackMaxPowerW, baseline))
+-+                    this->graphYieldConsLastValue = this->consumerFilter.acceptedValue;
+-+
+-                 Log.verbose(DebugPrint::Function::History, "onDataUpdate(): cons: yield: %.0f Wh", value);
+-             }
+- #endif /*ENABLE_PLUGIN_POWERMETER*/
+-diff --git a/src/plugins/history/History.h b/src/plugins/history/History.h
+-index 7590609..3c80e2a 100644
+---- a/src/plugins/history/History.h
+-+++ b/src/plugins/history/History.h
+-@@ -40,6 +40,19 @@ class HistoryData : public Component {
+-     private: /*types*/
+-         using SubscriptionTopic = DataManagement::SubscriptionTopic;
+- 
+-+        // Großzügige Obergrenze (W) für die Plausibilitätsprüfung kumulativer Zähler.
+-+        constexpr static uint32_t fallbackMaxPowerW = 20000;
+-+
+-+        struct CumulativeFilterState {
+-+            bool initialized = false;
+-+            bool pendingValid = false;
+-+            uint32_t acceptedRawValue = 0;
+-+            uint32_t acceptedValue = 0;
+-+            uint32_t acceptedTimestamp = 0;
+-+            uint32_t pendingRawValue = 0;
+-+            uint32_t pendingTimestamp = 0;
+-+        };
+-+
+-     public:
+-         HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent);
+-         virtual ~HistoryData() = default;
+-@@ -52,6 +65,11 @@ class HistoryData : public Component {
+-         void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
+- 
+-     private:
+-+        bool filterCumulative(CumulativeFilterState& s, uint32_t value, uint32_t timestamp, uint32_t maxPowerW, uint32_t historyBaseline);
+-+        uint32_t getSolarMaxPowerW() const;
+-+        uint32_t getSolarHistoryBaseline() const;
+-+        uint32_t getConsumerHistoryBaseline() const;
+-+
+-         // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
+- 
+-         #if defined(ENABLE_UTIL_RTCMEMORY)
+-@@ -84,12 +102,16 @@ class HistoryData : public Component {
+- 
+-         Storage_graphYield graphYield;
+-         bool graphYieldIsDirty;
+--        int16_t graphYieldLastTimeSlot;
+-+        int16_t graphYieldSolarLastTimeSlot;
+-+        int16_t graphYieldConsLastTimeSlot;
+-         uint32_t graphYieldConsFcLastValue;
+-         uint32_t graphYieldSolarFcLastValue;
+-         uint32_t graphYieldConsLastValue;
+-         uint32_t graphYieldSolarLastValue;
+- 
+-+        CumulativeFilterState solarFilter;
+-+        CumulativeFilterState consumerFilter;
+-+
+-         OnUpdateEvent onUpdateEvent;
+- };
+- 
+-diff --git a/src/web/html/history.html b/src/web/html/history.html
+-index 8d90702..a53c3d3 100644
+---- a/src/web/html/history.html
+-+++ b/src/web/html/history.html
+-@@ -55,7 +55,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-         function parse(obj) {
+-             if (!obj || !Array.isArray(obj.value)) return;
+- 
+--            obj.value = rotateToLocalTime(obj.value, obj.offsetHours);
+-+            const rawValue = obj.value;
+-+            // UTC -> Lokalzeit mit der tatsächlichen Zeitzone des Browsers (Sommer-/Winterzeit),
+-+            // passend zum Jetzt-Marker; das feste obj.offsetHours stimmt nur in der Sommerzeit.
+-+            const offsetHours = new Date().getTimezoneOffset() / 60;
+-+            obj.value = rotateToLocalTime(rawValue, offsetHours);
+- 
+-             if (obj.type == "graphPower") {
+-                 obj.debug = false;
+-@@ -156,11 +160,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-             if (obj.type == "graphYield") {
+-                 obj.debug = false;
+- 
+-+                // Prognosewerte sind bereits nach lokaler Stunde indiziert (Index h = Ertrag der
+-+                // Stunde, die um h Uhr endet) -> feste Verschiebung um 1 h, unabhängig von der Zeitzone.
+-+                const forecastValue = rotateToLocalTime(rawValue, 1);
+-+
+-                 obj.dataMax = 0
+- 
+-                 obj.solar = [];
+-                 obj.solarMin = 999999999;
+-                 obj.solarMax = 0;
+-+                obj.solarSum = 0;
+- 
+-                 obj.solarFc = [];
+-                 obj.solarFcMax = 0;
+-@@ -176,9 +185,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                 for (let i = 0; i < obj.value.length; i++) {
+-                     const data = obj.value[i] || {};
+-                     const lastData = obj.value[((i > 0) ? (i - 1) : (obj.value.length - 1))] || {};
+-+                    const forecastData = forecastValue[i] || {};
+-+                    const forecastLastData = forecastValue[((i > 0) ? (i - 1) : (forecastValue.length - 1))] || {};
+- 
+-                     const solar = Math.round(((data.solar || 0) - (lastData.solar || 0)));
+-                     obj.solar[i] = solar > 0 ? solar : 0;
+-+                    obj.solarSum += obj.solar[i];
+-                     if (solar > 0) obj.drawSolar = true;
+-                     if (solar > obj.dataMax) {
+-                         obj.dataMax = solar;
+-@@ -191,7 +203,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                         obj.indexSelected = i;
+-                     }
+- 
+--                    const solarFc = Math.round(((data.solarFc || 0) - (lastData.solarFc || 0)));
+-+                    const solarFc = Math.round((forecastData.solarFc || 0) / 1000);
+-                     obj.solarFc[i] = solarFc > 0 ? solarFc : 0;
+-                     if (solarFc > 0) obj.drawSolarFc = true;
+-                     if (solarFc > obj.dataMax) {
+-@@ -205,7 +217,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                         obj.dataMax = cons;
+-                     }
+- 
+--                    const consFc = Math.round(((data.consFc || 0) - (lastData.consFc || 0)));
+-+                    const consFc = Math.round(((forecastData.consFc || 0) - (forecastLastData.consFc || 0)));
+-                     obj.consFc[i] = consFc > 0 ? consFc : 0;
+-                     if (consFc > 0) obj.drawConsFc = true;
+-                     if (consFc > obj.dataMax) {
+-@@ -216,13 +228,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                 // max
+-                 obj.max = obj.solarMax;
+-                 obj.maxUnit = "Wh";
+-+                obj.scaleMax = obj.dataMax; // Y-Skala über alle Reihen (Ist + Prognose)
+- 
+--                // last
+--                obj.last = obj.solar[((obj.indexSelected > 0) ? (obj.indexSelected - 1) : (obj.solar.length - 1))] || 0;
+-+                // last: zuletzt abgeschlossene Stunde vor "Jetzt" (nicht vor dem Maximum)
+-+                const indexNow = getIndexNow(obj);
+-+                obj.last = obj.solar[((indexNow > 0) ? (indexNow - 1) : (obj.solar.length - 1))] || 0;
+-                 obj.lastUnit = "Wh";
+- 
+--                // yieldDay
+--                obj.yieldDay = obj.solarMax - obj.solarMin;
+-+                // yieldDay: Summe aller Stundenbalken = Ertrag der letzten 24 h
+-+                // (solarMax/solarMin sind hier Stundenwerte, keine Zählerstände)
+-+                obj.yieldDay = obj.solarSum;
+-                 obj.yieldDayUnit = "Wh";
+- 
+-                 // graph
+-@@ -378,12 +393,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+- 
+-             // Y Schrittweite
+-             s.y_mul = 10;
+--            while (s.y_mul * 10 <= obj.max) {
+-+            const scaleMax = obj.scaleMax || obj.max;
+-+            while (s.y_mul * 10 <= scaleMax) {
+-                 s.y_mul += (s.y_mul < 100) ? 10 : 100;
+-             }
+- 
+-             // Y Max
+--            s.y_step = Math.ceil(obj.max / s.y_mul);
+-+            s.y_step = Math.ceil(scaleMax / s.y_mul);
+-             s.y_max = s.y_mul * s.y_step;
+-             s.y_max = Math.ceil(s.y_max * 1.1);
+-             if (s.y_max < 100) s.y_max = 100;
+-@@ -394,6 +410,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-         function drawGrid(obj, scale) {
+-             let g = [];
+- 
+-+            const xNow = obj.graph.grid.data.x + (getIndexNow(obj) * obj.graph.grid.data.divX);
+-+
+-             // X-Achse
+-             g.push(mlNs("line", {
+-                 x1: obj.graph.grid.x,
+-@@ -507,7 +525,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+- 
+-             // Now
+-             g.push(mlNs("rect", {
+--                x: (obj.graph.grid.data.x + (obj.indexSelected * obj.graph.grid.data.divX) - (obj.graph.grid.data.divX / 2)),
+-+                x: (xNow - (obj.graph.grid.data.divX / 2)),
+-                 y: obj.graph.grid.data.y,
+-                 width: obj.graph.grid.data.divX,
+-                 height: obj.graph.grid.data.height,
+-@@ -515,7 +533,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                 // fill: "rgb(238, 238, 238)"
+-             }));
+-             g.push(mlNs("text", {
+--                x: (obj.graph.grid.data.x + (obj.indexSelected * obj.graph.grid.data.divX)),
+-+                x: xNow,
+-                 y: obj.graph.y + 15,
+-                 // "font-size": 6,
+-                 "text-anchor": "middle"
+-@@ -524,12 +542,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-             return g;
+-         }
+- 
+-+        // Slot-Index von "Jetzt" (Lokalzeit) aus dem letzten Zeitstempel;
+-+        // ohne gültigen Zeitstempel wird der bisherige indexSelected verwendet.
+-+        function getIndexNow(obj) {
+-+            if (!obj.lastValueTs || obj.lastValueTs <= 100000) return obj.indexSelected;
+-+            const localTs = obj.lastValueTs - (new Date().getTimezoneOffset() * 60);
+-+            return Math.floor((localTs % 86400) / (86400 / obj.value.length));
+-+        }
+-+
+-         function drawTimeline(obj, scale) {
+-             let t = [];
+- 
+--            const offsetSeconds = new Date().getTimezoneOffset() * -60;
+--            const localLastValueTs = obj.lastValueTs + offsetSeconds;
+--            const x = obj.graph.grid.data.width * (localLastValueTs % 86400) / 86400;
+-+            const x = getIndexNow(obj) * obj.graph.grid.data.divX;
+-             t.push(mlNs("line", {
+-                 x1: obj.graph.grid.data.x + x,
+-                 y1: obj.graph.grid.y,
+-@@ -949,17 +973,14 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                 const widthBarLeft = (widthBar - 2) / 2;
+-                 const widthBarRight = (widthBar - 2) / 2;
+- 
+--                const value = obj.value[indexX] || {}
+--                const valueLast = obj.value[(indexX > 0) ? indexX - 1 : (obj.value.length - 1)] || {}
+--
+-                 let barX = 0;
+-                 let barY = 0;
+--                let barWitdh = 0;
+-+                let barWidth = 0;
+-                 let barHeight = 0;
+- 
+-                 // Verbrauchtsprognose
+-                 if (obj.drawConsFc) {
+--                    const heightBarConsFc = Math.max(((value.consFc || 0) - (valueLast.consFc || 0)) / div, 0.5);
+-+                    const heightBarConsFc = Math.max((obj.consFc[indexX] || 0) / div, 0.5);
+-                     if (obj.drawSolarFc) {
+-                         barX = xBarLeft;
+-                         barWidth = widthBarLeft;
+-@@ -978,22 +999,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                     }));
+-                 }
+- 
+--                // Solarprognose
+-+                // Solarprognose: transparenter Hintergrund über die volle Breite
+-                 if (obj.drawSolarFc) {
+--                    const heightBarSolarFc = Math.max(((value.solarFc || 0) - (valueLast.solarFc || 0)) / div, 0.5);
+--                    if (obj.drawConsFc) {
+--                        barX = xBarRight;
+--                        barWidth = widthBarRight;
+--                    } else {
+--                        barX = xBarLeft;
+--                        barWidth = widthBar;
+--                    }
+-+                    const heightBarSolarFc = Math.max((obj.solarFc[indexX] || 0) / div, 0.5);
+-                     bars.push(mlNs("rect", {
+--                        x: barX,
+-+                        x: xBarLeft,
+-                         y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarSolarFc),
+--                        width: barWidth,
+-+                        width: widthBar,
+-                         height: heightBarSolarFc,
+--                        fill: "rgba(247, 171, 62, 0.3)",
+-+                        fill: "rgba(247, 171, 62, 0.25)",
+-                         stroke: "rgb(247, 171, 62)",
+-                         "stroke-width": 0.5
+-                     }));
+-@@ -1001,7 +1015,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+- 
+-                 // Verbrauch
+-                 if (obj.drawCons) {
+--                    const heightBarCons = Math.max(((value.cons || 0) - (valueLast.cons || 0)) / div, 0.5);
+-+                    const heightBarCons = Math.max((obj.cons[indexX] || 0) / div, 0.5);
+-                     if (obj.drawSolar) {
+-                         barX = xBarLeft;
+-                         barWidth = widthBarLeft;
+-@@ -1020,20 +1034,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+- 
+-                 // Solar
+-                 if (obj.drawSolar) {
+--                    const heightBarSolar = Math.max(((value.solar || 0) - (valueLast.solar || 0)) / div, 0.5);
+--                    if (obj.drawCons) {
+--                        barX = xBarRight;
+--                        barWidth = widthBarRight;
+--                    } else {
+--                        barX = xBarLeft;
+--                        barWidth = widthBar;
+--                    }
+-+                    const heightBarSolar = Math.max((obj.solar[indexX] || 0) / div, 0.5);
+-+                    // Mit Prognose im Hintergrund schmaler (75 %) und zentriert, damit diese sichtbar bleibt.
+-+                    const baseX = obj.drawCons ? xBarRight : xBarLeft;
+-+                    const baseWidth = obj.drawCons ? widthBarRight : widthBar;
+-+                    barWidth = ((obj.solarFc[indexX] || 0) > 0) ? Math.round(baseWidth * 0.75) : baseWidth;
+-+                    barX = baseX + (baseWidth - barWidth) / 2;
+-                     bars.push(mlNs("rect", {
+-                         x: barX,
+-                         y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarSolar),
+-                         width: barWidth,
+-                         height: heightBarSolar,
+--                        fill: "rgb(247, 171, 62)"
+-+                        fill: "rgba(46, 204, 113, 0.75)",
+-+                        stroke: "rgb(46, 204, 113)",
+-+                        "stroke-width": 0.5
+-                     }));
+-                 }
+- 
+-@@ -1048,22 +1062,23 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-         function graphLegend(obj, scale) {
+-             let legend = [];
+- 
+-+            // Consumption forecast legend hidden until forecast feature is ready.
+-             // if (obj.drawConsFc) {
+--            legend.push(mlNs("rect", {
+--                x: obj.graph.x + obj.graph.border.left + 5,
+--                y: (obj.graph.y + obj.graph.height - 20),
+--                width: 10,
+--                height: 10,
+--                fill: "rgba(250, 114, 111, 0.3)",
+--                stroke: "rgb(250, 114, 111)",
+--                "stroke-width": 0.5
+--            }));
+--            legend.push(mlNs("text", {
+--                x: obj.graph.x + obj.graph.border.left + 25,
+--                y: (obj.graph.y + obj.graph.height - 12),
+-+            // legend.push(mlNs("rect", {
+-+            // x: obj.graph.x + obj.graph.border.left + 5,
+-+            // y: (obj.graph.y + obj.graph.height - 20),
+-+            // width: 10,
+-+            // height: 10,
+-+            // fill: "rgba(250, 114, 111, 0.3)",
+-+            // stroke: "rgb(250, 114, 111)",
+-+            // "stroke-width": 0.5
+-+            // }));
+-+            // legend.push(mlNs("text", {
+-+            // x: obj.graph.x + obj.graph.border.left + 25,
+-+            // y: (obj.graph.y + obj.graph.height - 12),
+-                 // "font-size": 6,
+--                "text-anchor": "right"
+--            }, "{#GRAPH_YIELD_LEGEND_CONS_FC}"));
+-+            // "text-anchor": "right"
+-+            // }, "{#GRAPH_YIELD_LEGEND_CONS_FC}"));
+-             // }
+- 
+-             // if (obj.drawSolarFc) {
+-@@ -1106,7 +1121,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-                 y: (obj.graph.y + obj.graph.height - 20),
+-                 width: 10,
+-                 height: 10,
+--                fill: "rgb(247, 171, 62)"
+-+                fill: "rgb(46, 204, 113)"
+-             }));
+-             legend.push(mlNs("text", {
+-                 x: obj.graph.x + obj.graph.border.left + 475,
 diff --git a/src/plugins/history/History.cpp b/src/plugins/history/History.cpp
-index 55a082a..5d0fad6 100644
+index 55a082a7..c64ab393 100644
 --- a/src/plugins/history/History.cpp
 +++ b/src/plugins/history/History.cpp
-@@ -7,12 +7,68 @@
+@@ -5,20 +5,72 @@
  
- #include "plugins/history/History.h"
+ #if defined(ENABLE_PLUGIN_HISTORY)
  
-+#include <algorithm>
+-#include "plugins/history/History.h"
++    #include "plugins/history/History.h"
+ 
+-#if defined(ENABLE_UTIL_RTCMEMORY)
+-#include "utils/RTCmemory.h"
+-#endif /*ENABLE_UTIL_RTCMEMORY*/
++    #include <algorithm>
+ 
++    #if defined(ENABLE_UTIL_RTCMEMORY)
++        #include "utils/RTCmemory.h"
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
 +
- #if defined(ENABLE_UTIL_RTCMEMORY)
- #include "utils/RTCmemory.h"
- #endif /*ENABLE_UTIL_RTCMEMORY*/
- 
- 
- 
 +// Aktualisiert den aktuellen Slot einer kumulativen Reihe und füllt beim
 +// Slotwechsel alle übersprungenen Slots flach mit dem letzten Wert.
 +// Rückgabe true, wenn der Slot gewechselt hat (Daten geändert -> speichern).
 +template <size_t N>
 +static bool advanceSeries(std::array<uint32_t, N>& arr, int16_t& lastSlot, uint16_t timeSlot, uint32_t value) {
-+    if (value == 0) return false;
++    if (value == 0)
++        return false;
 +
 +    if (std::all_of(arr.begin(), arr.end(), [](uint32_t v) { return v == 0; }))
 +        arr.fill(value);
 +    else if (arr[lastSlot] < value)
 +        arr[lastSlot] = value;
 +
-+    if (timeSlot == lastSlot) return false;
++    if (timeSlot == lastSlot)
++        return false;
 +
-+    for (uint16_t slot = (lastSlot + 1) % N; ; slot = (slot + 1) % N) {
++    for (uint16_t slot = (lastSlot + 1) % N;; slot = (slot + 1) % N) {
 +        arr[slot] = value;
-+        if (slot == timeSlot) break;
++        if (slot == timeSlot)
++            break;
 +    }
 +    lastSlot = timeSlot;
 +    return true;
 +}
 +
-+
-+
 +// Liefert nach einem Neustart den zuletzt beschriebenen Slot einer wiederhergestellten
 +// Reihe (Ende des Maximum-Plateaus im Ring). Damit füllt advanceSeries() die Ausfallzeit
 +// flach auf, statt Vortageswerte stehen zu lassen (Spike im ersten Slot nach dem Neustart).
 +// Ohne verwertbare Daten wird der aktuelle Slot verwendet.
-+template <size_t N>
-+static int16_t findLastWrittenSlot(const std::array<uint32_t, N>& arr, uint16_t timeSlot) {
++template <size_t N> static int16_t findLastWrittenSlot(const std::array<uint32_t, N>& arr, uint16_t timeSlot) {
 +    const uint32_t maxValue = *std::max_element(arr.begin(), arr.end());
-+    if (maxValue == 0) return timeSlot;
++    if (maxValue == 0)
++        return timeSlot;
 +
 +    for (uint16_t slot = 0; slot < N; slot++) {
 +        if ((arr[slot] == maxValue) && (arr[(slot + 1) % N] < maxValue))
@@ -54,24 +700,29 @@ index 55a082a..5d0fad6 100644
 +    return timeSlot;
 +}
 +
-+
-+
 +static bool isPlausibleStep(uint32_t fromValue, uint32_t fromTs, uint32_t toValue, uint32_t toTs, uint32_t maxPowerW) {
-+    if (toValue < fromValue) return false;
-+
-+    const uint32_t elapsedSeconds = (toTs > fromTs) ? (toTs - fromTs) : 1;
-+    constexpr uint32_t toleranceWh = 20;
++    if (toValue < fromValue)
++        return false;
+ 
++    const uint32_t elapsedSeconds    = (toTs > fromTs) ? (toTs - fromTs) : 1;
++    constexpr uint32_t toleranceWh   = 20;
 +    const uint64_t allowedIncreaseWh = ((uint64_t)maxPowerW * elapsedSeconds + 3599ULL) / 3600ULL + toleranceWh;
-+
+ 
+-HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
 +    return (uint64_t)(toValue - fromValue) <= allowedIncreaseWh;
 +}
 +
-+
-+
- HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
++HistoryData::HistoryData(IApp* app, HmSystem* sys, OnUpdateEvent onUpdateEvent)
      : Component(Type::History)
      , app {app}
-@@ -33,12 +89,16 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
+     , sys {sys}
+ 
+-    , subscriber { [this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); } }
++    , subscriber {[this](std::map<SubscriptionTopic, DataManagement::DataPoint>& data) { onDataUpdate(data); }}
+ 
+     , isInitialized {false}
+     , lastRun {millis()}
+@@ -33,18 +85,19 @@ HistoryData::HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent)
  
      , graphYield {}
      , graphYieldIsDirty {false}
@@ -83,13 +734,51 @@ index 55a082a..5d0fad6 100644
      , graphYieldConsLastValue {0}
      , graphYieldSolarLastValue {0}
  
+-    , onUpdateEvent {onUpdateEvent}
+-{}
+-
 +    , solarFilter {}
 +    , consumerFilter {}
-+
-     , onUpdateEvent {onUpdateEvent}
- {}
  
-@@ -94,28 +154,16 @@ uint32_t HistoryData::loop() {
++    , onUpdateEvent {onUpdateEvent} {}
+ 
+-void HistoryData::setup(SettingDtu *config) {
++void HistoryData::setup(SettingDtu* config) {
+     Log.info(DebugPrint::Function::History, "setup().");
+ 
+     // graphPower
+@@ -71,59 +124,48 @@ void HistoryData::setup(SettingDtu *config) {
+     Data.subscribe(&this->subscriber);
+ 
+     this->globalLastTimestamp = Timer.getTimestamp();
+-    this->isInitialized = true;
++    this->isInitialized       = true;
+ 
+     Log.info(DebugPrint::Function::History, "setup() - done.");
+ }
+ 
+-
+-
+ uint32_t HistoryData::loop() {
+-    if (!this->isInitialized) return 0;
++    if (!this->isInitialized)
++        return 0;
+ 
+     unsigned long tsp = millis();
+-    if ((tsp - this->lastRun) < 5000) return 0;
++    if ((tsp - this->lastRun) < 5000)
++        return 0;
+     this->lastRun = tsp;
+ 
+     uint32_t nowTs = Timer.getTimestamp();
+-    if (!nowTs) return 0;
++    if (!nowTs)
++        return 0;
+ 
+-    this->globalLastTimestamp = nowTs;
++    this->globalLastTimestamp     = nowTs;
+     uint32_t secondsSinceMidnight = nowTs % 86400; // 0 - 86399
+ 
      uint16_t timeSlot;
  
      // graphPower
@@ -122,9 +811,19 @@ index 55a082a..5d0fad6 100644
  
 +    if (this->graphPowerLastValue > 0) {
          if (this->graphPowerIsDirty) {
-             #if defined(ENABLE_UTIL_RTCMEMORY)
+-            #if defined(ENABLE_UTIL_RTCMEMORY)
++    #if defined(ENABLE_UTIL_RTCMEMORY)
              Log.verbose(DebugPrint::Function::System, "loop(): save graphPowerSaveToRtc");
-@@ -132,33 +180,20 @@ uint32_t HistoryData::loop() {
+             if (this->graphPowerSaveToRtc()) {
+                 this->graphPowerIsDirty = false;
+                 Log.debug(DebugPrint::Function::System, "loop(): saved graphPowerSaveToRtc");
+             }
+-            #endif /*ENABLE_UTIL_RTCMEMORY*/
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
+         }
+ 
+         if (nullptr != onUpdateEvent) {
+@@ -132,41 +174,29 @@ uint32_t HistoryData::loop() {
      }
  
      // graphYield
@@ -147,11 +846,7 @@ index 55a082a..5d0fad6 100644
 -                this->graphYield.solar[this->graphYieldLastTimeSlot] = this->graphYieldSolarLastValue;
 -            }
 -        }
-+    if (this->graphYieldSolarLastTimeSlot < 0)
-+        this->graphYieldSolarLastTimeSlot = findLastWrittenSlot(this->graphYield.solar, timeSlot);
-+    if (this->graphYieldConsLastTimeSlot < 0)
-+        this->graphYieldConsLastTimeSlot = findLastWrittenSlot(this->graphYield.cons, timeSlot);
- 
+-
 -        if (timeSlot < graphYieldDataLength) {
 -            if (timeSlot != this->graphYieldLastTimeSlot) {
 -                this->graphYield.cons[timeSlot] = this->graphYieldConsLastValue;
@@ -160,86 +855,103 @@ index 55a082a..5d0fad6 100644
 -                this->graphYieldIsDirty = true;
 -            }
 -        }
+-
++    if (this->graphYieldSolarLastTimeSlot < 0)
++        this->graphYieldSolarLastTimeSlot = findLastWrittenSlot(this->graphYield.solar, timeSlot);
++    if (this->graphYieldConsLastTimeSlot < 0)
++        this->graphYieldConsLastTimeSlot = findLastWrittenSlot(this->graphYield.cons, timeSlot);
++
 +    if (advanceSeries(this->graphYield.cons, this->graphYieldConsLastTimeSlot, timeSlot, this->graphYieldConsLastValue))
 +        this->graphYieldIsDirty = true;
-+    if (advanceSeries(this->graphYield.solar, this->graphYieldSolarLastTimeSlot, timeSlot, this->graphYieldSolarLastValue))
++    if (advanceSeries(this->graphYield.solar, this->graphYieldSolarLastTimeSlot, timeSlot,
++                      this->graphYieldSolarLastValue))
 +        this->graphYieldIsDirty = true;
- 
++
 +    if (this->graphYieldSolarLastValue > 0 || this->graphYieldConsLastValue > 0) {
          if (this->graphYieldIsDirty) {
-             #if defined(ENABLE_UTIL_RTCMEMORY)
+-            #if defined(ENABLE_UTIL_RTCMEMORY)
++    #if defined(ENABLE_UTIL_RTCMEMORY)
              Log.verbose(DebugPrint::Function::System, "loop(): save graphYieldSaveToRtc");
-@@ -179,6 +214,8 @@ uint32_t HistoryData::loop() {
+             if (this->graphYieldSaveToRtc()) {
+                 this->graphYieldIsDirty = false;
+                 Log.debug(DebugPrint::Function::System, "loop(): saved graphYieldSaveToRtc");
+             }
+-            #endif /*ENABLE_UTIL_RTCMEMORY*/
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
+         }
  
+         if (nullptr != onUpdateEvent) {
+@@ -177,8 +207,6 @@ uint32_t HistoryData::loop() {
+     return 0;
+ }
  
- 
-+
-+
+-
+-
  void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
      obj["lastValueTs"] = this->globalLastTimestamp;
      obj["offsetHours"] = -2;
-@@ -205,6 +242,85 @@ void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
+@@ -205,23 +233,106 @@ void HistoryData::getHistoryValues(StorageType type, JsonObject obj) {
              break;
      }
  }
 +// Filtert einen kumulativen Zähler (A = letzter akzeptierter, B = Kandidat, C = neuer Wert).
 +// Ergebnis in state.acceptedValue (historienkontinuierlich) und state.acceptedRawValue (roh).
 +// Rückgabe true, wenn ein neuer Wert akzeptiert wurde.
-+bool HistoryData::filterCumulative(CumulativeFilterState& s, uint32_t value, uint32_t timestamp, uint32_t maxPowerW, uint32_t historyBaseline) {
++bool HistoryData::filterCumulative(CumulativeFilterState& s, uint32_t value, uint32_t timestamp, uint32_t maxPowerW,
++                                   uint32_t historyBaseline) {
 +    // Unveränderte Werte sendet die DataRegistry erst nach TTL * FactorResentTtl erneut
 +    // (Inverter 100 s, Powermeter 150 s). Die Lückengrenze muss deutlich darüber liegen,
 +    // sonst wird bei Schwachlast jeder Wh-Schritt als Lücke verworfen.
-+    constexpr uint32_t gapResyncSeconds = 2UL
-+        * DataManagement::DataRegistry::DefaultTtlPowermeter
-+        * DataManagement::DataRegistry::FactorResentTtl;   // 300 s
++    constexpr uint32_t gapResyncSeconds = 2UL * DataManagement::DataRegistry::DefaultTtlPowermeter *
++                                          DataManagement::DataRegistry::FactorResentTtl; // 300 s
 +
 +    // Erster Wert legt nur die Basis fest; B wird erst mit C beurteilt.
 +    if (!s.initialized) {
-+        s.initialized = true;
-+        s.acceptedRawValue = value;
-+        s.acceptedValue = (historyBaseline > 0) ? historyBaseline : value;
++        s.initialized       = true;
++        s.acceptedRawValue  = value;
++        s.acceptedValue     = (historyBaseline > 0) ? historyBaseline : value;
 +        s.acceptedTimestamp = timestamp;
 +        return false;
 +    }
 +
 +    if (!s.pendingValid) {
-+        s.pendingRawValue = value;
++        s.pendingRawValue  = value;
 +        s.pendingTimestamp = timestamp;
-+        s.pendingValid = true;
++        s.pendingValid     = true;
 +        return false;
 +    }
 +
 +    bool changed = false;
-+    const bool abPlausible = isPlausibleStep(s.acceptedRawValue, s.acceptedTimestamp, s.pendingRawValue, s.pendingTimestamp, maxPowerW);
++    const bool abPlausible =
++        isPlausibleStep(s.acceptedRawValue, s.acceptedTimestamp, s.pendingRawValue, s.pendingTimestamp, maxPowerW);
 +
 +    // B übernehmen, wenn von A erreichbar oder durch C bestätigt (Zähler-/Summenwechsel).
 +    // Sonst ist B ein Ausreißer bzw. noch unklar: A bleibt, C wird neuer Kandidat.
 +    if (abPlausible || isPlausibleStep(s.pendingRawValue, s.pendingTimestamp, value, timestamp, maxPowerW)) {
-+        const bool abGap = (s.pendingTimestamp > s.acceptedTimestamp)
-+                        && ((s.pendingTimestamp - s.acceptedTimestamp) > gapResyncSeconds);
++        const bool abGap = (s.pendingTimestamp > s.acceptedTimestamp) &&
++                           ((s.pendingTimestamp - s.acceptedTimestamp) > gapResyncSeconds);
 +
 +        // Nur ein lückenloser, plausibler Schritt zählt als Energie. Nach einer Lücke
 +        // oder einem bestätigten Sprung wird nur neu synchronisiert (kein Spike).
 +        if (abPlausible && !abGap)
 +            s.acceptedValue += s.pendingRawValue - s.acceptedRawValue;
 +
-+        s.acceptedRawValue = s.pendingRawValue;
++        s.acceptedRawValue  = s.pendingRawValue;
 +        s.acceptedTimestamp = s.pendingTimestamp;
-+        changed = true;
++        changed             = true;
 +    }
 +
-+    s.pendingRawValue = value;
++    s.pendingRawValue  = value;
 +    s.pendingTimestamp = timestamp;
 +    return changed;
 +}
-+
-+
 +
 +uint32_t HistoryData::getSolarMaxPowerW() const {
 +    uint32_t totalPowerW = 0;
 +
 +    this->sys->loopThroughInverters([&totalPowerW](Inverter* iv) {
-+        if (!iv->enable) return;
++        if (!iv->enable)
++            return;
 +        for (uint16_t channelPowerW : iv->channelMaxPower)
 +            totalPowerW += channelPowerW;
 +    });
@@ -247,46 +959,87 @@ index 55a082a..5d0fad6 100644
 +    // Fehlende Kanalleistung darf den Filter nicht zu streng machen.
 +    return (totalPowerW > 0) ? totalPowerW : fallbackMaxPowerW;
 +}
-+
-+
-+
+ 
 +uint32_t HistoryData::getSolarHistoryBaseline() const {
 +    return std::max(*std::max_element(this->graphPower.data.begin(), this->graphPower.data.end()),
 +                    *std::max_element(this->graphYield.solar.begin(), this->graphYield.solar.end()));
 +}
-+
-+
-+
+ 
 +uint32_t HistoryData::getConsumerHistoryBaseline() const {
 +    return *std::max_element(this->graphYield.cons.begin(), this->graphYield.cons.end());
 +}
-+
  
+ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data) {
+-    if (!this->isInitialized) return;
++    if (!this->isInitialized)
++        return;
  
+     for (auto& [topic, point] : data) {
+-        if (!point.timestamp) continue;
++        if (!point.timestamp)
++            continue;
  
-@@ -219,9 +335,13 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
+         // solar
+         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::InverterSum)) {
              if (topic.field == static_cast<uint8_t>(AhoyLib::InverterField::YieldTotal)) {
                  uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
-                 if (value == 0) continue;
+-                if (value == 0) continue;
 -                if (this->globalYieldDay < value) this->globalYieldDay = value;
 -                if (this->graphPowerLastValue < value) this->graphPowerLastValue = value;
 -                if (this->graphYieldSolarLastValue < value) this->graphYieldSolarLastValue = value;
++                if (value == 0)
++                    continue;
 +
 +                const uint32_t baseline = this->solarFilter.initialized ? 0 : this->getSolarHistoryBaseline();
-+                if (this->filterCumulative(this->solarFilter, value, point.timestamp, this->getSolarMaxPowerW(), baseline)) {
-+                    if (this->globalYieldDay < this->solarFilter.acceptedRawValue) this->globalYieldDay = this->solarFilter.acceptedRawValue;
-+                    if (this->graphPowerLastValue < this->solarFilter.acceptedValue) this->graphPowerLastValue = this->solarFilter.acceptedValue;
-+                    if (this->graphYieldSolarLastValue < this->solarFilter.acceptedValue) this->graphYieldSolarLastValue = this->solarFilter.acceptedValue;
++                if (this->filterCumulative(this->solarFilter, value, point.timestamp, this->getSolarMaxPowerW(),
++                                           baseline)) {
++                    if (this->globalYieldDay < this->solarFilter.acceptedRawValue)
++                        this->globalYieldDay = this->solarFilter.acceptedRawValue;
++                    if (this->graphPowerLastValue < this->solarFilter.acceptedValue)
++                        this->graphPowerLastValue = this->solarFilter.acceptedValue;
++                    if (this->graphYieldSolarLastValue < this->solarFilter.acceptedValue)
++                        this->graphYieldSolarLastValue = this->solarFilter.acceptedValue;
 +                }
                  Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solar: yield: %d Wh", value);
              }
              continue;
-@@ -248,7 +368,12 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
-                 if (topic.index >= graphYieldDataLength) continue;
- // TODO: Vergleich topic.index == Config.Powermeter.Cfg.Id == Verbrauchszähler
+@@ -229,79 +340,69 @@ void HistoryData::onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataP
+ 
+         // solarFc
+         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Forecast)) {
+-#if defined(ENABLE_PLUGIN_FORECAST)
++    #if defined(ENABLE_PLUGIN_FORECAST)
+             if (topic.field == static_cast<uint8_t>(Forecast::ForecastField::Hourly)) {
+-                if (topic.index >= graphYieldDataLength) continue;
+-                uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
++                if (topic.index >= graphYieldDataLength)
++                    continue;
++                uint32_t value                        = (uint32_t)((point.value * 1000) + 0.5f);
+                 this->graphYield.solarFc[topic.index] = value;
+-                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solarFc: hour: %d forecast: %d Wh.", topic.index, value);
++                Log.verbose(DebugPrint::Function::History, "onDataUpdate(): solarFc: hour: %d forecast: %d Wh.",
++                            topic.index, value);
+                 this->graphYieldIsDirty = true;
+             }
+-#endif /*ENABLE_PLUGIN_FORECAST*/
++    #endif /*ENABLE_PLUGIN_FORECAST*/
+             continue;
+         }
+ 
+         // cons
+         if (topic.category == static_cast<uint8_t>(SubscriptionTopic::Category::Powermeter)) {
+-#if defined(ENABLE_PLUGIN_POWERMETER)
++    #if defined(ENABLE_PLUGIN_POWERMETER)
+             if (topic.field == static_cast<uint8_t>(Powermeter_DataField::EnergyImport)) {
+-                if (topic.index >= graphYieldDataLength) continue;
+-// TODO: Vergleich topic.index == Config.Powermeter.Cfg.Id == Verbrauchszähler
++                if (topic.index >= graphYieldDataLength)
++                    continue;
++                // TODO: Vergleich topic.index == Config.Powermeter.Cfg.Id == Verbrauchszähler
                  uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
 -                this->graphYieldConsLastValue = value;
-+                if (value == 0) continue;
++                if (value == 0)
++                    continue;
 +
 +                const uint32_t baseline = this->consumerFilter.initialized ? 0 : this->getConsumerHistoryBaseline();
 +                if (this->filterCumulative(this->consumerFilter, value, point.timestamp, fallbackMaxPowerW, baseline))
@@ -294,12 +1047,127 @@ index 55a082a..5d0fad6 100644
 +
                  Log.verbose(DebugPrint::Function::History, "onDataUpdate(): cons: yield: %.0f Wh", value);
              }
- #endif /*ENABLE_PLUGIN_POWERMETER*/
+-#endif /*ENABLE_PLUGIN_POWERMETER*/
++    #endif /*ENABLE_PLUGIN_POWERMETER*/
+             continue;
+         }
+ 
+         // consFc
+         // uint32_t value = (uint32_t)((point.value * 1000) + 0.5f);
+         // if (this->graphYieldConsFcLastValue < value) this->graphYieldConsFcLastValue = value;
+-
+     }
+ }
+ 
+-
+-
+-#if defined(ENABLE_UTIL_RTCMEMORY)
++    #if defined(ENABLE_UTIL_RTCMEMORY)
+ bool HistoryData::graphPowerRestoreFromRtc() {
+-    return RTCmemory::instance().read([this](const RTCstorage& data) {
+-        this->graphPower = data.graphPower;
+-    });
++    return RTCmemory::instance().read([this](const RTCstorage& data) { this->graphPower = data.graphPower; });
+ }
+-#endif /*ENABLE_UTIL_RTCMEMORY*/
+-
+-
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
+ 
+-#if defined(ENABLE_UTIL_RTCMEMORY)
++    #if defined(ENABLE_UTIL_RTCMEMORY)
+ bool HistoryData::graphPowerSaveToRtc() {
+-    return RTCmemory::instance().modify([this](RTCstorage& data) {
+-        data.graphPower = this->graphPower;
+-    });
++    return RTCmemory::instance().modify([this](RTCstorage& data) { data.graphPower = this->graphPower; });
+ }
+-#endif /*ENABLE_UTIL_RTCMEMORY*/
+-
+-
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
+ 
+-#if defined(ENABLE_UTIL_RTCMEMORY)
++    #if defined(ENABLE_UTIL_RTCMEMORY)
+ bool HistoryData::graphYieldRestoreFromRtc() {
+-    return RTCmemory::instance().read([this](const RTCstorage& data) {
+-        this->graphYield = data.graphYield;
+-    });
++    return RTCmemory::instance().read([this](const RTCstorage& data) { this->graphYield = data.graphYield; });
+ }
+-#endif /*ENABLE_UTIL_RTCMEMORY*/
+-
+-
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
+ 
+-#if defined(ENABLE_UTIL_RTCMEMORY)
++    #if defined(ENABLE_UTIL_RTCMEMORY)
+ bool HistoryData::graphYieldSaveToRtc() {
+-    return RTCmemory::instance().modify([this](RTCstorage& data) {
+-        data.graphYield = this->graphYield;
+-    });
++    return RTCmemory::instance().modify([this](RTCstorage& data) { data.graphYield = this->graphYield; });
+ }
+-#endif /*ENABLE_UTIL_RTCMEMORY*/
+-
+-
++    #endif /*ENABLE_UTIL_RTCMEMORY*/
+ 
+ #endif /*ENABLE_PLUGIN_HISTORY*/
 diff --git a/src/plugins/history/History.h b/src/plugins/history/History.h
-index 7590609..3c80e2a 100644
+index 75906097..3eeac5c4 100644
 --- a/src/plugins/history/History.h
 +++ b/src/plugins/history/History.h
-@@ -40,6 +40,19 @@ class HistoryData : public Component {
+@@ -6,33 +6,30 @@
+ #pragma once
+ 
+ #ifndef __HISTORY_HPP__
+-#define __HISTORY_HPP__
++    #define __HISTORY_HPP__
+ 
+-#if defined(ENABLE_PLUGIN_HISTORY)
++    #if defined(ENABLE_PLUGIN_HISTORY)
+ 
+-#include <array>
+-#include <AsyncJson.h>
++        #include <array>
++        #include <AsyncJson.h>
+ 
+-#include "plugins/history/History_Type.hpp"
++        #include "plugins/history/History_Type.hpp"
+ 
+-#include "core/Component.hpp"
+-#include "appInterface.h"
+-#include "hm/HmSystem.hpp"
+-#include "utils/helper.h"
+-#include "config/SettingDtu.h"
+-#include "dataManager/Subscriber/HistorySubscriber.hpp"
++        #include "core/Component.hpp"
++        #include "appInterface.h"
++        #include "hm/HmSystem.hpp"
++        #include "utils/helper.h"
++        #include "config/SettingDtu.h"
++        #include "dataManager/Subscriber/HistorySubscriber.hpp"
+ 
+ class HistoryData : public Component {
+     public: /*types*/
+         #if defined(ENABLE_UTIL_RTCMEMORY)
+-        constexpr static uint32_t graphPowerRtcSaveIntervalMs = 5UL * 60UL * 1000UL;   // 5 min
+-        constexpr static uint32_t graphYieldRtcSaveIntervalMs = 5UL * 60UL * 1000UL;   // 5 min
+-        #endif /*ENABLE_UTIL_RTCMEMORY*/
++        constexpr static uint32_t graphPowerRtcSaveIntervalMs = 5UL * 60UL * 1000UL; // 5 min
++        constexpr static uint32_t graphYieldRtcSaveIntervalMs = 5UL * 60UL * 1000UL; // 5 min
++        #endif                                                                       /*ENABLE_UTIL_RTCMEMORY*/
+ 
+-        enum class StorageType : uint8_t {
+-            graphPower,
+-            graphYield
+-        };
++        enum class StorageType : uint8_t { graphPower, graphYield };
+ 
+     public: /*types*/
+         typedef std::function<void(StorageType type)> OnUpdateEvent;
+@@ -40,11 +37,24 @@ class HistoryData : public Component {
      private: /*types*/
          using SubscriptionTopic = DataManagement::SubscriptionTopic;
  
@@ -307,31 +1175,52 @@ index 7590609..3c80e2a 100644
 +        constexpr static uint32_t fallbackMaxPowerW = 20000;
 +
 +        struct CumulativeFilterState {
-+            bool initialized = false;
-+            bool pendingValid = false;
-+            uint32_t acceptedRawValue = 0;
-+            uint32_t acceptedValue = 0;
-+            uint32_t acceptedTimestamp = 0;
-+            uint32_t pendingRawValue = 0;
-+            uint32_t pendingTimestamp = 0;
++                bool initialized           = false;
++                bool pendingValid          = false;
++                uint32_t acceptedRawValue  = 0;
++                uint32_t acceptedValue     = 0;
++                uint32_t acceptedTimestamp = 0;
++                uint32_t pendingRawValue   = 0;
++                uint32_t pendingTimestamp  = 0;
 +        };
 +
      public:
-         HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent);
+-        HistoryData(IApp *app, HmSystem *sys, OnUpdateEvent onUpdateEvent);
++        HistoryData(IApp* app, HmSystem* sys, OnUpdateEvent onUpdateEvent);
          virtual ~HistoryData() = default;
-@@ -52,6 +65,11 @@ class HistoryData : public Component {
+ 
+-        void setup(SettingDtu *config);
++        void setup(SettingDtu* config);
+         uint32_t loop();
+ 
+         void getHistoryValues(StorageType type, JsonObject obj);
+@@ -52,7 +62,13 @@ class HistoryData : public Component {
          void onDataUpdate(std::map<SubscriptionTopic, DataManagement::DataPoint>& data);
  
      private:
-+        bool filterCumulative(CumulativeFilterState& s, uint32_t value, uint32_t timestamp, uint32_t maxPowerW, uint32_t historyBaseline);
+-        // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
++        bool filterCumulative(CumulativeFilterState& s, uint32_t value, uint32_t timestamp, uint32_t maxPowerW,
++                              uint32_t historyBaseline);
 +        uint32_t getSolarMaxPowerW() const;
 +        uint32_t getSolarHistoryBaseline() const;
 +        uint32_t getConsumerHistoryBaseline() const;
 +
-         // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
++            // bool getLocalTime(uint32_t utcTs, struct tm &outTm) const;
  
          #if defined(ENABLE_UTIL_RTCMEMORY)
-@@ -84,12 +102,16 @@ class HistoryData : public Component {
+         bool graphPowerRestoreFromRtc();
+@@ -65,8 +81,8 @@ class HistoryData : public Component {
+         #endif /*ENABLE_UTIL_RTCMEMORY*/
+ 
+     private:
+-        IApp *app;
+-        HmSystem *sys;
++        IApp* app;
++        HmSystem* sys;
+ 
+         DataManagement::HistorySubscriber subscriber;
+ 
+@@ -84,15 +100,19 @@ class HistoryData : public Component {
  
          Storage_graphYield graphYield;
          bool graphYieldIsDirty;
@@ -349,11 +1238,15 @@ index 7590609..3c80e2a 100644
          OnUpdateEvent onUpdateEvent;
  };
  
+-#endif /*ENABLE_PLUGIN_HISTORY*/
++    #endif /*ENABLE_PLUGIN_HISTORY*/
+ 
+ #endif /*__HISTORY_HPP__*/
 diff --git a/src/web/html/history.html b/src/web/html/history.html
-index 8d90702..a53c3d3 100644
+index c1f5a84a..a5779166 100644
 --- a/src/web/html/history.html
 +++ b/src/web/html/history.html
-@@ -55,7 +55,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -63,7 +63,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
          function parse(obj) {
              if (!obj || !Array.isArray(obj.value)) return;
  
@@ -366,7 +1259,7 @@ index 8d90702..a53c3d3 100644
  
              if (obj.type == "graphPower") {
                  obj.debug = false;
-@@ -156,11 +160,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -164,11 +168,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
              if (obj.type == "graphYield") {
                  obj.debug = false;
  
@@ -383,7 +1276,7 @@ index 8d90702..a53c3d3 100644
  
                  obj.solarFc = [];
                  obj.solarFcMax = 0;
-@@ -176,9 +185,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -184,9 +193,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                  for (let i = 0; i < obj.value.length; i++) {
                      const data = obj.value[i] || {};
                      const lastData = obj.value[((i > 0) ? (i - 1) : (obj.value.length - 1))] || {};
@@ -396,7 +1289,7 @@ index 8d90702..a53c3d3 100644
                      if (solar > 0) obj.drawSolar = true;
                      if (solar > obj.dataMax) {
                          obj.dataMax = solar;
-@@ -191,7 +203,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -199,7 +211,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                          obj.indexSelected = i;
                      }
  
@@ -405,7 +1298,7 @@ index 8d90702..a53c3d3 100644
                      obj.solarFc[i] = solarFc > 0 ? solarFc : 0;
                      if (solarFc > 0) obj.drawSolarFc = true;
                      if (solarFc > obj.dataMax) {
-@@ -205,7 +217,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -213,7 +225,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                          obj.dataMax = cons;
                      }
  
@@ -414,7 +1307,7 @@ index 8d90702..a53c3d3 100644
                      obj.consFc[i] = consFc > 0 ? consFc : 0;
                      if (consFc > 0) obj.drawConsFc = true;
                      if (consFc > obj.dataMax) {
-@@ -216,13 +228,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -224,13 +236,16 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                  // max
                  obj.max = obj.solarMax;
                  obj.maxUnit = "Wh";
@@ -435,7 +1328,7 @@ index 8d90702..a53c3d3 100644
                  obj.yieldDayUnit = "Wh";
  
                  // graph
-@@ -378,12 +393,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -386,12 +401,13 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
  
              // Y Schrittweite
              s.y_mul = 10;
@@ -451,7 +1344,7 @@ index 8d90702..a53c3d3 100644
              s.y_max = s.y_mul * s.y_step;
              s.y_max = Math.ceil(s.y_max * 1.1);
              if (s.y_max < 100) s.y_max = 100;
-@@ -394,6 +410,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -402,6 +418,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
          function drawGrid(obj, scale) {
              let g = [];
  
@@ -460,7 +1353,7 @@ index 8d90702..a53c3d3 100644
              // X-Achse
              g.push(mlNs("line", {
                  x1: obj.graph.grid.x,
-@@ -507,7 +525,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -515,7 +533,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
  
              // Now
              g.push(mlNs("rect", {
@@ -469,7 +1362,7 @@ index 8d90702..a53c3d3 100644
                  y: obj.graph.grid.data.y,
                  width: obj.graph.grid.data.divX,
                  height: obj.graph.grid.data.height,
-@@ -515,7 +533,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -523,7 +541,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                  // fill: "rgb(238, 238, 238)"
              }));
              g.push(mlNs("text", {
@@ -478,7 +1371,7 @@ index 8d90702..a53c3d3 100644
                  y: obj.graph.y + 15,
                  // "font-size": 6,
                  "text-anchor": "middle"
-@@ -524,12 +542,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -532,12 +550,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
              return g;
          }
  
@@ -500,7 +1393,7 @@ index 8d90702..a53c3d3 100644
              t.push(mlNs("line", {
                  x1: obj.graph.grid.data.x + x,
                  y1: obj.graph.grid.y,
-@@ -949,17 +973,14 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -957,17 +981,14 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                  const widthBarLeft = (widthBar - 2) / 2;
                  const widthBarRight = (widthBar - 2) / 2;
  
@@ -520,7 +1413,7 @@ index 8d90702..a53c3d3 100644
                      if (obj.drawSolarFc) {
                          barX = xBarLeft;
                          barWidth = widthBarLeft;
-@@ -978,22 +999,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -986,22 +1007,15 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                      }));
                  }
  
@@ -548,7 +1441,7 @@ index 8d90702..a53c3d3 100644
                          stroke: "rgb(247, 171, 62)",
                          "stroke-width": 0.5
                      }));
-@@ -1001,7 +1015,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -1009,7 +1023,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
  
                  // Verbrauch
                  if (obj.drawCons) {
@@ -557,7 +1450,7 @@ index 8d90702..a53c3d3 100644
                      if (obj.drawSolar) {
                          barX = xBarLeft;
                          barWidth = widthBarLeft;
-@@ -1020,20 +1034,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -1028,20 +1042,20 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
  
                  // Solar
                  if (obj.drawSolar) {
@@ -587,7 +1480,7 @@ index 8d90702..a53c3d3 100644
                      }));
                  }
  
-@@ -1048,22 +1062,23 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -1056,22 +1070,23 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
          function graphLegend(obj, scale) {
              let legend = [];
  
@@ -625,7 +1518,7 @@ index 8d90702..a53c3d3 100644
              // }
  
              // if (obj.drawSolarFc) {
-@@ -1106,7 +1121,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+@@ -1114,7 +1129,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                  y: (obj.graph.y + obj.graph.height - 20),
                  width: 10,
                  height: 10,
