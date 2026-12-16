@@ -82,7 +82,7 @@ uint32_t ZeroExport::loop() {
     }
 
     uint32_t Tsp = millis();
-    if (Tsp < this->nextExec) {
+    if (static_cast<int32_t>(Tsp - this->nextExec) < 0) {
         return 0; // skip when it is to fast
     }
     this->nextExec = Tsp + 1000;

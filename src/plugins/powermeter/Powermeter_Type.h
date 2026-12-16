@@ -99,7 +99,7 @@ enum class Powermeter_State : uint8_t {
     DO_NOTHING
 };
 
-// if idizies are updated, keep in mind to update setup.html as well
+// if idicies are updated, keep in mind to update setup.html as well
 enum class Powermeter_DataField : uint8_t {
     PowerSum = 0,
     PowerL1,

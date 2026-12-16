@@ -1757,17 +1757,17 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
         }
         #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TC_MQTT*/
 
-        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER)
-        if (cfg.type == Powermeter_Type::mqtt_User) {
+        #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT)
+        if (cfg.type == Powermeter_Type::Userdefined_mqtt) {
             // TODO: Programming Usertypes
         }
-        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER*/
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_MQTT*/
 
-        #ifdef ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER_JSON
-        if (cfg.type == Powermeter_Type::mqtt_User_Json) {
+        #ifdef ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT
+        if (cfg.type == Powermeter_Type::Userdefined_Json_mqtt) {
             // TODO: Programming Usertypes
         }
-        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_MQTT_USER_JSON*/
+        #endif /*ENABLE_PLUGIN_POWERMETER_TYPE_USERDEFINED_JSON_MQTT*/
 
         if (topicHasTargetReached)
             return false; // stop forEach
