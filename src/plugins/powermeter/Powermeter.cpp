@@ -1169,122 +1169,24 @@ bool Powermeter::parseResultJson(PowermeterCfg& pmCfg, JsonDocument& doc) {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHRDZM_HTTP)
         case Powermeter_Type::Shrdzm_http: {
-        #warning "TODO: Shrdzm_http - untested"
-        #warning "TODO: Shrdzm_http - parsen"
             float value;
             // U = Spannung, I = Strom, P = Leistung, S = Scheinleistung, Q = Blindleistung, W = Arbeit, c = consum, d =
             // deliver 1.7.0 = +P 2.7.0 = -P 1.8.0 = WPc kWh Bezug 2.8.0 = WPd kWh Einspeisung 3.8.0 = WQc kVAr Bezug
             // 4.8.0 = WQd kVAr Einspeisung
-            // P = 16.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
-                pmCfg.values["P"] = value;
-            }
-            // U1 = 32.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "32.7.0", value)) {
-                pmCfg.values["U1"] = value;
-            }
-            // I1 = 31.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "31.7.0", value)) {
-                pmCfg.values["I1"] = value;
-            }
-            // S1 = U1 * I1
-            if ((pmCfg.getValue<float>("U1").value_or(0.0f) != 0.0f) &&
-                (pmCfg.getValue<float>("I1").value_or(0.0f) != 0.0f)) {
-                pmCfg.values["S1"] =
-                    pmCfg.getValue<float>("U1").value_or(0.0f) * pmCfg.getValue<float>("I1").value_or(0.0f);
-            }
-            // U2 = 52.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "52.7.0", value)) {
-                pmCfg.values["U2"] = value;
-            }
-            // I2 = 51.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "51.7.0", value)) {
-                pmCfg.values["I2"] = value;
-            }
-            // S2 = U2 * I2
-            if ((pmCfg.getValue<float>("U2").value_or(0.0f) != 0.0f) &&
-                (pmCfg.getValue<float>("I2").value_or(0.0f) != 0.0f)) {
-                pmCfg.values["S2"] =
-                    pmCfg.getValue<float>("U2").value_or(0.0f) * pmCfg.getValue<float>("I2").value_or(0.0f);
-            }
-            // U3 = 72.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "72.7.0", value)) {
-                pmCfg.values["U3"] = value;
-            }
-            // I3 = 71.7.0
-            if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "71.7.0", value)) {
-                pmCfg.values["I3"] = value;
-            }
-            // S3 = U3 * I3
-            if ((pmCfg.getValue<float>("U3").value_or(0.0f) != 0.0f) &&
-                (pmCfg.getValue<float>("I3").value_or(0.0f) != 0.0f)) {
-                pmCfg.values["S3"] =
-                    pmCfg.getValue<float>("U3").value_or(0.0f) * pmCfg.getValue<float>("I3").value_or(0.0f);
-            }
-            // S = S1 + S2 + S3
-            pmCfg.values["S"] = pmCfg.getValue<float>("S1").value_or(0.0f) +
-                                pmCfg.getValue<float>("S2").value_or(0.0f) + pmCfg.getValue<float>("S3").value_or(0.0f);
-            // cosPhi = P / S
-            // if (pmCfg.getValue<float>("S").value_or(0.0f) != 0) {
-            //     pmCfg.values["cosPhi"] =
-            //         pmCfg.getValue<float>("P").value_or(0.0f) / pmCfg.getValue<float>("S").value_or(0.0f);
-            // } else {
-            //     if (pmCfg.getValue<float>("P").value_or(0.0f) < 0) {
-            //         pmCfg.values["cosPhi"] = -1.0f;
-            //     }
-            //     if (pmCfg.getValue<float>("P").value_or(0.0f) < 0) {
-            //         pmCfg.values["cosPhi"] = 0.0f;
-            //     }
-            //     if (pmCfg.getValue<float>("P").value_or(0.0f) > 0) {
-            //         pmCfg.values["cosPhi"] = 1.0f;
-            //     }
-            // }
-            // // P1
-            // pmCfg.values["P1"] = pmCfg.getValue<float>("U1").value_or(0.0f) *
-            //                      pmCfg.getValue<float>("I1").value_or(0.0f) *
-            //                      pmCfg.getValue<float>("cosPhi1").value_or(0.0f);
-            // // P1
-            // pmCfg.values["P2"] = pmCfg.getValue<float>("U2").value_or(0.0f) *
-            //                      pmCfg.getValue<float>("I2").value_or(0.0f) *
-            //                      pmCfg.getValue<float>("cosPhi2").value_or(0.0f);
-            // // P3
-            // pmCfg.values["P3"] = pmCfg.getValue<float>("U3").value_or(0.0f) *
-            //                      pmCfg.getValue<float>("I3").value_or(0.0f) *
-            //                      pmCfg.getValue<float>("cosPhi3").value_or(0.0f);
-
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value) && std::isfinite(value)) {
                 pmCfg.values["P"] = value;
                 pmCfg.powerSum    = value;
                 updated |= fieldBit(Powermeter_DataField::PowerSum);
             }
-            // pmCfg.powerSum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0");
-            // if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "16.7.0", value)) {
-            //     pmCfg.powerL1 = value;
-            // }
-            // pmCfg.powerL1 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L1");
-            // pmCfg.powerL2 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L2");
-            // pmCfg.powerL3 = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "L3");
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0", value) && std::isfinite(value)) {
                 pmCfg.values["WPc"] = value;
                 pmCfg.consum        = value;
                 updated |= fieldBit(Powermeter_DataField::EnergyImport);
             }
-            // pmCfg.consum = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "1.8.0");
             if (evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0", value) && std::isfinite(value)) {
                 pmCfg.values["WPd"] = value;
                 pmCfg.deliver       = value;
                 updated |= fieldBit(Powermeter_DataField::EnergyExport);
-            }
-            // pmCfg.deliver = evaluateJsonExpression(static_cast<JsonDocument&>(doc), "2.8.0");
-
-            if (pmCfg.getValue<float>("P1").value_or(0.0f) == 0) {
-                //     P1 = P × S1 / (S1 + S2 + S3)
-            }
-            if (pmCfg.getValue<float>("P2").value_or(0.0f) == 0) {
-                //     P2 = P × S2 / (S1 + S2 + S3)
-            }
-            if (pmCfg.getValue<float>("P3").value_or(0.0f) == 0) {
-                //     P3 = P × S3 / (S1 + S2 + S3)
             }
             break;
         }
@@ -1500,7 +1402,6 @@ bool Powermeter::parseResultValue(PowermeterCfg& pmCfg, const std::string& topic
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_3EM_MQTT) && defined(ENABLE_MQTT)
         case Powermeter_Type::Shelly_3EM_mqtt: {
-            Log.error(DebugPrint::Function::Powermeter, "XXXXXXX %d", pmCfg.id);
             if (mqttHelper::matchTopic(pmCfg.url + "/emeter/0/power", topic.c_str())) {
                 if (!parsePayloadToFloat(pmCfg, topic, payload, value))
                     return false;
