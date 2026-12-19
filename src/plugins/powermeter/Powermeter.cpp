@@ -323,8 +323,8 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_SHELLY_PRO_3EM_AHOYSCRIPT_HTTP)
                     case Powermeter_Type::Shelly_Pro_3EM_ahoyscript_http: {
-                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/" +
-                                          cfgStr(pmCfg.config["script_id"]) + "/ahoy";
+                        pmCfg.url = "http://" + cfgStr(pmCfg.config["fqdn"]) + "/script/";
+                        pmCfg.url += cfgStr(pmCfg.config["script_id"]) + "/ahoy";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
                         break;
@@ -368,8 +368,8 @@ uint32_t Powermeter::loop() {
 
     #if defined(ENABLE_PLUGIN_POWERMETER_TYPE_TASMOTA_OTTELO_TAS_HTTP)
                     case Powermeter_Type::Tasmota_Ottelo_Tas_http: {
-                        pmCfg.url       = "http://" + cfgStr(pmCfg.config["fqdn"]) +
-                                          "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
+                        pmCfg.url = "http://" + cfgStr(pmCfg.config["fqdn"]);
+                        pmCfg.url += "/cm?cmnd=script?sml[1];sml[2];sml[3];sml[4];sml[5];sml[6]";
                         pmCfg.nextState = Powermeter_State::SEND_REQUEST;
                         pmCfg.nextExec  = NoWaitTime;
                         break;
