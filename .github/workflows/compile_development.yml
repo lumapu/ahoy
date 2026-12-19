@@ -31,7 +31,7 @@ jobs:
 
       - name: Check Clang-Format
         run: |
-          find src -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.hpp" \) -print0 | xargs -0 clang-format-17 --style=file --dry-run -Werror
+          find src -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.hpp" \) -print0 | xargs -0 clang-format --style=file --dry-run -Werror
 
   unit-test:
     name: Unit Tests
