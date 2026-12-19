@@ -39,11 +39,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install ccache
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ccache
-
       - name: Cache Pip
         uses: actions/cache@v5
         with:
@@ -51,18 +46,6 @@ jobs:
           key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-
-
-      - name: Cache PlatformIO & ccache
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.platformio
-            ~/.cache/platformio_cache
-            ~/.cache/ccache
-          key: ${{ runner.os }}-pio-test-${{ hashFiles('src/platformio*.ini') }}-${{ github.run_id }}
-          restore-keys: |
-            ${{ runner.os }}-pio-test-${{ hashFiles('src/platformio*.ini') }}-
-            ${{ runner.os }}-pio-test-
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -83,8 +66,6 @@ jobs:
           set -o pipefail
           pio test -d src -e ahoytest --json-output-path test_results.json | \
           sed -E 's/^(.*: Failure\s+\[FAILED\])$/::error::\1/'
-        env:
-          PLATFORMIO_CACHED_DIR: ~/.cache/platformio_cache
 
       - name: Generate Test Summary
         if: always()
@@ -125,11 +106,6 @@ jobs:
         with:
           length: 7
 
-      - name: Install ccache
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ccache
-
       - name: Cache Pip
         uses: actions/cache@v5
         with:
@@ -143,18 +119,14 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Cache PlatformIO & ccache
+      - name: Cache PlatformIO Build Cache
         uses: actions/cache@v5
         with:
-          path: |
-            ~/.platformio
-            ~/.cache/platformio_cache
-            ~/.cache/ccache
-          key: ${{ runner.os }}-pio-${{ matrix.variant }}-${{ hashFiles('src/platformio*.ini') }}-${{ github.run_id }}
+          path: ~/.cache/platformio_cache
+          key: ${{ runner.os }}-pio-cache-${{ matrix.variant }}-${{ github.run_id }}
           restore-keys: |
-            ${{ runner.os }}-pio-${{ matrix.variant }}-${{ hashFiles('src/platformio*.ini') }}-
-            ${{ runner.os }}-pio-${{ matrix.variant }}-
-            ${{ runner.os }}-pio-
+            ${{ runner.os }}-pio-cache-${{ matrix.variant }}-
+            ${{ runner.os }}-pio-cache-
 
       - name: Install PlatformIO
         run: |
@@ -165,8 +137,6 @@ jobs:
         run: pio run -d src -e ${{ matrix.variant }}
         env:
           PLATFORMIO_CACHED_DIR: ~/.cache/platformio_cache
-          CCACHE_DIR: ~/.cache/ccache
-          CCACHE_MAXSIZE: 500M
 
       - name: Compress .elf
         uses: edgarrc/action-7z@v1
