@@ -39,9 +39,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
         const state = {
             env: null,
-            lang: "en",
             installedVersion: "n/a",
-            versionInfo: {},
             inverter: []
         }
 
@@ -55,10 +53,6 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         function parseGeneric(obj) {
             pageSettings(obj, "{#FIRMWARE_UPDATE}")
             state.env = obj.env
-            state.lang = obj.env.split('-')[1]
-            if (undefined === state.lang)
-                state.lang = "en"
-
             state.installedVersion = obj.version
 
             renderLayout()
@@ -150,11 +144,18 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
         async function loadVersions() {
             try {
-                const res = await fetch(`https://bin.ahoydtu.de/json/${state.env.split('-')[0]}`)
+                const board = state.env.split('-')[0]
+                const res = await fetch(`https://bin.ahoydtu.de/json/${board}`)
                 if (!res.ok) throw new Error(res.status)
 
-                state.versionInfo = await res.json()
-                renderVersionSelect()
+                const pattern = new RegExp(String.raw`^(?:[\w.-]+_)?${board}\.bin$`)
+                const versions = []
+                for (const [version, file] of Object.entries(await res.json())) {
+                    if (/^\d+(?:\.\d+){2,3}$/.test(version) && typeof file === "string" && pattern.test(file))
+                        versions.push([version + "/" + file, version])
+                }
+                if (!versions.length) throw new Error("No matching OTA images")
+                renderVersionSelect(versions)
             } catch (e) {
                 versionSelect.replaceChildren(
                     ml("div", { class: "row my-3" }, "{#FAILED_TO_LOAD_VERSIONS}")
@@ -179,28 +180,12 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
             } catch (e) { }
         }
 
-        function renderVersionSelect() {
-            const versions = Object.keys(state.versionInfo).flatMap(v => [[v, v]])
-
+        function renderVersionSelect(versions) {
             versionSelect.replaceChildren(
                 ml("h2", {}, "{#ONLINE_UPDATE}"),
                 row("{#INSTALLED_VERSION}", ml("input", { type: "text", readonly: true, value: state.installedVersion })),
-                row("{#NEW_VERSION}", select(null, versions[0], versions, {
-                    id: "sv", onchange: (e) => {
-                        renderLanguageSelect(e.target.value)
-                    }
-                })),
-                ml("div", { id: "language_select" }),
+                row("{#NEW_VERSION}", select("sv", versions[0][0], versions)),
                 row("", ml("input", { type: "button", value: "{#BTN_UPDATE}", onclick: () => { startOnlineUpdate() } }))
-            )
-            renderLanguageSelect(versions[0][0])
-        }
-
-        function renderLanguageSelect(v) {
-            const languages = Object.keys(state.versionInfo[v]).flatMap(l => [[l, l]])
-            const languageSelect = document.getElementById("language_select")
-            languageSelect.replaceChildren(
-                row("{#LANGUAGE}", select("sl", state.lang, languages))
             )
         }
 
@@ -225,16 +210,11 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
         }
 
         function startOnlineUpdate() {
-            const ver = document.getElementById("sv").value
-            const lang = document.getElementById("sl")?.value
-            const file = state.versionInfo[ver]?.[lang]
-
-            if (!file) {
+            const url = document.getElementById("sv").value
+            if (!url) {
                 modalStatus("{#FAILED_TO_LOAD_VERSIONS}", "error")
                 return
             }
-
-            const url = ver + "/" + file
 
             initWebSocket({ "type": "update", "url": url }, (e) => {
                 const json = JSON.parse(e.data)

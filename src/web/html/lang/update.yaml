@@ -1,8 +1,8 @@
 ONLINE_UPDATE:
-  en: Online Update / Switch Language
-  de: Online Update / Sprache &auml;ndern
-  fr: Mise &agrave; jour en ligne / Changement de langue
-  nl: Online Bijwerken / Taal wijzigen
+  en: Online Update
+  de: Online-Update
+  fr: Mise &agrave; jour en ligne
+  nl: Online bijwerken
 UPLOAD_FIRMWARE_FILE:
   en: Upload Firmware
   de: Firmware hochladen
@@ -33,11 +33,6 @@ NEW_VERSION:
   de: zu installierende Version
   fr: version &agrave; installer
   nl: te installeren versie
-LANGUAGE:
-  en: Language
-  de: Sprache
-  fr: Langue
-  nl: Taal
 BTN_UPDATE:
   en: Update
   de: aktualisieren
