@@ -264,7 +264,7 @@ void PubMqtt::tickerSun(uint32_t sunrise, uint32_t sunset, int16_t offsM, int16_
     if (!this->enabled)
         return;
 
-    #warning FIXME these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
+    // FIXME: these messages appear on second trigger of the sun events, the first one is prior the mqtt connect!
 
     if (!publishMetric("sunrise", sunrise, true))
         return;

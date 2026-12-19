@@ -494,7 +494,7 @@ function parseNav(obj) {
         ["setup", "{#NAV_SETTINGS}", iconGear, 0x08],
         ["serial", "{#NAV_WEBSERIAL}", iconConsole, 0x04],
         ["-"],
-        ["https://docs.ahoydtu.de", "{#NAV_DOCUMENTATION}", iconDocu],
+        ["https://ahoydtu.de/doku", "{#NAV_DOCUMENTATION}", iconDocu],
         ["about", "{#NAV_ABOUT}", iconAbout],
         ["#", "Custom Link", iconExternal],
         ["login", "Login", iconLogin]

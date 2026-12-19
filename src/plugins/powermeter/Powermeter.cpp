@@ -1775,6 +1775,11 @@ bool Powermeter::onMqttMessage(const std::string& topic, const std::string& payl
         return true; // continue forEachCfg
     });
 
+    if (topicHasTargetReached && this->newData && this->newDataCb) {
+        this->newData = false;
+        (this->newDataCb)();
+    }
+
     return topicHasTargetReached;
 }
     #endif /*ENABLE_MQTT*/

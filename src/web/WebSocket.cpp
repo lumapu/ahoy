@@ -299,7 +299,7 @@ void WebSocket::payloadEventZeroExport() {
             JsonObject ivObj = ivArr.add<JsonObject>();
             //            ivObj[F("limit")] = iv->limit;
             ivObj[F("limit")] = 0;
-    #warning("TODO")
+            // TODO: implement
             return true;
         });
 
@@ -447,7 +447,7 @@ void WebSocket::payloadEventCashflow() {
     //        cfgObj["SoC"] = cfg.SoC;
     //        cfgObj["U"] = cfg.U;
     //        cfgObj["P"] = cfg.P;
-    #warning("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
+    #warning ("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
 
         return true;
     });

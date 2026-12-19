@@ -250,16 +250,16 @@ bool DbgSyslog::sendLog(uint8_t facility, uint8_t severity, const char* appName,
         return false;
     }
 
+    #if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
     struct netif* selectedRouteNetif = nullptr;
     bool routeViaWg                  = shouldBindWireGuard(selectedRouteNetif);
-    #if defined(ENABLE_PLUGIN_SYSLOG_DIAGNOSTICS)
     if (selectedRouteNetif == nullptr) {
         this->routeNoRouteSends++;
         this->lastRouteIfCode = 0;
     } else {
-        uint32_t ifCode = (static_cast<uint32_t>(selectedRouteNetif->name[0]) << 24) |
-                          (static_cast<uint32_t>(selectedRouteNetif->name[1]) << 16) |
-                          (static_cast<uint32_t>(selectedRouteNetif->num) << 8);
+        uint32_t ifCode       = (static_cast<uint32_t>(selectedRouteNetif->name[0]) << 24) |
+                                (static_cast<uint32_t>(selectedRouteNetif->name[1]) << 16) |
+                                (static_cast<uint32_t>(selectedRouteNetif->num) << 8);
         this->lastRouteIfCode = ifCode;
         if (routeViaWg) {
             this->routeWgSends++;

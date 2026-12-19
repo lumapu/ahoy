@@ -403,6 +403,7 @@ bool WireGuardWrapper::disconnect() {
 }
 
 void WireGuardWrapper::getInfos(JsonObject obj) {
+    #if defined(ENABLE_PLUGIN_WIREGUARD_DIAGNOSTICS)
     auto netifName = [](const struct netif* n) -> String {
         if (n == nullptr) {
             return "none";
@@ -418,6 +419,7 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         }
         ip4addr_ntoa_r(ip_2_ip4(&n->ip_addr), out, outSize);
     };
+    #endif
 
     obj["en"]      = this->cfg->enabled;
     obj["con"]     = this->connected;
@@ -507,7 +509,7 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
         JsonObject routeObj = routeArr.add<JsonObject>();
         routeObj["idx"]     = i;
         routeObj["if"]      = String(this->wg_route_netifs[i]->name[0]) + String(this->wg_route_netifs[i]->name[1]) +
-                         String(this->wg_route_netifs[i]->num);
+                              String(this->wg_route_netifs[i]->num);
 
         char ipStr[16];
         char maskStr[16];

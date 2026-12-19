@@ -609,7 +609,7 @@ class RestApi {
                 obj2[F("encryption")]  = (bool)iv->encryptionEnabled;
                 obj2[F("generation")]  = (uint8_t)iv->info.generation;
                 obj2[F("max_pwr")]     = iv->info.powerCapacity;
-    #warning max power not avail!
+                // FIXME: max power not avail!
                 if (0xff == iv->getPowerLevel()) {
                     if ((AhoyLib::Generation::HMT == iv->info.generation) ||
                         (AhoyLib::Generation::HMS == iv->info.generation) ||
@@ -692,7 +692,7 @@ class RestApi {
 
             obj[F("iv_id")]   = id;
             obj[F("iv_name")] = iv->name;
-    #warning the index is not the alarm count!
+            // FIXME: the index is not the alarm count!
             obj[F("cnt")] = iv->alarmLastProcessedIndex;
 
             JsonArray alarm = obj[F("alarm")].to<JsonArray>();

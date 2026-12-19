@@ -31,7 +31,7 @@ class ZeroExportSubscriber : public IDataSubscriber {
                              SubscriptionPowermeterCallback onUpdatePowermeter)
             : onUpdateInverter {onUpdateInverter}
             , onUpdatePowermeter {onUpdatePowermeter} {
-        #warning evtl. nur powermeter subscriben, die auch in der ze group sind (wie bei den Invertern)
+            // TODO: evtl. nur powermeter subscriben, die auch in der ze group sind (wie bei den Invertern)
             subscriptions.push_back(SubscriptionTopic(static_cast<uint8_t>(SubscriptionTopic::Category::Powermeter), 0,
                                                       SubscriptionTopic::ALL, SubscriptionTopic::ALL));
         }

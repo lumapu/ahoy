@@ -454,7 +454,7 @@ void ZeroExport::tickSecond() {
                 Log.debug(DebugPrint::Function::ZeroExport, "ticSecond(): cfg(%d) inv(%d) waitAck(%d)", zeCfg.id,
                           zeCfgInv->id, zeCfgInv->waitAck);
                 if (zeCfgInv->waitAck == 0) {
-    #warning limit korrigieren bei manuellem ACK
+                    // FIXME: limit korrigieren bei manuellem ACK
                     // zeCfgInv->limit        = zeCfgInv->limitNew;
                     // zeCfgInv->limitProzent = (uint8_t)((uint16_t)100 / zeCfgInv->MaxPower * zeCfgInv->limit);
 
