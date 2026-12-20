@@ -1,0 +1,335 @@
+TOTAL:
+  en: TOTAL
+  de: GESAMT
+  fr: TOTAL
+  nl: TOTAAL
+AC_POWER:
+  en: AC Power
+  de: AC Leistung
+  fr: Alimentation CA
+  nl: AC Vermogen
+YIELD_DAY:
+  en: Yield Day
+  de: Tagesertrag
+  fr: 'rendement du jour '
+  nl: Opbrengst dag
+YIELD_TOTAL:
+  en: Yield Total
+  de: Gesamtertrag
+  fr: rendement total
+  nl: Opbrengst totaal
+MAX_POWER:
+  en: Max Power
+  de: Maximale Leistung
+  fr: Puissance maximale
+  nl: Max Vermogen
+DC_POWER:
+  en: DC Power
+  de: DC Leistung
+  fr: Alimentation CC
+  nl: DC Vermogen
+REACTIVE_POWER:
+  en: Reactive Power
+  de: Blindleistung
+  fr: Puissance r&eacute;active
+  nl: Reactieve Vermogen
+ACTIVE_INVERTERS:
+  en: active inverters
+  de: aktive Wechselrichter
+  fr: onduleurs actifs
+  nl: actieve omvormers
+MAX_AC_POWER:
+  en: Max AC Power
+  de: Max AC Leistung
+  fr: Puissance CA maximale
+  nl: Max AC Vermogen
+DC_VOLTAGE:
+  en: DC Voltage
+  de: DC Spannung
+  fr: Tension CC
+  nl: DC Voltage
+AC_VOLTAGE:
+  en: AC Voltage
+  de: Netzspannung
+  fr: Tension CA
+  nl: AC Voltage
+AC_CURRENT:
+  en: AC Current
+  de: AC Strom
+  fr: Courant alternatif
+  nl: AC Current
+FREQUENCY:
+  en: Frequency
+  de: Frequenz
+  fr: Fr&eacute;quence
+  nl: Frequentie
+EFFICIENCY:
+  en: Efficiency
+  de: Effizienz
+  fr: Efficacit&eacute;
+  nl: Efficientie
+POWER_FACTOR:
+  en: Power Factor
+  de: Leistungsfaktor
+  fr: Facteur de puissance
+  nl: Vermogen Factor
+IRRADIATION:
+  en: Irradiation
+  de: Einstrahlung
+  fr: Irradiation
+  nl: Irradiation
+DC_CURRENT:
+  en: DC Current
+  de: DC Strom
+  fr: Courant CC
+  nl: DC Current
+MAX_TEMPERATURE:
+  en: Max Temperature
+  de: Maximale Temperatur
+  fr: Temp&eacute;rature maximale
+  nl: Max Temperatuur
+ALARMS_MODAL:
+  en: Alarms of inverter
+  de: Meldungen von Wechselrichter
+  fr: Alarmes de l'onduleur
+  nl: Alarmen van omvormers
+SERIAL:
+  en: Serial
+  de: Seriennummer
+  fr: num&eacute;ro de s&eacute;rie
+  nl: Serienummer
+BTN_SHOW:
+  en: show
+  de: anzeigen
+  fr: montrer
+  nl: tonen
+EVENT:
+  en: Event
+  de: Ereignis
+  fr: '&eacute;v&eacute;nement'
+  nl: Gebeurtenis
+END:
+  en: End
+  de: Ende
+  fr: Fin
+  nl: Einde
+HW_NUMBER:
+  en: Hardware Number
+  de: Hardware Nummer
+  fr: Num&eacute;ro de mat&eacute;riel
+  nl: Hardwarenummer
+INV_INFO:
+  en: Info for inverter
+  de: Info f&uuml;r Wechselrichter
+  fr: Info pour l'onduleur
+  nl: Info van omvormer
+VALUE:
+  en: Value
+  de: Wert
+  fr: Valeur
+  nl: Waarde
+RANGE:
+  en: Range
+  de: Bereich
+  fr: Gamme
+  nl: Bereik
+DEFAULT:
+  en: Default
+  de: Standard
+  fr: D&eacute;faut
+  nl: Standaard
+PROFILE_NOT_READ:
+  en: Profile was not read until now, maybe turned off
+  de: Grid-Profil wurde bis jetzt noch nicht gelesen oder das Auslesen ist nicht aktiv
+  fr: Le profil n'a pas &eacute;t&eacute; lu jusqu'&agrave; pr&eacute;sent, peut-&ecirc;tre
+    d&eacute;sactiv&eacute;
+  nl: Profiel was niet gelezen tot nu, mogelijk uitgeschakeld
+UNKNOWN_PROFILE:
+  en: Unknown Profile
+  de: Unbekanntes Profil
+  fr: Profil inconnu
+  nl: Onbekend profiel
+OPEN_ISSUE:
+  en: Please open a new issue at https://github.com/lumapu/ahoy and copy the raw data
+    into it
+  de: Bitte erstelle einen neuen Issue auf https://github.com/lumapu/ahoy und kopiere
+    die Rohdaten hinein
+  fr: Veuillez ouvrir un nouveau num&eacute;ro sur https://github.com/lumapu/ahoy
+    et y copier les donn&eacute;es brutes
+  nl: Open een nieuwe issue op https://github.com/lumapu/ahoy en kopieer de ruwe
+    gegevens erin
+PROFILE_MODAL:
+  en: Grid Profile for inverter
+  de: Grid-Profil f&uuml;r Wechselrichter
+  fr: Profil de r&eacute;seau pour onduleur
+  nl: Grid Profiel voor omvormer
+TX_COUNT:
+  en: TX count
+  de: Sendez&auml;hler
+  fr: Nombre d'&eacute;missions
+  nl: TX teller
+RX_SUCCESS:
+  en: RX success
+  de: erfolgreicher Empfang
+  fr: Succ&egrave;s de la r&eacute;ception RX
+  nl: RX succes
+RX_FAIL:
+  en: RX fail
+  de: fehlgeschlagener Empfang
+  fr: '&eacute;chec de la r&eacute;ception RX'
+  nl: RX mislukt
+RX_NO_ANSWER:
+  en: RX no answer
+  de: keine Antwort
+  fr: r&eacute;ception RX pas de r&eacute;ponse
+  nl: RX geen antwoord
+RX_FRAGMENTS:
+  en: RX fragments
+  de: empfangene Fragmente
+  fr: Fragments RX
+  nl: RX fragmenten
+TX_RETRANSMITS:
+  en: TX retransmits
+  de: erneute Sendeversuche
+  fr: Retransmissions TX
+  nl: TX retransmits
+INV_LOSS_RATE:
+  en: Inverter loss rate
+  de: Wechselrichter Verlustrate
+  fr: Taux de perte de l'onduleur
+  nl: Omvormer verlies ratio
+DTU_LOSS_RATE:
+  en: DTU loss rate
+  de: DTU Verlustrate
+  fr: Taux de perte de DTU
+  nl: DTU verlies ratio
+RADIO_STAT_MODAL:
+  en: Radio statistics for inverter
+  de: Funkstatistik f&uuml;r Wechselrichter
+  fr: Statistiques radio pour onduleur
+  nl: Radio statistieken voor omvormer
+LOST_1:
+  en: lost
+  de: ''
+  fr: perdu
+  nl: ''
+LOST_2:
+  en: of
+  de: von
+  fr: de
+  nl: van
+LOST_3:
+  en: ''
+  de: verloren
+  fr: ''
+  nl: verloren
+LIMIT_VALUE:
+  en: Limit Value
+  de: Wert der Leistungsbegrenzung
+  fr: Valeur limite
+  nl: Limietwaarde
+KEEP_LIMIT:
+  en: Keep limit over inverter restart
+  de: Leistungsbegrenzung dauerhaft im Wechselrichter speichern
+  fr: Conserver la limite lors du red&eacute;marrage de l'onduleur
+  nl: Behoud limiet na herstarten
+BTN_APPLY:
+  en: Apply
+  de: anwenden
+  fr: Appliquer
+  nl: Toepassen
+RESTART:
+  en: restart
+  de: neustarten
+  fr: red&eacute;marrage
+  nl: herstarten
+TURN_OFF:
+  en: turn off
+  de: ausschalten
+  fr: '&eacute;teindre'
+  nl: uitschakelen
+TURN_ON:
+  en: turn on
+  de: anschalten
+  fr: allumer
+  nl: inschakelen
+RESULT:
+  en: Result
+  de: Status
+  fr: R&eacute;sultat
+  nl: Resultaat
+MIN_AGO:
+  en: min ago
+  de: Min. alt
+  fr: Min. vieux
+  nl: min. geleden
+LONG_TIME_AGO:
+  en: long time ago
+  de: lange Zeit her
+  fr: il y a longtemps
+  nl: lang geleden
+AGO:
+  en: ago
+  de: alt
+  fr: il y a
+  nl: ago
+POWER_LIMIT_MODAL:
+  en: Active Power Control for inverter
+  de: Leistungsbegrenzung f&uuml;r Wechselrichter
+  fr: Contr&ocirc;le de puissance active pour onduleur
+  nl: Active Vermogen Control voor omvormer
+CMD_RECEIVED_WAIT_ACK:
+  en: received command, waiting for inverter acknowledge ...
+  de: Befehl erhalten, warte auf Best&auml;tigung vom Wechselrichter ...
+  fr: commande re&ccedil;ue, en attente d'accus&eacute; de r&eacute;ception de l'onduleur...
+  nl: commando ontvangen, wachten op omvormer bevestiging ...
+COMMAND_RECEIVED:
+  en: command received
+  de: Befehl erhalten
+  fr: commande re&ccedil;ue
+  nl: commando ontvangen
+ERROR:
+  en: Error
+  de: Fehler
+  fr: Erreur
+  nl: Fout
+INV_ACK:
+  en: inverter acknowledged active power control command
+  de: Wechselrichter hat die Leistungsbegrenzung akzeptiert
+  fr: l'onduleur a reconnu la commande de contr&ocirc;le de puissance active
+  nl: Omvormer heeft actieve vermogens controle erkend
+RESET_RADIO_STATS:
+  en: reset radio statistics
+  de: Empfangsstatistik zur&uuml;cksetzen
+  fr: r&eacute;initialiser les statistiques de r&eacute;ception
+  nl: ontvangststatistieken resetten
+BTN_RESET_RADIO_STATS:
+  en: reset
+  de: zur&uuml;cksetzen
+  fr: r&eacute;initialiser
+  nl: resetten
+RESET_STAT_SUCCESSFUL:
+  en: reset successful
+  de: zur&uuml;cksetzen erfolgreich
+  fr: r&eacute;initialisation r&eacute;ussie
+  nl: reset succesvol
+RESET_STAT_FAIL:
+  en: reset failed
+  de: zur&uuml;cksetzen fehlgeschlagen
+  fr: "&eacute;chec de la r&eacute;initialisation"
+  nl: reset mislukt
+NO_INVERTER_CONFIGURED:
+  en: "No Inverter configured"
+  de: "Kein Wechselrichter konfiguriert"
+  fr: "Aucun onduleur configur&eacute;"
+  nl: "Geen omvormer geconfigureerd"
+GO_TO_CONFIGURATION:
+  en: "Go to inverter configuration"
+  de: "Wechselrichter einrichten"
+  fr: "Aller &agrave; la configuration de l'onduleur"
+  nl: "Ga naar omvormerconfiguratie"
+ALARM_MESSAGES:
+  en: messages
+  de: Meldungen
+  fr: messages
+  nl: meldingen

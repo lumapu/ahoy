@@ -1,25 +1,24 @@
 import os
 from datetime import date
 import json
+import re
 
 def readVersion(path, infile):
-    f = open(path + infile, "r")
-    lines = f.readlines()
-    f.close()
+    with open(path + infile, "r") as f:
+        content = f.read()
 
-    today = date.today()
-    search = ["_MAJOR", "_MINOR", "_PATCH"]
-    version = today.strftime("%y%m%d") + "_ahoy_"
-    versionnumber = ""# "ahoy_v"
-    for line in lines:
-        if(line.find("VERSION_") != -1):
-            for s in search:
-                p = line.find(s)
-                if(p != -1):
-                    version += line[p+13:].rstrip() + "."
-                    versionnumber += line[p+13:].rstrip() + "."
+    values = dict(re.findall(r"^\s*#define\s+(VERSION_(?:MAJOR|MINOR|PATCH|DEV))\s+(\d+)\b", content, re.MULTILINE))
+    required = ("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH", "VERSION_DEV")
+    missing = [key for key in required if key not in values]
+    if missing:
+        raise RuntimeError("missing version defines: " + ", ".join(missing))
 
-    return [versionnumber[:-1], version[:-1]]
+    versionnumber = ".".join(values[key] for key in required[:3])
+    if int(values["VERSION_DEV"]) > 0:
+        versionnumber += "." + values["VERSION_DEV"]
+    version = date.today().strftime("%y%m%d") + "_ahoy_" + versionnumber
+    return [versionnumber, version]
+
 
 def buildManifest(path, infile, outfile):
     version = readVersion(path, infile)
@@ -54,7 +53,7 @@ def buildManifest(path, infile, outfile):
     esp32s3["parts"].append({"path": "ESP32/bootloader.bin", "offset": 4096})
     esp32s3["parts"].append({"path": "ESP32/partitions.bin", "offset": 32768})
     esp32s3["parts"].append({"path": "ESP32/ota.bin", "offset": 57344})
-    esp32s3["parts"].append({"path": "ESP32-S3/" + version[1] + "_" + sha + "_opendtufusion.bin", "offset": 65536})
+    esp32s3["parts"].append({"path": "ESP32-S3/" + version[1] + "_" + sha + "_fusion.bin", "offset": 65536})
     data["builds"].append(esp32s3)
 
     esp8266 = {}
@@ -70,4 +69,4 @@ def buildManifest(path, infile, outfile):
     fp.close()
 
     
-buildManifest("", "defines.h", "manifest.json")
+buildManifest("", "version.h", "manifest.json")

@@ -1,0 +1,610 @@
+ONLINE_UPDATE:
+  en: Online Update
+  de: Online-Update
+  fr: Mise &agrave; jour en ligne
+  nl: Online bijwerken
+UPLOAD_FIRMWARE_FILE:
+  en: Upload Firmware
+  de: Firmware hochladen
+  fr: Transf&eacute;rer le micrologiciel
+  nl: Firmware uploaden
+SELECT_FILE:
+  en: Select File
+  de: Datei ausw&auml;hlen
+  fr: S&eacute;lectionner un fichier
+  nl: Bestand selecteren
+FIRMWARE_UPDATE:
+  en: Firmware Update
+  de: Firmware aktualisieren
+  fr: Mettre &agrave; jour le micrologiciel
+  nl: Firmware Bijwerken
+FAILED_TO_LOAD_VERSIONS:
+  en: Failed to load versions
+  de: Laden von Versionen fehlgeschlagen
+  fr: Le chargement de la version a &eacute;chou&eacute;
+  nl: Laden van versies mislukt
+INSTALLED_VERSION:
+  en: installed version (original filename)
+  de: aktuell installierte Version
+  fr: version install&eacute;e (nom de fichier d'origine)
+  nl: ge&iuml;nstalleerde versie (originele bestandsnaam)
+NEW_VERSION:
+  en: version to install
+  de: zu installierende Version
+  fr: version &agrave; installer
+  nl: te installeren versie
+BTN_UPDATE:
+  en: Update
+  de: aktualisieren
+  fr: Mise &agrave; jour
+  nl: Bijwerken
+UPDATE_STARTED:
+  en: Update started
+  de: Aktualisierung gestartet
+  fr: la mise &agrave; jour a commenc&eacute;
+  nl: Update gestart
+UPDATE_MODAL:
+  en: Warning
+  de: Warnung
+  fr: Avertissement
+  nl: Waarschuwing
+WARN_DIFF_ENV:
+  en: your environment may not match the update file!
+  de: Die ausgew&auml;hlte Firmware passt u.U. nicht zum Chipsatz!
+  fr: votre environnement peut ne pas correspondre au fichier de mise &agrave; jour!
+  nl: Jouw omgeving komt mogelijk niet overeen met het update bestand!
+CONTIUE:
+  en: continue
+  de: fortfahren
+  fr: continuer
+  nl: verder
+CANCEL:
+  en: cancel
+  de: abbrechen
+  fr: Annuler
+  nl: annuleren
+WAIT_BACK_ONLINE:
+  en: wait until Ahoy is back online
+  de: Warte, bis Ahoy wieder verbunden ist
+  fr: attendez qu'Ahoy soit de nouveau en ligne
+  nl: Wacht tot Ahoy weer online is
+GRID_PROFILE_UPDATE:
+  en: Grid Profile change
+  de: Grid-Profil wechseln
+  fr: Changer de profil de r&eacute;seau
+  nl: Netprofiel wijzigen
+GRID_PROFILE_WARNING:
+  en: I hereby confirm that I am an authorised qualified electrician and that the grid profile to be installed complies with the requirements of the local grid operator.
+  de: Hiermit best&auml;tige ich, dass ich eine zugelassene Elektrofachkraft bin und das zu installierende Netzprofil den Vorgaben des &ouml;rtlichen Netzbetreibers entspricht.
+  fr: Je confirme par la pr&eacute;sente que je suis un &eacute;lectricien qualifi&eacute; et habilit&eacute; et que le profil r&eacute;seau &agrave; installer est conforme aux exigences du gestionnaire de r&eacute;seau local.
+  nl: Hierbij bevestig ik dat ik een bevoegd elektrotechnisch installateur ben en dat het te installeren netprofiel voldoet aan de eisen van de lokale netbeheerder.
+GRID_PROFILE_LIABILITY:
+  en: I am aware that I am liable for any damage.
+  de: Mir ist bekannt, dass ich f&uuml;r etwaige Sch&auml;den haftbar bin.
+  fr: Je suis conscient que ma responsabilit&eacute; est engag&eacute;e pour tout dommage &eacute;ventuel.
+  nl: Ik ben mij ervan bewust dat ik aansprakelijk ben voor eventuele schade.
+GRID_INVERTER_SELECT:
+  en: Inverter
+  de: Wechselrichter
+  fr: Onduleur
+  nl: Omvormer
+GRID_PROFILE_SELECT:
+  en: Grid Profile
+  de: Grid-Profil
+  fr: Profil r&eacute;seau
+  nl: Netprofiel
+INV_GRID_PROFILE_APPLY:
+  en: Write Profile
+  de: Profil anwenden
+  fr: Appliquer le profil
+  nl: Profiel toepassen
+GRID_CONFIRM:
+  en: Confirm
+  de: Best&auml;tigen
+  fr: Confirmer
+  nl: Bevestigen
+GRID_UPDATE_RUNNING:
+  en: Grid profile update running ...
+  de: Grid-Profil wird aktualisiert ...
+  fr: Mise &agrave; jour du profil r&eacute;seau en cours ...
+  nl: Netprofiel wordt bijgewerkt ...
+GRID_PROFILE_ERROR:
+  en: Grid profile update failed
+  de: Grid-Profil konnte nicht aktualisiert werden
+  fr: '&Eacute;chec de la mise &agrave; jour du profil r&eacute;seau'
+  nl: Bijwerken van netprofiel mislukt
+GRID_PROFILE_STATUS:
+  en: Status
+  de: Status
+  fr: '&Eacute;tat'
+  nl: Status
+GRID_PROFILE_SUCCESS:
+  en: Grid profile updated successfully
+  de: Grid-Profil erfolgreich aktualisiert
+  fr: Profil r&eacute;seau mis &agrave; jour avec succ&egrave;s
+  nl: Netprofiel succesvol bijgewerkt
+IV_FW_DURATION:
+  en: Duration
+  de: Dauer
+  fr: Dur&eacute;e
+  nl: Duur
+IV_FW_TITLE:
+  en: Inverter Firmware Update
+  de: Wechselrichter-Firmware aktualisieren
+  fr: Mise &agrave; jour du firmware de l'onduleur
+  nl: Omvormer firmware-update
+IV_FW_WARNING:
+  en: Do not interrupt power to the inverter or DTU during the update. A wrong but formally valid firmware cannot automatically
+    be detected as the wrong model by the Intel HEX check.
+  de: Stromversorgung von Inverter und DTU w&auml;hrend des Updates nicht unterbrechen. Eine falsche,
+    aber formal g&uuml;ltige Firmware kann durch die Intel-HEX-Pr&uuml;fung nicht automatisch als falsches Modell erkannt werden.
+  fr: Ne coupez pas l'alimentation de l'onduleur ou de la DTU pendant la mise &agrave; jour. Un firmware
+    incorrect mais formellement valide ne peut pas &ecirc;tre identifi&eacute; automatiquement comme mauvais mod&egrave;le par le contr&ocirc;le Intel HEX.
+  nl: Onderbreek de voeding van omvormer en DTU niet tijdens de update. Een verkeerde maar formeel geldige firmware
+    kan door de Intel HEX-controle niet automatisch als verkeerd model worden herkend.
+IV_FW_INTERRUPTED:
+  en: Interrupted update detected.
+  de: Unterbrochenes Update erkannt.
+  fr: Mise &agrave; jour interrompue d&eacute;tect&eacute;e.
+  nl: Onderbroken update gedetecteerd.
+IV_FW_RECOVERY_TEXT:
+  en: The DTU appears to have restarted during an inverter update. Check the inverter state before continuing.
+  de: Die DTU wurde offenbar w&auml;hrend eines laufenden Inverter-Updates neu gestartet. Pr&uuml;fe den Zustand des Inverters, bevor du fortf&auml;hrst.
+  fr: La DTU semble avoir red&eacute;marr&eacute; pendant une mise &agrave; jour de l'onduleur. V&eacute;rifiez l'&eacute;tat de l'onduleur avant de continuer.
+  nl: De DTU lijkt tijdens een omvormerupdate opnieuw te zijn gestart. Controleer de toestand van de omvormer voordat je doorgaat.
+IV_FW_CLEAR_RECOVERY:
+  en: Confirm notice and unlock
+  de: Hinweis best&auml;tigen und entsperren
+  fr: Confirmer et d&eacute;verrouiller
+  nl: Melding bevestigen en ontgrendelen
+IV_FW_TARGET:
+  en: Target device
+  de: Zielger&auml;t
+  fr: Appareil cible
+  nl: Doelapparaat
+IV_FW_FILE:
+  en: Firmware file
+  de: Firmware-Datei
+  fr: Fichier firmware
+  nl: Firmwarebestand
+IV_FW_UPLOAD_HEX:
+  en: Upload HEX
+  de: HEX hochladen
+  fr: T&eacute;l&eacute;charger HEX
+  nl: HEX uploaden
+IV_FW_NO_UPLOAD:
+  en: No file uploaded yet.
+  de: Noch keine Datei hochgeladen.
+  fr: Aucun fichier t&eacute;l&eacute;charg&eacute;.
+  nl: Nog geen bestand ge&uuml;pload.
+IV_FW_PREFLIGHT:
+  en: Preflight
+  de: Vorpr&uuml;fung
+  fr: Pr&eacute;contr&ocirc;le
+  nl: Voorcontrole
+IV_FW_PREFLIGHT_TEXT:
+  en: Before flashing, the complete file is checked for Intel HEX structure, checksums, record types, EOF and data content.
+  de: Vor dem Flashen wird die komplette Datei auf Intel-HEX-Struktur, Checksummen, Recordtypen, EOF und Dateninhalt gepr&uuml;ft.
+  fr: Avant le flash, le fichier complet est contr&ocirc;l&eacute; pour la structure Intel HEX, les sommes de contr&ocirc;le, les types d'enregistrement, EOF et les
+    donn&eacute;es.
+  nl: Voor het flashen wordt het volledige bestand gecontroleerd op Intel HEX-structuur, checksums, recordtypen, EOF en gegevensinhoud.
+IV_FW_CHECK_FW:
+  en: Check firmware
+  de: Firmware pr&uuml;fen
+  fr: V&eacute;rifier le firmware
+  nl: Firmware controleren
+IV_FW_NOT_CHECKED:
+  en: Not checked yet.
+  de: Noch nicht gepr&uuml;ft.
+  fr: Pas encore v&eacute;rifi&eacute;.
+  nl: Nog niet gecontroleerd.
+IV_FW_FLASH:
+  en: Flash
+  de: Flashen
+  fr: Flash
+  nl: Flash
+IV_FW_ENTER_FLASH:
+  en: Enter to enable
+  de: Zum Freigeben eingeben
+  fr: Saisir pour autoriser
+  nl: Invoeren om vrij te geven
+IV_FW_START:
+  en: Start update
+  de: Update starten
+  fr: D&eacute;marrer la mise &agrave; jour
+  nl: Update starten
+IV_FW_ABORT:
+  en: Abort
+  de: Abbrechen
+  fr: Annuler
+  nl: Afbreken
+IV_FW_RECHECK_TEXT:
+  en: The update is performed at your own risk.
+  de: Das Update geschieht auf eigene Gefahr.
+  fr: La mise &agrave; jour s'effectue &agrave; vos risques et p&eacute;rils.
+  nl: De update gebeurt op eigen risico.
+IV_FW_STATUS:
+  en: Status
+  de: Status
+  fr: Statut
+  nl: Status
+IV_FW_REMAINING_TIME:
+  en: Remaining time
+  de: Restzeit
+  fr: Temps restant
+  nl: Resterende tijd
+IV_FW_ETA_CALCULATING:
+  en: calculating...
+  de: wird berechnet...
+  fr: calcul en cours...
+  nl: wordt berekend...
+IV_FW_ETA_APPROX:
+  en: approx.
+  de: ca.
+  fr: env.
+  nl: ca.
+IV_FW_GENERATION:
+  en: Generation
+  de: Generation
+  fr: G&eacute;n&eacute;ration
+  nl: Generatie
+IV_FW_RADIO:
+  en: Radio
+  de: Funk
+  fr: Radio
+  nl: Radio
+IV_FW_SERIAL:
+  en: Serial number
+  de: Seriennummer
+  fr: Num&eacute;ro de s&eacute;rie
+  nl: Serienummer
+IV_FW_UPDATE_PATH:
+  en: Update path
+  de: Updatepfad
+  fr: Chemin de mise &agrave; jour
+  nl: Updatepad
+IV_FW_FILE_SELECTED:
+  en: File selected, not uploaded yet.
+  de: Datei gew&auml;hlt, noch nicht hochgeladen.
+  fr: Fichier s&eacute;lectionn&eacute;, pas encore t&eacute;l&eacute;charg&eacute;.
+  nl: Bestand gekozen, nog niet ge&uuml;pload.
+IV_FW_CHOOSE_HEX:
+  en: Please select a HEX file
+  de: Bitte HEX-Datei w&auml;hlen
+  fr: Veuillez s&eacute;lectionner un fichier HEX
+  nl: Selecteer een HEX-bestand
+IV_FW_TOO_LARGE:
+  en: Firmware file is larger than 2 MiB
+  de: Firmwaredatei ist gr&ouml;&szlig;er als 2 MiB
+  fr: Le fichier firmware d&eacute;passe 2 Mio
+  nl: Firmwarebestand is groter dan 2 MiB
+IV_FW_BYTES_UPLOADED:
+  en: bytes uploaded
+  de: Byte hochgeladen
+  fr: octets t&eacute;l&eacute;charg&eacute;s
+  nl: bytes ge&uuml;pload
+IV_FW_UPLOAD_FAILED:
+  en: Upload failed
+  de: Upload fehlgeschlagen
+  fr: '&Eacute;chec du t&eacute;l&eacute;chargement'
+  nl: Upload mislukt
+IV_FW_PREFLIGHT_OK:
+  en: Preflight OK
+  de: Preflight OK
+  fr: Pr&eacute;contr&ocirc;le OK
+  nl: Voorcontrole OK
+IV_FW_RECORDS:
+  en: records
+  de: Records
+  fr: enregistrements
+  nl: records
+IV_FW_DATA_BYTES:
+  en: data bytes
+  de: Datenbytes
+  fr: octets de donn&eacute;es
+  nl: databytes
+IV_FW_ADDRESS_RANGE:
+  en: address range
+  de: Adressbereich
+  fr: plage d'adresses
+  nl: adresbereik
+IV_FW_PREFLIGHT_FAILED:
+  en: Preflight failed
+  de: Preflight fehlgeschlagen
+  fr: '&Eacute;chec du pr&eacute;contr&ocirc;le'
+  nl: Voorcontrole mislukt
+IV_FW_IN_LINE:
+  en: in line
+  de: in Zeile
+  fr: '&agrave; la ligne'
+  nl: in regel
+IV_FW_START_FAILED:
+  en: Start failed
+  de: Start fehlgeschlagen
+  fr: D&eacute;marrage &eacute;chou&eacute;
+  nl: Start mislukt
+IV_FW_START_REQUESTING:
+  en: Requesting firmware update start ...
+  de: Firmwareupdate wird gestartet ...
+  fr: D&eacute;marrage de la mise &agrave; jour du firmware ...
+  nl: Firmware-update wordt gestart ...
+IV_FW_START_NO_INVERTER:
+  en: Please select an inverter first.
+  de: Bitte zuerst einen Inverter ausw&auml;hlen.
+  fr: Veuillez d'abord s&eacute;lectionner un onduleur.
+  nl: Selecteer eerst een omvormer.
+IV_FW_START_PREFLIGHT_REQUIRED:
+  en: Run a successful preflight before starting the update.
+  de: Vor dem Start muss der Preflight erfolgreich ausgef&uuml;hrt werden.
+  fr: Ex&eacute;cutez un pr&eacute;contr&ocirc;le r&eacute;ussi avant de d&eacute;marrer la mise &agrave; jour.
+  nl: Voer eerst een succesvolle voorcontrole uit voordat de update wordt gestart.
+IV_FW_START_CONFIRM_REQUIRED:
+  en: Enter FLASH exactly to enable the firmware update.
+  de: Zum Freigeben des Firmwareupdates exakt FLASH eingeben.
+  fr: Saisissez exactement FLASH pour autoriser la mise &agrave; jour du firmware.
+  nl: Voer exact FLASH in om de firmware-update vrij te geven.
+IV_FW_ABORT_CONFIRM:
+  en: Really abort the firmware update?
+  de: Firmwareupdate wirklich abbrechen ?
+  fr: Voulez-vous vraiment annuler la mise &agrave; jour du firmware ?
+  nl: Firmware-update echt afbreken?
+IV_FW_RECOVERY_CONFIRM:
+  en: Only confirm after checking the inverter state. Clear the recovery notice?
+  de: Nur best&auml;tigen, wenn du den Zustand des Inverters gepr&uuml;ft hast. Recovery-Hinweis l&ouml;schen?
+  fr: Confirmez uniquement apr&egrave;s avoir v&eacute;rifi&eacute; l'&eacute;tat de l'onduleur. Effacer l'avertissement de r&eacute;cup&eacute;ration ?
+  nl: Bevestig alleen nadat je de toestand van de omvormer hebt gecontroleerd. Herstelmelding wissen?
+IV_FW_BYTES_ON_DTU:
+  en: bytes on DTU
+  de: Byte auf DTU
+  fr: octets sur la DTU
+  nl: bytes op DTU
+IV_FW_IDENTITY_MISSING:
+  en: Firmware identity row is missing
+  de: Firmware-Identit&auml;tszeile fehlt
+  fr: La ligne d'identit&eacute; du firmware est absente
+  nl: Firmware-identiteitsregel ontbreekt
+IV_FW_SERIAL_UNSUPPORTED:
+  en: Inverter serial prefix is not approved for firmware update
+  de: Seriennummer-Pr&auml;fix ist f&uuml;r Firmwareupdate nicht freigegeben
+  fr: Le pr&eacute;fixe du num&eacute;ro de s&eacute;rie n'est pas autoris&eacute; pour la mise &agrave; jour
+  nl: Serienummerprefix is niet vrijgegeven voor firmware-update
+IV_FW_TARGET_MISMATCH:
+  en: Firmware does not match the selected inverter variant
+  de: Firmware passt nicht zur gew&auml;hlten Inverter-Variante
+  fr: Le firmware ne correspond pas &agrave; la variante d'onduleur s&eacute;lectionn&eacute;e
+  nl: Firmware past niet bij de geselecteerde omvormervariant
+IV_FW_ERROR:
+  en: Error
+  de: Fehler
+  fr: Erreur
+  nl: Fout
+IV_FW_ROWS:
+  en: rows
+  de: Zeilen
+  fr: lignes
+  nl: regels
+IV_FW_PSRAM_CHECKING:
+  en: Checking firmware storage...
+  de: Firmware-Speicher wird gepr&uuml;ft...
+  fr: V&eacute;rification du stockage du firmware...
+  nl: Firmwareopslag controleren...
+IV_FW_PSRAM_READY:
+  en: 'Firmware storage ready'
+  de: 'Firmware-Speicher bereit'
+  fr: 'Stockage du firmware pr&ecirc;t'
+  nl: 'Firmwareopslag gereed'
+IV_FW_PSRAM_UNAVAILABLE:
+  en: No suitable firmware storage (PSRAM or inactive APP partition) is available.
+  de: Kein geeigneter Firmware-Speicher (PSRAM oder inaktive APP-Partition) verf&uuml;gbar.
+  fr: Aucun stockage de firmware appropri&eacute; (PSRAM ou partition APP inactive) n'est disponible.
+  nl: Geen geschikte firmwareopslag (PSRAM of inactieve APP-partitie) beschikbaar.
+IV_FW_PSRAM_ALLOC_FAILED:
+  en: Writing the inverter firmware to firmware storage failed
+  de: Schreiben der Inverter-Firmware in den Firmware-Speicher fehlgeschlagen
+  fr: "&Eacute;chec de l'&eacute;criture du firmware de l'onduleur dans le stockage"
+  nl: Schrijven van de omvormerfirmware naar de firmwareopslag is mislukt
+IV_FW_TRY:
+  en: try
+  de: Versuch
+  fr: essai
+  nl: poging
+IV_FW_SUPPORT_HM_NRF:
+  en: HM firmware update ready (NRF24)
+  de: HM-Firmwareupdate bereit (NRF24)
+  fr: Mise &agrave; jour firmware HM disponible (NRF24)
+  nl: HM-firmwareupdate gereed (NRF24)
+IV_FW_SUPPORT_HMS_HMT_CMT:
+  en: HMS/HMT firmware update ready (CMT2300A)
+  de: HMS/HMT-Firmwareupdate bereit (CMT2300A)
+  fr: Mise &agrave; jour firmware HMS/HMT disponible (CMT2300A)
+  nl: HMS/HMT-firmwareupdate gereed (CMT2300A)
+IV_FW_SUPPORT_UNSUPPORTED:
+  en: Firmware update not supported for this inverter
+  de: Firmwareupdate f&uuml;r diesen Wechselrichter nicht unterst&uuml;tzt
+  fr: Mise &agrave; jour firmware non prise en charge pour cet onduleur
+  nl: Firmwareupdate wordt niet ondersteund voor deze omvormer
+IV_FW_STATE_IDLE:
+  en: Ready
+  de: Bereit
+  fr: Pr&ecirc;t
+  nl: Gereed
+IV_FW_STATE_PREFLIGHT_OK:
+  en: Preflight successful
+  de: Vorpr&uuml;fung erfolgreich
+  fr: Pr&eacute;contr&ocirc;le r&eacute;ussi
+  nl: Voorcontrole geslaagd
+IV_FW_STATE_WAITING_RADIO:
+  en: Waiting for radio
+  de: Warte auf Funkmodul
+  fr: Attente du module radio
+  nl: Wachten op radiomodule
+IV_FW_STATE_WAITING_BOOT_ACK:
+  en: Waiting for boot-channel acknowledgement
+  de: Warte auf Best&auml;tigung des Boot-Kanals
+  fr: Attente de l'accus&eacute; de r&eacute;ception du canal de d&eacute;marrage
+  nl: Wachten op bevestiging van het bootkanaal
+IV_FW_STATE_SENDING:
+  en: Transferring firmware
+  de: Firmware wird &uuml;bertragen
+  fr: Transfert du firmware
+  nl: Firmware wordt overgedragen
+IV_FW_STATE_WAITING_ACK:
+  en: Waiting for acknowledgement
+  de: Warte auf Best&auml;tigung
+  fr: Attente de l'accus&eacute; de r&eacute;ception
+  nl: Wachten op bevestiging
+IV_FW_STATE_COMPLETED:
+  en: Update completed
+  de: Update abgeschlossen
+  fr: Mise &agrave; jour termin&eacute;e
+  nl: Update voltooid
+IV_FW_STATE_ABORTED:
+  en: Update aborted
+  de: Update abgebrochen
+  fr: Mise &agrave; jour annul&eacute;e
+  nl: Update afgebroken
+IV_FW_STATE_RECOVERY:
+  en: Recovery confirmation required
+  de: Wiederherstellungsbest&auml;tigung erforderlich
+  fr: Confirmation de r&eacute;cup&eacute;ration requise
+  nl: Herstelbevestiging vereist
+IV_FW_STATE_ERROR:
+  en: Error
+  de: Fehler
+  fr: Erreur
+  nl: Fout
+IV_FW_STATE_UNKNOWN:
+  en: Unknown status
+  de: Unbekannter Status
+  fr: '&Eacute;tat inconnu'
+  nl: Onbekende status
+IV_FW_ERR_BUSY:
+  en: Firmware update is already active
+  de: Firmwareupdate ist bereits aktiv
+  fr: Une mise &agrave; jour firmware est d&eacute;j&agrave; active
+  nl: Firmwareupdate is al actief
+IV_FW_ERR_BUFFER:
+  en: Firmware data is missing
+  de: Firmwaredaten fehlen
+  fr: Les donn&eacute;es du firmware sont manquantes
+  nl: Firmwaregegevens ontbreken
+IV_FW_ERR_GENERATION:
+  en: Inverter generation is not supported
+  de: Wechselrichtergeneration wird nicht unterst&uuml;tzt
+  fr: G&eacute;n&eacute;ration d'onduleur non prise en charge
+  nl: Omvormergeneratie wordt niet ondersteund
+IV_FW_ERR_RADIO:
+  en: Wrong radio type for this inverter
+  de: Falscher Funktyp f&uuml;r diesen Wechselrichter
+  fr: Type de radio incorrect pour cet onduleur
+  nl: Verkeerd radiotype voor deze omvormer
+IV_FW_ERR_HEX:
+  en: Invalid Intel HEX file
+  de: Ung&uuml;ltige Intel-HEX-Datei
+  fr: Fichier Intel HEX non valide
+  nl: Ongeldig Intel HEX-bestand
+IV_FW_ERR_CHECKSUM:
+  en: Intel HEX checksum error
+  de: Intel-HEX-Pr&uuml;fsummenfehler
+  fr: Erreur de somme de contr&ocirc;le Intel HEX
+  nl: Intel HEX-controlesomfout
+IV_FW_ERR_RECORD_TYPE:
+  en: Unsupported Intel HEX record type
+  de: Nicht unterst&uuml;tzter Intel-HEX-Recordtyp
+  fr: Type d'enregistrement Intel HEX non pris en charge
+  nl: Niet-ondersteund Intel HEX-recordtype
+IV_FW_ERR_RECORD:
+  en: Invalid Intel HEX record
+  de: Ung&uuml;ltiger Intel-HEX-Record
+  fr: Enregistrement Intel HEX non valide
+  nl: Ongeldig Intel HEX-record
+IV_FW_ERR_EOF:
+  en: Intel HEX end marker is missing
+  de: Intel-HEX-Endemarkierung fehlt
+  fr: Marqueur de fin Intel HEX manquant
+  nl: Intel HEX-eindmarkering ontbreekt
+IV_FW_ERR_AFTER_EOF:
+  en: Data found after Intel HEX end marker
+  de: Daten nach Intel-HEX-Endemarkierung gefunden
+  fr: Donn&eacute;es trouv&eacute;es apr&egrave;s le marqueur de fin Intel HEX
+  nl: Gegevens gevonden na Intel HEX-eindmarkering
+IV_FW_ERR_NO_DATA:
+  en: Intel HEX file contains no firmware data
+  de: Intel-HEX-Datei enth&auml;lt keine Firmwaredaten
+  fr: Le fichier Intel HEX ne contient aucune donn&eacute;e firmware
+  nl: Intel HEX-bestand bevat geen firmwaregegevens
+IV_FW_ERR_RADIO_UNAVAILABLE:
+  en: Radio module is unavailable
+  de: Funkmodul ist nicht verf&uuml;gbar
+  fr: Module radio indisponible
+  nl: Radiomodule is niet beschikbaar
+IV_FW_ERR_SEND:
+  en: Firmware packet could not be sent
+  de: Firmwarepaket konnte nicht gesendet werden
+  fr: Le paquet firmware n'a pas pu &ecirc;tre envoy&eacute;
+  nl: Firmwarepakket kon niet worden verzonden
+IV_FW_ERR_ACK_TIMEOUT:
+  en: Inverter acknowledgement timed out
+  de: Zeit&uuml;berschreitung bei der Wechselrichterbest&auml;tigung
+  fr: D&eacute;lai d'attente de l'accus&eacute; de r&eacute;ception de l'onduleur d&eacute;pass&eacute;
+  nl: Time-out bij bevestiging van de omvormer
+IV_FW_ERR_RETRY:
+  en: Maximum retry count reached
+  de: Maximale Anzahl Wiederholungen erreicht
+  fr: Nombre maximal de tentatives atteint
+  nl: Maximum aantal herhalingen bereikt
+IV_FW_ERR_EXCLUSIVE_TIMEOUT:
+  en: Radio could not be reserved for the update
+  de: Funkmodul konnte nicht exklusiv f&uuml;r das Update reserviert werden
+  fr: Le module radio n'a pas pu &ecirc;tre r&eacute;serv&eacute; pour la mise &agrave; jour
+  nl: Radiomodule kon niet voor de update worden gereserveerd
+IV_FW_ERR_BOOT_CHANGE:
+  en: Boot-channel change failed
+  de: Wechsel auf den Boot-Kanal fehlgeschlagen
+  fr: '&Eacute;chec du changement de canal de d&eacute;marrage'
+  nl: Wijzigen naar bootkanaal mislukt
+IV_FW_ERR_BOOT_TIMEOUT:
+  en: Boot-channel change timed out
+  de: Zeit&uuml;berschreitung beim Wechsel auf den Boot-Kanal
+  fr: D&eacute;lai d'attente du changement de canal de d&eacute;marrage d&eacute;pass&eacute;
+  nl: Time-out bij wijzigen naar bootkanaal
+IV_FW_ERR_INTERRUPTED:
+  en: A previous firmware update was interrupted
+  de: Ein vorheriges Firmwareupdate wurde unterbrochen
+  fr: Une mise &agrave; jour firmware pr&eacute;c&eacute;dente a &eacute;t&eacute; interrompue
+  nl: Een eerdere firmwareupdate is onderbroken
+IV_FW_ERR_RECOVERY_MARKER:
+  en: Recovery marker could not be stored
+  de: Wiederherstellungsmarker konnte nicht gespeichert werden
+  fr: Le marqueur de r&eacute;cup&eacute;ration n'a pas pu &ecirc;tre enregistr&eacute;
+  nl: Herstelmarkering kon niet worden opgeslagen
+UPDATE_TRANSFER_SUCCESS:
+  en: Firmware transferred successfully!
+  de: Firmware erfolgreich übertragen!
+  fr: Micrologiciel transféré avec succès !
+  nl: Firmware succesvol overgedragen!
+UPDATE_TRANSFER_FAILED:
+  en: Firmware update failed
+  de: Firmware-Update fehlgeschlagen
+  fr: Échec de la mise à jour du micrologiciel
+  nl: Firmware-update mislukt
+UPDATE_RESTART_INFO:
+  en: The update has been received. Ahoy is now restarting.
+  de: Update abgeschlossen. Ahoy wird jetzt neu gestartet.
+  fr: La mise à jour a été reçue. Ahoy redémarre maintenant.
+  nl: De update is ontvangen. Ahoy start nu opnieuw op.
+UPDATE_FAILED_INFO:
+  en: The firmware could not be transferred. Please check the connection and try again.
+  de: Die Firmware konnte nicht übertragen werden. Bitte Verbindung prüfen und erneut versuchen.
+  fr: Le micrologiciel n'a pas pu être transféré. Vérifiez la connexion et réessayez.
+  nl: De firmware kon niet worden overgedragen. Controleer de verbinding en probeer het opnieuw.
+UPDATE_RETRY:
+  en: Try again
+  de: Erneut versuchen
+  fr: Réessayer
+  nl: Opnieuw proberen
+UPDATE_PROGRESS:
+  en: Transfer progress
+  de: Übertragungsfortschritt
+  fr: Progression du transfert
+  nl: Voortgang van de overdracht

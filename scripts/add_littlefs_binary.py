@@ -2,10 +2,10 @@ import os
 import subprocess
 import shutil
 from SCons.Script import DefaultEnvironment
-Import("env")
 
+env = DefaultEnvironment() 
 
-def build_littlefs():
+def build_littlefs(env):
     if os.path.isfile('data/settings.json') == False:
         return # nothing to do
 
@@ -16,7 +16,7 @@ def build_littlefs():
     else:
         print("LittleFS build successful")
 
-def merge_bins():
+def merge_bins(env):
     if os.path.isfile('data/settings.json') == False:
         return # nothing to do
 
@@ -24,21 +24,8 @@ def merge_bins():
     PARTITIONS_OFFSET = 0x8000
     FIRMWARE_OFFSET   = 0x10000
 
-    if env['PIOENV'][:13] == "esp32-wroom32":
+    if env['PIOENV'][:13] == "esp32_wroom32":
         BOOTLOADER_OFFSET = 0x1000
-
-    flash_size = int(env.BoardConfig().get("upload.maximum_size", "1310720")) # 0x140000
-    app0_offset = 0x10000
-    if env['PIOENV'][:7] == "esp8266":
-        app0_offset = 0
-    elif env['PIOENV'][:7] == "esp8285":
-        app0_offset = 0
-
-    littlefs_offset = 0x290000
-    if flash_size == 0x330000:
-        littlefs_offset = 0x670000
-    elif flash_size == 0x640000:
-        littlefs_offset = 0xc90000
 
     # save current wd
     start = os.getcwd()
@@ -53,9 +40,6 @@ def merge_bins():
     with open("firmware.bin", "rb") as firmware_file:
         firmware_data = firmware_file.read()
 
-    with open("littlefs.bin", "rb") as littlefs_file:
-        littlefs_data = littlefs_file.read()
-
     with open("firmware.factory.bin", "wb") as merged_file:
         merged_file.write(b'\xFF' * BOOTLOADER_OFFSET)
         merged_file.write(bootloader_data)
@@ -66,14 +50,13 @@ def merge_bins():
         merged_file.write(b'\xFF' * (FIRMWARE_OFFSET - (PARTITIONS_OFFSET + len(partitions_data))))
         merged_file.write(firmware_data)
 
-        merged_file.write(b'\xFF' * (littlefs_offset - (FIRMWARE_OFFSET + len(firmware_data))))
-        merged_file.write(littlefs_data)
-
     os.chdir(start)
 
 def main(target, source, env):
-    build_littlefs()
-    merge_bins()
+    merge_bins(env)
+
+def buildFactory(env):
+    merge_bins(env)
 
 # ensure that script is called once firmeware was compiled
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", main)

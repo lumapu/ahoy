@@ -1,509 +1,555 @@
 //-----------------------------------------------------------------------------
-// 2023 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __APP_H__
-#define __APP_H__
+#pragma once
 
-#include <Arduino.h>
-#include <ArduinoJson.h>
-#if defined(ESP32)
-#include <esp_task_wdt.h>
-#define WDT_TIMEOUT_SECONDS 8   // Watchdog Timeout 8s
-#endif
+#ifndef __APP_HPP__
+    #define __APP_HPP__
 
-#include "config/settings.h"
-#include "defines.h"
-#include "appInterface.h"
-#include "hm/hmSystem.h"
-#include "hm/NrfRadio.h"
-#if defined(ESP32)
-#include "hms/CmtRadio.h"
-#endif
-#if defined(ENABLE_MQTT)
-#include "publisher/pubMqtt.h"
-#endif /*ENABLE_MQTT*/
-#include "publisher/pubSerial.h"
-#include "utils/crc.h"
-#include "utils/dbg.h"
-#include "utils/scheduler.h"
-#include "utils/syslog.h"
-#include "web/RestApi.h"
-#include "web/Protection.h"
-#include "plugins/MaxPower.h"
-#if defined(ENABLE_HISTORY)
-#include "plugins/history.h"
-#endif /*ENABLE_HISTORY*/
-#include "web/web.h"
-#include "hm/Communication.h"
-#if defined(ETHERNET)
-    #include "network/AhoyEthernet.h"
-#else /* defined(ETHERNET) */
+    #include <Arduino.h>
+    #include <ArduinoJson.h>
+
     #if defined(ESP32)
-        #include "network/AhoyWifiEsp32.h"
-    #else
-        #include "network/AhoyWifiEsp8266.h"
+        #include <esp_task_wdt.h>
+        #define WDT_TIMEOUT_SECONDS 8 // Watchdog Timeout 8s
     #endif
-#endif /* defined(ETHERNET) */
-#include "utils/improv.h"
 
-#if defined(ENABLE_SIMULATOR)
-    #include "hm/simulator.h"
-#endif /*ENABLE_SIMULATOR*/
+    #include "config/Settings.h"
+    #include "defines.h"
+    #include "core/HealthMonitor.hpp"
+    #include "utils/Failsafe.hpp"
 
-#include <RF24.h> // position is relevant since version 1.4.7 of this library
+    #if defined(ENABLE_UTIL_RTCMEMORY)
+        #include "utils/RTCmemory.h"
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
 
+    #if defined(ENABLE_UTIL_PSRAM)
+        #include "utils/psram.h"
+    #endif /*ENABLE_UTIL_PSRAM*/
 
-// convert degrees and radians for sun calculation
-#define SIN(x) (sin(radians(x)))
-#define COS(x) (cos(radians(x)))
-#define ASIN(x) (degrees(asin(x)))
-#define ACOS(x) (degrees(acos(x)))
+    #if defined(UTIL_LFS)
+        #include "utils/LittleFs.hpp"
+    #endif /*UTIL_LFS*/
 
-typedef HmSystem<MAX_NUM_INVERTERS> HmSystemType;
-typedef Web<HmSystemType> WebType;
-typedef RestApi<HmSystemType> RestApiType;
-#if defined(ENABLE_MQTT)
-typedef PubMqtt<HmSystemType> PubMqttType;
-#endif /*ENABLE_MQTT*/
-typedef PubSerial<HmSystemType> PubSerialType;
-#if defined(ENABLE_HISTORY)
-typedef HistoryData<HmSystemType> HistoryType;
-#endif /*ENABLE_HISTORY*/
-#if defined (ENABLE_SIMULATOR)
-typedef Simulator<HmSystemType> SimulatorType;
-#endif /*ENABLE_SIMULATOR*/
+    #if defined(ENABLE_UTIL_I2C)
+        #include "utils/i2c.h"
+        #if defined(ENABLE_UTIL_RTC)
+            #include "utils/rtc.h"
+        #endif /*ENABLE_UTIL_RTC*/
+    #endif     /*ENABLE_UTIL_I2C*/
 
-// PLUGINS
-#if defined(PLUGIN_DISPLAY)
-#include "plugins/Display/Display.h"
-#include "plugins/Display/Display_data.h"
-typedef Display<HmSystemType, Radio> DisplayType;
-#endif
+    #if defined(UTIL_LFS) || defined(ENABLE_UTIL_I2C)
+        #if defined(ENABLE_UTIL_STORE)
+            #include "utils/store_defines.h"
+            #include "utils/Nvs.hpp"
+        #endif /*ENABLE_UTIL_STORE*/
+    #endif     /*UTIL_LFS || ENABLE_UTIL_I2C*/
 
-class app : public IApp, public ah::Scheduler {
-   public:
+    #include "appInterface.h"
+    #include "utils/Scheduler.hpp"
+    #include "hms/CmtRadio.hpp"
+    #include "hm/NrfRadio.hpp"
+    #include "hm/HmSystem.hpp"
+    #include "dataManager/DataStore.hpp"
+    #if defined(ENABLE_MQTT)
+        #include "publisher/mqtt/PubMqtt.hpp"
+        #include "utils/mqttHelper.h"
+    #endif /*ENABLE_MQTT*/
+    #include "utils/DebugPrint.hpp"
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+        #include "plugins/syslog/Syslog.h"
+    #endif
+    #include "web/RestApi.h"
+    #include "web/Protection.h"
+    #include "plugins/SunEvents.hpp"
+    #if defined(ENABLE_PLUGIN_HISTORY)
+        #include "plugins/history/History.h"
+    #endif /*ENABLE_PLUGIN_HISTORY*/
+    #include "web/WebServer.hpp"
+    #include "hm/Communication.hpp"
+    #if defined(ETHERNET)
+        #include "network/EthernetEsp32.h"
+    #else /* defined(ETHERNET) */
+        #if defined(ESP32)
+            #include "network/WifiEsp32.h"
+        #else
+            #include "network/WifiEsp8266.h"
+        #endif
+    #endif /* defined(ETHERNET) */
+    #include "network/NtpUpdate.h"
+    #include "utils/improv.h"
+
+    #if defined(ENABLE_SIMULATOR)
+        #include "hm/Simulator.hpp"
+    #endif /*ENABLE_SIMULATOR*/
+
+    #include "plugins/Led.hpp"
+
+    // PLUGINS
+    #if defined(ENABLE_PLUGIN_DISPLAY)
+        #include "plugins/display/Display.hpp"
+        #include "plugins/display/Display_data.h"
+    #endif
+
+    // Plugin ZeroExport
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        #include "plugins/zeroExport/ZeroExport.h"
+    #endif
+    // Plugin ZeroExport - Ende
+
+    // Plugin Powermeter
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        #include "plugins/powermeter/Powermeter.hpp"
+    #endif
+    // Plugin Powermeter - Ende
+
+    // Plugin Consumer
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+        #include "plugins/consumer/Consumer.hpp"
+    #endif
+    // Plugin Consumer - Ende
+
+    // Plugin Battery
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        #include "plugins/battery/Battery.h"
+    #endif
+    // Plugin Battery - Ende
+
+    // Plugin Forecast
+    #if defined(ENABLE_PLUGIN_FORECAST)
+        #include "plugins/forecast/Forecast.hpp"
+    #endif
+    // Plugin Forecast - Ende
+
+    // Plugin Cashflow
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+        #include "plugins/cashflow/Cashflow.h"
+    #endif
+    // Plugin Cashflow - Ende
+
+    // Plugin WireGuard
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+        #include "plugins/wireguard/WireGuard.h"
+    #endif
+// Plugin WireGuard - Ende
+
+    #if defined(ENABLE_MQTT)
+using namespace mqttHelper;
+    #endif
+
+class app : public IApp, ComponentControl {
+    public: /* types */
+        using InverterStatus  = Inverter::InverterStatus;
+        using SettingChange   = SettingChanges::SettingChange;
+        using OnMqttMessage   = std::function<bool(const std::string& topic, const std::string& payload)>;
+        using OnNetworkChange = std::function<void(bool connected)>;
+
+    public:
         app();
         ~app() {}
 
         void setup(void);
-        void loop(void) override;
+        void loop(void);
         void onNetwork(bool connected);
         void regularTickers(void);
 
-        void handleIntr(void) {
-            mNrfRadio.handleIntr();
-        }
-        void* getRadioObj(bool nrf) override {
-            if(nrf)
-                return (void*)&mNrfRadio;
-            else {
-                #ifdef ESP32
-                return (void*)&mCmtRadio;
-                #else
-                return NULL;
-                #endif
+        void handleIntr(void) { mSys.handleRadioIntr(Radio::Type::NRF); }
+
+        std::shared_ptr<Radio> getRadioObj(bool useNrf) override {
+            if (useNrf) {
+                return mSys.getRadio(Radio::Type::NRF);
             }
+
+    #ifdef ESP32
+            return mSys.getRadio(Radio::Type::CMT);
+    #else
+            return nullptr;
+    #endif
         }
 
-        #ifdef ESP32
-        void handleHmsIntr(void) {
-            mCmtRadio.handleIntr();
-        }
-        #endif
+    #ifdef ESP32
+        void handleHmsIntr(void) { mSys.handleRadioIntr(Radio::Type::CMT); }
+    #endif
 
-        uint32_t getUptime() override {
-            return Scheduler::getUptime();
-        }
-
-        uint32_t getTimestamp() override {
-            return Scheduler::mTimestamp;
+        void registerComponent(Component* comp, std::function<void()> setupCb = nullptr,
+                               std::function<void()> lastWillCb = nullptr) override {
+            this->ComponentControl::registerComponent(comp, setupCb, lastWillCb);
         }
 
-        uint64_t getTimestampMs() override {
-            return ((uint64_t)Scheduler::mTimestamp * 1000) + ((uint64_t)millis() - (uint64_t)Scheduler::mTsMillis) % 1000;
-        }
+        void unregisterComponent(Component::Type type) override { this->ComponentControl::unregisterComponent(type); }
+
+    #if defined(ENABLE_COMPONENT_TIMER)
+        void getComponentTimings(JsonObject obj) override { this->ComponentControl::getComponentTimings(obj); }
+    #endif
+
+        void componentLastWill() override { this->ComponentControl::componentLastWill(); }
+
+        void getLoadAverages(JsonObject obj) { this->healthMonitor.toJson(obj); }
+
+        void getTimerList(JsonObject obj) override { Timer.getTimerList(obj); }
 
         bool saveSettings(bool reboot) override {
-            mShowRebootRequest = true; // only message on index, no reboot
-            mSavePending = true;
-            mSaveReboot = reboot;
-            if(reboot) {
-                ah::Scheduler::resetTicker();
+            this->showRebootRequest = true; // only message on index, no reboot
+            this->savePending       = true;
+            this->saveReboot        = reboot;
+            if (reboot) {
+                Timer.resetTicker();
             }
-            once(std::bind(&app::tickSave, this), 3, "save");
+
+            Timer.once(std::bind(&app::tickSave, this), 3, "save");
             return true;
         }
 
-        void initInverter(uint8_t id) override {
-            mSys.addInverter(id, [this](Inverter<> *iv) {
-                if((IV_MI == iv->ivGen) || (IV_HM == iv->ivGen))
-                    iv->radio = &mNrfRadio;
-                #if defined(ESP32)
-                else if((IV_HMS == iv->ivGen) || (IV_HMT == iv->ivGen))
-                    iv->radio = &mCmtRadio;
-                #endif
-            });
+        bool getSavePending() override { return this->savePending; }
+
+        bool getShouldReboot() override { return this->saveReboot; }
+
+        void scanNetworks() override { this->mNetwork->scan(); }
+
+        void disableAP(uint8_t delaySeconds) override {
+            if (0 == delaySeconds)
+                delaySeconds = 1;
+            Timer.cancelTimer(this->idTimerDisableAp);
+            this->idTimerDisableAp = Timer.once([this]() { mNetwork->disableAP(true); }, delaySeconds, "Disable AP");
         }
 
-        bool readSettings(const char *path) override {
-            return mSettings.readSettings(path);
-        }
+        bool getAvailNetworks(JsonObject obj) override { return mNetwork->getAvailNetworks(obj); }
 
-        bool eraseSettings(bool eraseWifi = false) {
-            return mSettings.eraseSettings(eraseWifi);
-        }
-
-        bool getSavePending() override {
-            return mSavePending;
-        }
-
-        bool getLastSaveSucceed() override {
-            return mSettings.getLastSaveSucceed();
-        }
-
-        bool getShouldReboot() override {
-            return mSaveReboot;
-        }
-
-        bool getAvailNetworks(JsonObject obj) override {
-            return mNetwork->getAvailNetworks(obj, this);
-        }
-
-        void setupStation(void) override {
-            mNetwork->begin();
-        }
-
-        bool getWasInCh12to14(void) const override {
-            #if defined(ESP8266)
-            return mNetwork->getWasInCh12to14();
-            #else
-            return false;
-            #endif
-        }
-
-        String getIp(void) override {
-            return mNetwork->getIp();
-        }
-
-        String getMac(void) override {
-            return mNetwork->getMac();
-        }
-
-        bool isApActive(void) override {
-            return mNetwork->isApActive();
-        }
-
-        bool isNetworkConnected() override {
+        bool isNetworkConnected(std::function<void(String ip)> cb) {
+            cb(mNetwork->getIp());
             return mNetwork->isConnected();
         }
 
-        void setRebootFlag() override {
-            once(std::bind(&app::tickReboot, this), 3, "rboot");
+        void setWifiCredentials(JsonObject obj) override {
+            mConfig->wifi.fromJson(obj, false);
+            this->credentialsChanged = true;
+            this->mNetwork->updateWifiCredentials(this->mConfig->wifi.stationSsid, this->mConfig->wifi.stationPwd);
         }
 
-        const char *getVersion() override {
-            return mVersion;
-        }
-
-        const char *getVersionModules() override {
-            return mVersionModules;
-        }
-
-        void addOnce(ah::scdCb c, uint32_t timeout, const char *name) override {
-            once(c, timeout, name);
-        }
-
-        uint32_t getSunrise() override {
-            return mSunrise;
-        }
-
-        uint32_t getSunset() override {
-            return mSunset;
-        }
-
-        bool getSettingsValid() override {
-            return mConfig->valid;
-        }
-
-        bool getRebootRequestState() override {
-            return mShowRebootRequest;
-        }
-
-        void setMqttDiscoveryFlag() override {
-            #if defined(ENABLE_MQTT)
-            once(std::bind(&PubMqttType::sendDiscoveryConfig, &mMqtt), 1, "disCf");
-            #endif
-        }
-
-        bool getMqttIsConnected() override {
-            #if defined(ENABLE_MQTT)
-                return mMqtt.isConnected();
-            #else
-                return false;
-            #endif
-        }
-
-        uint32_t getMqttTxCnt() override {
-            #if defined(ENABLE_MQTT)
-                return mMqtt.getTxCnt();
-            #else
-                return 0;
-            #endif
-        }
-
-        uint32_t getMqttRxCnt() override {
-            #if defined(ENABLE_MQTT)
-                return mMqtt.getRxCnt();
-            #else
-                return 0;
-            #endif
-        }
-
-        #if defined(ETHERNET)
-        bool isWiredConnection() override {
-            return mNetwork->isWiredConnection();
-        }
-        #endif
-
-        void lock(bool fromWeb) override {
-            mProtection->lock(fromWeb);
-        }
-
-        char *unlock(const char *clientIp, bool loginFromWeb) override {
-            return mProtection->unlock(clientIp, loginFromWeb);
-        }
-
-        void resetLockTimeout(void) override {
-            mProtection->resetLockTimeout();
-        }
-
-        bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const override {
-            return mProtection->isProtected(clientIp, token, askedFromWeb);
-        }
-
-        bool getNrfEnabled(void) override {
-            return mConfig->nrf.enabled;
-        }
-
-        bool getCmtEnabled(void) override {
-            return mConfig->cmt.enabled;
-        }
-
-        bool cmtSearch(uint8_t id, uint8_t toCh) override {
-            #if defined(ESP32)
-            Inverter<> *iv;
-
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                iv = mSys.getInverterByPos(i, true);
-                if(nullptr != iv) {
-                    if(i == id)
-                        break;
-                    else
-                        iv = nullptr;
+        bool setDtuPassword(const std::string pwd) override {
+            if (pwd.length() >= 8) {
+                mConfig->sys.adminPwd = pwd;
+                if (mSettings.saveSettings()) {
+                    // Keep the already running protection instance in sync with the
+                    // password written by the first-run wizard.
+                    Protection::getInstance(mConfig->sys.adminPwd)->updatePassword(mConfig->sys.adminPwd);
+                    return true;
                 }
             }
-
-            if(nullptr != iv) {
-                mCmtRadio.catchInverter(iv, toCh);
-                return true;
-            }
-            #endif
-
             return false;
         }
 
-        uint8_t getNrfIrqPin(void) {
-            return mConfig->nrf.pinIrq;
+        bool getWasInCh12to14(void) const override {
+    #if defined(ESP8266)
+            return mNetwork->getWasInCh12to14();
+    #else
+            return false;
+    #endif
         }
+
+        String getIp(void) override { return mNetwork->getIp(); }
+
+        String getMac(void) override { return mNetwork->getMac(); }
+
+        String getDeviceName(void) override { return String(mConfig->sys.deviceName.c_str()); }
+
+        uint32_t getWifiConnectCount() override { return mNetwork->getWifiConnectCount(); }
+
+        bool isApActive(void) override { return mNetwork->isApActive(); }
+
+        bool readSettings(const char* path) override { return mSettings.readSettings(path); }
+
+        bool eraseSettings() { return LittleFs::instance().format(); }
+
+        void getConfiguration(JsonObject obj) { mSettings.toJson(obj); }
+
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+        void getSyslogInfos(JsonObject obj) override { this->syslog.getInfos(obj); }
+    #endif
+
+        bool setConfiguration(JsonObject obj) {
+            bool retval = mSettings.fromJson(obj, false);
+            if (retval)
+                retval = mSettings.saveSettings();
+
+            return retval;
+        }
+
+        void setRebootFlag() override {
+            Timer.once([this]() { this->rebootDue = true; }, 2, "Reboot");
+        }
+
+        void setUpdateState() override {
+            Timer.resetTicker();
+            componentSetUpdateState();
+        }
+
+        void resetRtcMemory() override {
+    #if defined(ENABLE_PLUGIN_HISTORY)
+            unregisterComponent(Component::Type::History);
+    #endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
+            unregisterComponent(Component::Type::Battery);
+    #endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+            unregisterComponent(Component::Type::ZeroExport);
+    #endif
+    #if defined(ENABLE_UTIL_RTCMEMORY)
+            RTCmemory::instance().reset();
+    #endif /*ENABLE_UTIL_RTCMEMORY*/
+        }
+
+        /*uint32_t getSunrise() override {
+            return this->sunEvents.getSunrise();
+        }
+
+        uint32_t getSunset() override {
+            return this->sunEvents.getSunset();
+        }*/
+
+        std::pair<uint32_t, uint32_t> getSunriseSunSet() const { return this->sunEvents.getSunriseSunSet(); }
+
+        std::pair<uint32_t, uint32_t> getSunriseSunSetWithOffset() const {
+            return this->sunEvents.getSunriseSunSetWithOffset();
+            return {this->sunEvents.getSunriseWithOffset(), this->sunEvents.getSunsetWithOffset()};
+        }
+
+        bool getRebootRequestState() override { return this->showRebootRequest; }
+
+    #if defined(ENABLE_MQTT)
+        void setMqttDiscoveryFlag() override {
+            Timer.cancelTimer(this->idTimerMqttDiscovery);
+            this->idTimerMqttDiscovery =
+                Timer.once(std::bind(&PubMqtt::sendDiscoveryConfig, &mMqtt), 1, "Mqtt Discovery");
+        }
+
+        bool getMqttIsConnected() override { return mMqtt.isConnected(); }
+
+        void
+        getMqttInfos(std::function<void(const bool connected, const uint8_t reason, const uint32_t rx,
+                                        const uint32_t tx, const uint32_t notConnected, const uint32_t publishDelay[])>
+                         cb) const override {
+            mMqtt.getInfos(cb);
+        }
+    #endif
+
+    #if defined(ETHERNET)
+        bool isWiredConnection() override { return mNetwork->isWiredConnection(); }
+    #endif
+
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+        virtual void getWireGuardInfos(JsonObject obj) override { this->wireguard.getInfos(obj); }
+    #endif
+
+        void lock(bool fromWeb) override { this->protection->lock(fromWeb); }
+
+        char* unlock(const char* clientIp, bool loginFromWeb) override {
+            return this->protection->unlock(clientIp, loginFromWeb);
+        }
+
+        void resetLockTimeout(void) override { this->protection->resetLockTimeout(); }
+
+        bool isProtected(const char* clientIp, const char* token, bool askedFromWeb) const override {
+            return this->protection->isProtected(clientIp, token, askedFromWeb);
+        }
+
+        bool getNrfEnabled(void) override { return mConfig->nrf.enabled; }
+
+        bool getCmtEnabled(void) override {
+    #if defined(ESP32)
+            return mConfig->cmt.enabled;
+    #else
+            return false;
+    #endif
+        }
+
+        void setInverterFirmwareUpdateActive(bool active) override { this->mCommunication.requestPause(active); }
+
+        bool isInverterCommunicationPaused() const override { return this->mCommunication.isPaused(); }
+
+        uint8_t getNrfIrqPin(void) { return mConfig->nrf.pinIrq; }
 
         uint8_t getCmtIrqPin(void) {
+    #if defined(ESP32)
             return mConfig->cmt.pinIrq;
+    #else
+            return 255;
+    #endif
         }
 
-        uint32_t getTimezoneOffset() override {
-            return mApi.getTimezoneOffset();
-        }
-
-        void getSchedulerInfo(uint8_t *max) override {
-            getStat(max);
-        }
-
-        void getSchedulerNames(void) override {
-            printSchedulers();
-        }
+        uint32_t getTimezoneOffset() override { return this->api.getTimezoneOffset(); }
 
         void setTimestamp(uint32_t newTime) override {
-            DPRINT(DBG_DEBUG, F("setTimestamp: "));
-            DBGPRINTLN(String(newTime));
-            if(0 == newTime)
-                mNetwork->updateNtpTime();
+            Log.debug(DebugPrint::Function::System, "setTimestamp: %d", newTime);
+            if (0 == newTime)
+                this->ntp.updateTime(this->mNetwork->isWiredConnection());
             else {
-                Scheduler::setTimestamp(newTime);
+                Timer.setTimestamp(newTime);
                 onNtpUpdate(false);
             }
         }
 
-        float getTotalMaxPower(void) override {
-            return mMaxPower.getTotalMaxPower();
+    #if defined(ENABLE_PLUGIN_HISTORY)
+        void historyEventListener(uint8_t type) override { this->web.historyEvent((HistoryData::StorageType)type); }
+
+        void getHistoryValues(uint8_t type, JsonObject obj) override {
+            return mHistory.getHistoryValues(static_cast<HistoryData::StorageType>(type), obj);
         }
 
-        uint16_t getHistoryValue(uint8_t type, uint16_t i) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.valueAt((HistoryStorageType)type, i);
-            #else
-                return 0;
-            #endif
-        }
-
-        uint32_t getHistoryPeriod(uint8_t type) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getPeriod((HistoryStorageType)type);
-            #else
-                return 0;
-            #endif
-        }
-
-        uint16_t getHistoryMaxDay() override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getMaximumDay();
-            #else
-                return 0;
-            #endif
-        }
-
-        uint32_t getHistoryLastValueTs(uint8_t type) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.getLastValueTs((HistoryStorageType)type);
-            #else
-                return 0;
-            #endif
-        }
-        #if defined(ENABLE_HISTORY_LOAD_DATA)
+        #if defined(ENABLE_PLUGIN_HISTORY_LOAD_DATA)
         void addValueToHistory(uint8_t historyType, uint8_t valueType, uint32_t value) override {
-            #if defined(ENABLE_HISTORY)
-                return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
-            #endif
+            return mHistory.addValue((HistoryStorageType)historyType, valueType, value);
         }
         #endif
+    #endif
+
+    #if defined(ENABLE_MQTT)
+        void subscribeExtern(const char* subTopic, uint8_t qos = PubMqtt::QOS_0) override;
+        void unsubscribeExtern(const char* subTopic) override;
+        void getSubscriptionList(JsonObject obj) override;
+    #endif
+
+        void onSettingsChanged(const SettingChanges& changes);
 
     private:
-        #define CHECK_AVAIL     true
-        #define SKIP_YIELD_DAY  true
-
-        void resetSystem(void);
-        void zeroIvValues(bool checkAvail = false, bool skipYieldDay = true);
-
-        void payloadEventListener(uint8_t cmd, Inverter<> *iv) {
-            mMaxPower.payloadEvent(cmd, iv);
-            #if defined(ENABLE_MQTT)
-                if (mMqttEnabled)
-                    mMqtt.payloadEventListener(cmd, iv);
-            #endif
-            #if defined(PLUGIN_DISPLAY)
-                if(DISP_TYPE_T0_NONE != mConfig->plugin.display.type)
-                   mDisplay.payloadEventListener(cmd);
-            #endif
-           updateLed();
-        }
-
-        void mqttSubRxCb(JsonObject obj);
-
-        void setupLed();
-        void updateLed();
-
-        void tickReboot(void) {
-            DPRINTLN(DBG_INFO, F("Rebooting..."));
-            ah::Scheduler::resetTicker();
-            WiFi.disconnect();
-            delay(200);
-            ESP.restart();
-        }
+    #if defined(ENABLE_MQTT)
+        void mqttSubRxCb(const std::string& topic, const std::string& payload, size_t index, size_t total);
+    #endif
 
         void tickSave(void) {
-            if(!mSettings.saveSettings())
-                mSaveReboot = false;
-            mSavePending = false;
+            if (!mSettings.saveSettings())
+                this->saveReboot = false;
+            this->savePending = false;
 
-            if(mSaveReboot)
+            if (this->saveReboot)
                 setRebootFlag();
         }
 
+        void rebootNow();
         void onNtpUpdate(uint32_t utcTimestamp);
 
-        void triggerTickSend(uint8_t id) override {
-            once([this, id]() {
-                sendIv(mSys.getInverterByPos(id));
-            }, 0, "devct");
+        bool setControlRequest(Inverter* iv, HmSubControlCmd cmd) { return mCommunication.setControlRequest(iv, cmd); }
+
+        bool setControlRequest(Inverter* iv, uint8_t cmd) override {
+            return mCommunication.setControlRequest(iv, static_cast<HmSubControlCmd>(cmd));
         }
 
-        void tickCalcSunrise(void);
-        void tickIVCommunication(void);
-        void tickSun(void);
-        void tickSunrise(void);
-        void tickComm(void);
-        void tickSend(void);
-        bool sendIv(Inverter<> *iv);
-        void tickMinute(void);
-        void tickZeroValues(void);
+        void tickRtc(void);
         void tickMidnight(void);
-        void notAvailChanged(void);
 
-        HmSystemType mSys;
-        NrfRadio<> mNrfRadio;
+        WebDependencies createWebDependencies();
+
+    private:
+        Failsafe failsafe;
+        HealthMonitor healthMonitor;
+        bool rebootDue {false};
+        HmSystem mSys;
         Communication mCommunication;
 
-        bool mShowRebootRequest = false;
+        std::shared_ptr<HttpClientQueue> httpQueue = HttpClientQueue::create();
 
-        AhoyNetwork *mNetwork = nullptr;
-        WebType mWeb;
-        RestApiType mApi;
-        Protection *mProtection = nullptr;
-        #ifdef ENABLE_SYSLOG
-        DbgSyslog mDbgSyslog;
-        #endif
+        AhoyNetwork* mNetwork;
+        NtpUpdate ntp;
+        WebServer web;
+        RestApi api;
+        Protection* protection;
+    #ifdef ENABLE_PLUGIN_SYSLOG
+        DbgSyslog syslog;
+    #endif
+        template <typename Listener, typename Callback>
+        void addListenerIfMissing(std::vector<Listener>& listeners, const Callback& callback) {
+            static bool registered = false;
+            if (registered)
+                return;
+            registered = true;
+            listeners.emplace_back(callback);
+        }
+        std::vector<OnNetworkChange> networkChangeListeners;
 
-        PubSerialType mPubSerial;
-        //Improv mImprov;
-        #ifdef ESP32
-        CmtRadio<> mCmtRadio;
-        #endif
+        SunEvents sunEvents;
 
-        char mVersion[12];
-        char mVersionModules[12];
-        settings mSettings;
-        settings_t *mConfig = nullptr;
-        bool mSavePending = false;
-        bool mSaveReboot = false;
+        // Improv mImprov;
 
-        uint8_t mSendLastIvId = 0;
-        bool mAllIvNotAvail = false;
+        uint8_t idTimerNtp;
+        uint8_t idTimerDisableAp;
+        uint8_t idTimerHeartbeat;
+        uint8_t idTimerMidnight;
+        uint8_t idTimerMqttDiscovery;
+    #if defined(ENABLE_UTIL_RTC)
+        uint8_t idTimerExternalRtc;
+    #endif
 
-        bool mNetworkConnected = false;
+        Settings mSettings;
+        Settings::Config* mConfig;
+        bool savePending;
+        bool saveReboot;
+        bool showRebootRequest;
+        bool credentialsChanged;
 
-        #if defined(ENABLE_MQTT)
-        PubMqttType mMqtt;
-        #endif
-        bool mMqttEnabled = false;
+        bool mqttEnabled;
+    #if defined(ENABLE_MQTT)
+        PubMqtt mMqtt;
+    #endif
+        std::vector<OnMqttMessage> mqttMessageListeners;
 
-        // sun
-        int32_t mCalculatedTimezoneOffset = 0;
-        uint32_t mSunrise = 0, mSunset = 0;
+        Led led;
 
-        // plugins
-        MaxPower<float> mMaxPower;
-        #if defined(PLUGIN_DISPLAY)
-        DisplayType mDisplay;
+    // plugins
+    #if defined(ENABLE_PLUGIN_DISPLAY)
+        Display display;
         DisplayData mDispData;
-        #endif
-        #if defined(ENABLE_HISTORY)
-        HistoryType mHistory;
-        #endif /*ENABLE_HISTORY*/
+    #endif
+    #if defined(ENABLE_PLUGIN_HISTORY)
+        HistoryData mHistory;
+    #endif /*ENABLE_PLUGIN_HISTORY*/
 
-        #if defined(ENABLE_SIMULATOR)
-        SimulatorType mSimulator;
-        #endif /*ENABLE_SIMULATOR*/
+    // Plugin ZeroExport
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        ZeroExport zeroExport;
+    #endif
+    // Plugin ZeroExport - Ende
+
+    // Plugin Powermeter
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        Powermeter powermeter;
+    #endif
+    // Plugin Powermeter - Ende
+
+    // Plugin Consumer
+    #if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+        Consumer consumer;
+    #endif
+    // Plugin Consumer - Ende
+
+    // Plugin Battery
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        Battery battery;
+    #endif
+    // Plugin Battery - Ende
+
+    // Plugin Forecast
+    #if defined(ENABLE_PLUGIN_FORECAST)
+        Forecast forecast;
+    #endif
+    // Plugin Forecast - Ende
+
+    // Plugin Cashflow
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+        Cashflow cashflow;
+    #endif
+    // Plugin Cashflow - Ende
+
+    // Plugin WireGuard
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+        WireGuardWrapper wireguard;
+    #endif
+        // Plugin Cashflow - Ende
+
+    #if defined(ENABLE_SIMULATOR)
+        Simulator simulator;
+    #endif /*ENABLE_SIMULATOR*/
 };
 
-#endif /*__APP_H__*/
+#endif /*__APP_HPP__*/

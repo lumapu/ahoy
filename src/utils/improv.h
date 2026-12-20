@@ -1,25 +1,28 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
-// Creative Commons - http://creativecommons.org/licenses/by-nc-sa/4.0/deed
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __IMPROV_H__
-#define __IMPROV_H__
+#pragma once
 
-#include <cstring>
-#include <functional>
-#include "dbg.h"
-#include "AsyncJson.h"
-#include "../appInterface.h"
+#ifndef __IMPROV_HPP__
+    #define __IMPROV_HPP__
 
-// https://www.improv-wifi.com/serial/
-// https://github.com/jnthas/improv-wifi-demo/blob/main/src/esp32-wifiimprov/esp32-wifiimprov.ino
+    #include <cstring>
+    #include <functional>
+    #include "utils/DebugPrint.hpp"
+    #include <AsyncJson.h>
+    #include "appInterface.h"
 
-// configure ESP through Serial interface
-#if !defined(ETHERNET)
+    // https://www.improv-wifi.com/serial/
+    // https://github.com/jnthas/improv-wifi-demo/blob/main/src/esp32-wifiimprov/esp32-wifiimprov.ino
+
+    // configure ESP through Serial interface
+    #if !defined(ETHERNET)
+
 class Improv {
     public:
-        void setup(IApp *app, const char *devName, const char *version) {
+        void setup(IApp* app, const char* devName, const char* version) {
             mApp     = app;
             mDevName = devName;
             mVersion = version;
@@ -28,19 +31,18 @@ class Improv {
         }
 
         void tickSerial(void) {
-            if(mScanRunning)
+            if (mScanRunning)
                 getNetworks();
 
-            if(Serial.available() == 0)
+            if (Serial.available() == 0)
                 return;
 
             uint8_t buf[40];
             uint8_t len = Serial.readBytes(buf, 40);
 
-            if(!checkPaket(&buf[0], len, [this](uint8_t type, uint8_t buf[], uint8_t len) {
-                parsePayload(type, buf, len);
-            })) {
-                DBGPRINTLN(F("check packet failed"));
+            if (!checkPaket(&buf[0], len,
+                            [this](uint8_t type, uint8_t buf[], uint8_t len) { parsePayload(type, buf, len); })) {
+                Log.warn("check packet failed");
             }
             dumpBuf(buf, len);
         }
@@ -72,7 +74,7 @@ class Improv {
         };
 
         void dumpBuf(const uint8_t buf[], uint8_t len) {
-            for(uint8_t i = 0; i < len; i++) {
+            for (uint8_t i = 0; i < len; i++) {
                 DHEX(buf[i]);
                 DBGPRINT(F(" "));
             }
@@ -81,7 +83,7 @@ class Improv {
 
         inline uint8_t buildChecksum(const uint8_t buf[], uint8_t len) {
             uint8_t calc = 0;
-            for(uint8_t i = 0; i < len; i++) {
+            for (uint8_t i = 0; i < len; i++) {
                 calc += buf[i];
             }
             return calc;
@@ -95,17 +97,17 @@ class Improv {
         }
 
         bool checkPaket(uint8_t buf[], uint8_t len, std::function<void(uint8_t type, uint8_t b[], uint8_t l)> cb) {
-            if(len < 11)
+            if (len < 11)
                 return false;
 
-            if(0 != strncmp(reinterpret_cast<char*>(buf), "IMPROV", 6))
+            if (0 != strncmp(reinterpret_cast<char*>(buf), "IMPROV", 6))
                 return false;
 
             // version check (only version 1 is supported!)
-            if(0x01 != buf[6])
+            if (0x01 != buf[6])
                 return false;
 
-            if(!checkChecksum(buf, (9 + buf[8])))
+            if (!checkChecksum(buf, (9 + buf[8])))
                 return false;
 
             cb(buf[7], &buf[9], buf[8]);
@@ -113,58 +115,58 @@ class Improv {
             return true;
         }
 
-        uint8_t char2Improv(const char *str, uint8_t buf[]) {
+        uint8_t char2Improv(const char* str, uint8_t buf[]) {
             uint8_t len = strlen(str);
-            buf[0] = len;
-            for(uint8_t i = 1; i <= len; i++) {
-                buf[i] = (uint8_t)str[i-1];
+            buf[0]      = len;
+            for (uint8_t i = 1; i <= len; i++) {
+                buf[i] = (uint8_t)str[i - 1];
             }
             return len + 1;
         }
 
         void sendDevInfo(void) {
             uint8_t buf[50];
-            buf[7] = TYPE_RPC_RESPONSE;
-            buf[9] = GET_DEVICE_INFO; // response to cmd
+            buf[7]    = TYPE_RPC_RESPONSE;
+            buf[9]    = GET_DEVICE_INFO; // response to cmd
             uint8_t p = 11;
             // firmware name
             p += char2Improv("AhoyDTU", &buf[p]);
             // firmware version
             p += char2Improv(mVersion, &buf[p]);
-            // chip variant
-            #if defined(ESP32)
-                p += char2Improv("ESP32", &buf[p]);
-            #else
-                p += char2Improv("ESP8266", &buf[p]);
-            #endif
+        // chip variant
+        #if defined(ESP32)
+            p += char2Improv("ESP32", &buf[p]);
+        #else
+            p += char2Improv("ESP8266", &buf[p]);
+        #endif
             // device name
             p += char2Improv(mDevName, &buf[p]);
 
             buf[10] = p - 11; // sub length
-            buf[8] = p - 9; // packet length
+            buf[8]  = p - 9;  // packet length
 
             sendPaket(buf, p);
         }
 
         void getNetworks(void) {
             JsonObject obj;
-            if(!mScanRunning) {
+            if (!mScanRunning) {
                 mApp->getAvailNetworks(obj);
                 return;
             }
 
-            if(!mApp->getAvailNetworks(obj))
+            if (!mApp->getAvailNetworks(obj))
                 return;
 
             mScanRunning = false;
 
             uint8_t buf[50];
-            buf[7] = TYPE_RPC_RESPONSE;
-            buf[9] = GET_WIFI_NETWORKS; // response to cmd
+            buf[7]    = TYPE_RPC_RESPONSE;
+            buf[9]    = GET_WIFI_NETWORKS; // response to cmd
             uint8_t p = 11;
 
             JsonArray arr = obj[F("networks")];
-            for(uint8_t i = 0; i < arr.size(); i++) {
+            for (uint8_t i = 0; i < arr.size(); i++) {
                 buf[p++] = strlen(arr[i][F("ssid")]);
                 // ssid
                 p += char2Improv(arr[i][F("ssid")], &buf[p]);
@@ -173,7 +175,7 @@ class Improv {
                 p += char2Improv(String(arr[i][F("rssi")]).c_str(), &buf[p]);
 
                 buf[10] = p - 11; // sub length
-                buf[8] = p - 9; // packet length
+                buf[8]  = p - 9;  // packet length
 
                 sendPaket(buf, p);
             }
@@ -203,23 +205,23 @@ class Improv {
         }
 
         void parsePayload(uint8_t type, const uint8_t buf[], uint8_t len) {
-            if(TYPE_RPC == type) {
-                if(GET_CURRENT_STATE == buf[0]) {
+            if (TYPE_RPC == type) {
+                if (GET_CURRENT_STATE == buf[0]) {
                     setDebugEn(false);
                     setState(STATE_AUTHORIZED);
-                }
-                else if(GET_DEVICE_INFO == buf[0])
+                } else if (GET_DEVICE_INFO == buf[0])
                     sendDevInfo();
-                else if(GET_WIFI_NETWORKS == buf[0])
+                else if (GET_WIFI_NETWORKS == buf[0])
                     getNetworks();
             }
         }
 
-        IApp *mApp = nullptr;
-        const char *mDevName = nullptr;
-        const char *mVersion = nullptr;
-        bool mScanRunning = false;
+        IApp* mApp           = nullptr;
+        const char* mDevName = nullptr;
+        const char* mVersion = nullptr;
+        bool mScanRunning    = false;
 };
-#endif
 
-#endif /*__IMPROV_H__*/
+    #endif /*ETHERNET*/
+
+#endif /*__IMPROV_HPP__*/

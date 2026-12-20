@@ -1,35 +1,41 @@
+Import("env")
+import atexit
 import os
 import subprocess
-Import("env")
 
-def applyPatch(libName, patchFile):
-    # save current wd
-    start = os.getcwd()
+PATCHES = ["history.patch"]
+project_dir = env.subst("$PROJECT_DIR")
+applied = []
 
-    if os.path.exists('.pio/libdeps/' + env['PIOENV'] + '/' + libName) == False:
-        print("path '" + '.pio/libdeps/' + env['PIOENV'] + '/' + libName + "' does not exist")
-        return
+def git_apply(patch_file, *args):
+    return subprocess.run(["git", "apply", *args, patch_file],
+                          cwd=project_dir, capture_output=True, text=True)
 
-    os.chdir('.pio/libdeps/' + env['PIOENV'] + '/' + libName)
-
-    process = subprocess.run(['git', 'apply', '--ignore-whitespace', '--reverse', '--check', '../../../../' + patchFile], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if (process.returncode == 0):
-        print('\'' + patchFile + '\' already applied')
-    else:
-        process = subprocess.run(['git', 'apply', '--ignore-whitespace', '../../../../' + patchFile])
-        if (process.returncode == 0):
-            print('\'' + patchFile + '\' applied')
+# Revert at process exit: runs after every build of this env, also when the
+# build was up to date, failed or was aborted. Only reverts what was applied here.
+def revert_patches():
+    while applied:
+        patch_file = applied.pop()
+        name = os.path.basename(patch_file)
+        res = git_apply(patch_file, "--reverse")
+        if res.returncode == 0:
+            print(f"[PATCH] Reverted: {name}")
         else:
-            print('applying \'' + patchFile + '\' failed')
+            print(f"[PATCH] Failed (revert) {name}:\n{res.stderr}")
 
-    os.chdir(start)
+atexit.register(revert_patches)
 
-
-applyPatch("espMqttClient", "../patches/espMqttClientSemaphore.patch")
-
-# list of patches to apply (relative to /src)
-if (env['PIOENV'][:5] == "esp32") or (env['PIOENV'][:13] == "opendtufusion"):
-    applyPatch("GxEPD2", "../patches/GxEPD2_HAL.patch")
-
-if (env['PIOENV'][:13] == "opendtufusion") or (env['PIOENV'][:5] == "esp32"):
-    applyPatch("RF24", "../patches/RF24_Hal.patch")
+for name in PATCHES:
+    patch_file = os.path.join(project_dir, "../patches", name)
+    if not os.path.exists(patch_file):
+        print(f"[PATCH] File not found: {patch_file}")
+        env.Exit(1)
+    if git_apply(patch_file, "--check", "--reverse").returncode == 0:
+        print(f"[PATCH] Already present, left untouched: {name}")
+        continue
+    res = git_apply(patch_file)
+    if res.returncode != 0:
+        print(f"[PATCH] Failed (apply) {name}:\n{res.stderr}")
+        env.Exit(1)
+    applied.append(patch_file)
+    print(f"[PATCH] Applied: {name}")

@@ -1,205 +1,480 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
 <!doctype html>
-<html>
-    <head>
-        <title>System</title>
-        {#HTML_HEADER}
-    </head>
-    <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <div id="info" class="col-sm-12 col-md-10 mt-3"></div>
-                <div id="html" class="mt-3 mb-3"></div>
+<html lang="en">
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
+                </div>
             </div>
         </div>
-        {#HTML_FOOTER}
-        <script type="text/javascript">
-            function parseGeneric(obj) {
-                parseNav(obj)
-                parseESP(obj)
-                parseRssi(obj)
-                parseTitle(obj)
+    </div>
+    <script type="text/javascript">
+        let socket
+        var main
+
+        window.onload = () => { build() }
+
+        function build() {
+            main = document.getElementById("content")
+            getAjax("/api/system", (obj) => {
+                pageSettings(obj.generic, "System")
+                main.replaceChildren(
+                    parseRadio(obj),
+                    parseNetwork(obj.network, obj.generic),
+                    /*IF_ENABLE_PLUGIN_SYSLOG*/
+                    parseSyslog(obj.syslog),
+                    /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
+                    /*IF_ENABLE_PLUGIN_WIREGUARD*/
+                    parseWireGuard(obj.network.wg),
+                    /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
+                    /*IF_ENABLE_MQTT*/
+                    parseMqtt(obj.mqtt, obj.generic.ts_uptime),
+                    /*ENDIF_ENABLE_MQTT*/
+                    parseMemory(obj.memory),
+                    parseSysInfo(obj),
+                    parseLoad(obj.loadavg),
+                    /*IF_ENABLE_COMPONENT_TIMER*/
+                    parseComponents(obj.components),
+                    /*ENDIF_ENABLE_COMPONENT_TIMER*/
+                    parseTimers(obj.timer),
+                    parseSun(obj),
+                    parseButtons(obj)
+                )
+            })
+        }
+
+        function parseUptime(up) {
+            var days = parseInt(up / 86400) % 365
+            var hrs = parseInt(up / 3600) % 24
+            var min = parseInt(up / 60) % 60
+            var sec = up % 60
+            var str = days + " day"
+            if (1 != days)
+                str += "s"
+            str += ", " + ("0" + hrs).substr(-2) + ":"
+                + ("0" + min).substr(-2) + ":"
+                + ("0" + sec).substr(-2)
+
+            return ml("span", {}, str)
+        }
+
+        function headline(text) {
+            return ml("div", { class: "head p-2 mt-3" }, ml("div", { class: "row" }, ml("div", { class: "col a-c" }, text)))
+        }
+
+        function irqBadge(state) {
+            switch (state) {
+                case 0: return badge(false, "{#UNKNOWN}", "warning"); break;
+                case 1: return badge(true, "{#TRUE}"); break;
+                default: return badge(false, "{#FALSE}"); break;
             }
+        }
 
-            function parseUptime(up) {
-                var days = parseInt(up / 86400) % 365
-                var hrs  = parseInt(up / 3600) % 24
-                var min  = parseInt(up / 60) % 60
-                var sec  = up % 60
-                var str = days + " day"
-                if(1 != days)
-                    str += "s"
-                str += ", " + ("0"+hrs).substr(-2) + ":"
-                   + ("0"+min).substr(-2) + ":"
-                   + ("0"+sec).substr(-2)
+        function sysRow(e1, e2) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "col-5 col-sm-6 a-c" }, e1),
+                ml("div", { class: "col-7 col-sm-6" }, e2)
+            ])
+        }
 
-                return  ml("span", {}, str)
-            }
+        function parseRadio(obj) {
+            const dr = ["1 M", "2 M", "250 k"]
 
-            function parseSysInfo(obj) {
+            if (obj.radioNrf.en) {
                 lines = [
-                    tr("{#DEVICE_NAME}", obj.device_name),
-                    tr("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
-                    tr("{#REBOOT_REASON}", obj.chip.reboot_reason),
-                    tr("{#ENVIRONMENT}", obj.generic.env + " ({#BUILD_OPTIONS}: " + obj.generic.modules + ")"),
-                    tr("Version", obj.generic.version + " - " + obj.generic.build),
-                    tr("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
-                    tr("Chip Model", obj.chip.model)
-                    /*IF_ESP32*/
-                    ,tr("Chip temp.", Math.round(obj.chip.temp_sensor_c * 10) / 10 + "&deg;C")
-                    /*ENDIF_ESP32*/
+                    sysRow("NRF24L01", badge(obj.radioNrf.isconnected, ((obj.radioNrf.isconnected) ? "" : "{#NOT} ") + "{#CONNECTED}")),
+                    sysRow("{#INTR_PIN_WORKING}", irqBadge(obj.radioNrf.irqOk)),
+                    sysRow("NRF24 {#DATA_RATE}", dr[obj.radioNrf.dataRate] + "bps"),
+                    sysRow("DTU {#RADIO} ID", obj.radioNrf.sn)
+                ]
+            } else
+                lines = [sysRow("NRF24L01", badge(false, "{#NOT} {#ENABLED}", "dis"))]
+
+            /*IF_ESP32*/
+            if (obj.radioCmt.en) {
+                cmt = [
+                    sysRow("CMT2300A", badge(obj.radioCmt.isconnected, ((obj.radioCmt.isconnected) ? "" : "{#NOT} ") + "{#CONNECTED}")),
+                    sysRow("{#INTR_PIN_WORKING}", irqBadge(obj.radioCmt.irqOk)),
+                    sysRow("DTU {#RADIO} ID", obj.radioCmt.sn)
+                ];
+            } else
+                cmt = [sysRow("CMT2300A", badge(false, "{#NOT} {#ENABLED}", "dis"))];
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#RADIO} NRF24"),
+                ...lines,
+                ml("h2", {}, "{#RADIO} CMT"),
+                ...cmt
+            ])
+            /*ELSE*/
+            return ml("div", {}, [
+                ml("h2", {}, "{#RADIO} NRF24"),
+                ...lines
+            ])
+            /*ENDIF_ESP32*/
+        }
+
+        function parseNetwork(obj, gen) {
+            let lines = [
+                sysRow("{#CONNECTION}", ((obj.wired) ? "{#WIRED}" : "{#WIFI} (SSID: " + obj.ssid + ", RSSI: " + gen.wifi_rssi + ", CH: " + obj.wifi_channel + ", BSSID: " + obj.bssid + ")")),
+                sysRow("Hostname", gen.host),
+                sysRow("IP {#ADDRESS}", obj.ip),
+                sysRow("Netmask", obj.netmask),
+                sysRow("Gateway", obj.gateway),
+                sysRow("DNS", obj.dns),
+                sysRow("MAC {#ADDRESS}", obj.mac)
+            ]
+
+            if (!obj.wired)
+                lines.push(sysRow("Connection count", String(obj.con_cnt)))
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#NETWORK}"),
+                ...lines
+            ])
+        }
+
+        /*IF_ENABLE_PLUGIN_SYSLOG*/
+        function parseSyslog(obj) {
+            const lines = obj.en ? [
+                sysRow("{#ENABLED}", badge(true, "{#TRUE}")),
+                sysRow("{#LOG_SYSSERVER_IP}", obj.ip),
+                sysRow("{#LOG_SYSSERVER_PORT}", String(obj.port)),
+                sysRow("{#LOG_SYSSERVER_HOSTNAME}", obj.hostname)
+            ] : [
+                sysRow("{#SYSSERVER}", badge(false, "{#NOT} {#ENABLED}", "dis"))
+            ];
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#SYSSERVER}"),
+                ...lines
+            ]);
+        }
+        /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
+
+        /*IF_ENABLE_PLUGIN_WIREGUARD*/
+        function parseWireGuard(obj) {
+            const lines = obj.en ? [
+                sysRow("{#ENABLED}", badge(true, "{#TRUE}")),
+                sysRow("{#CONNECTED}", badge(obj.con, obj.con ? "{#TRUE}" : "{#FALSE}")),
+                sysRow("IP {#ADDRESS}", obj.ip)
+            ] : [
+                sysRow("Interface", badge(false, "{#NOT} {#ENABLED}", "dis"))
+            ];
+
+            return ml("div", {}, [
+                ml("h2", {}, "WIREGUARD VPN"),
+                ...lines
+            ]);
+        }
+        /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
+
+        /*IF_ENABLE_MQTT*/
+        function infoToStr(info) {
+            switch (info) {
+                case 0: return "{#MQTT_OK}";
+                case 1: return "{#MQTT_UNACCEPTABLE_PROTOCOL_VERSION}";
+                case 2: return "{#MQTT_IDENTIFIER_REJECTED}";
+                case 3: return "{#MQTT_SERVER_UNAVAILABLE}";
+                case 4: return "{#MQTT_MALFORMED_CREDENTIALS}";
+                case 5: return "{#MQTT_NOT_AUTHORIZED}";
+                case 6: return "{#TLS_BAD_FINGERPRINT}";
+                default:
+                case 7: return "{#TCP_DISCONNECTED}";
+            }
+        }
+
+        function parseMqtt(obj, up) {
+            if (obj.en) {
+                const sum = obj.delay.reduce((acc, num) => acc + num, 0)
+
+                lines = [
+                    sysRow("{#CONNECTED}", badge(obj.connected, ((obj.connected) ? "{#TRUE}" : "{#FALSE}"))),
+                    sysRow("#TX", String(obj.tx_cnt) + " (" + Math.round(obj.tx_cnt / up * 10) / 10 + "/s)"),
+                    sysRow("#RX", String(obj.rx_cnt) + " (" + Math.round(obj.rx_cnt / up * 10) / 10 + "/s)"),
+                    sysRow("#{#FAIL}", String(obj.fail_cnt) + " (" + Math.round(obj.fail_cnt / up * 10) / 10 + "/s)"),
+                    sysRow("{#DELAY100}", String(Math.round(obj.delay[0] * 100 / sum)) + "%"),
+                    sysRow("{#DELAY500}", String(Math.round(obj.delay[1] * 100 / sum)) + "%"),
+                    sysRow("{#DELAY500P}", String(Math.round(obj.delay[2] * 100 / sum)) + "%"),
+                    sysRow("{#MQTT_INFO}", infoToStr(obj.info))
                 ]
 
-                document.getElementById("info").append(
-                    headline("System Information"),
-                    ml("table", {class: "table"},
-                        ml("tbody", {}, lines)
-                    )
-                );
-            }
+            } else
+                lines = [sysRow("{#ENABLED}", badge(false, "{#FALSE}", "dis"))]
 
-            function headline(text) {
-                return ml("div", {class: "head p-2 mt-3"}, ml("div", {class: "row"}, ml("div", {class: "col a-c"}, text)))
-            }
+            return ml("div", {}, [
+                ml("h2", {}, "MQTT"),
+                ...lines,
+                parseMqttList(obj.subscription)
+            ])
+        }
 
-            function irqBadge(state) {
-                switch(state) {
-                    case 0: return badge(false, "unknown", "warning"); break;
-                    case 1: return badge(true, "{#TRUE}"); break;
-                    default: return badge(false, "{#FALSE}"); break;
-                }
-            }
+        function parseMqttList(obj) {
+            let lines = []
 
-            function parseRadio(obj) {
-                const dr = ["1 M", "2 M", "250 k"]
+            obj.forEach(it => {
+                lines.push(sysRow(it.topic, String(it.cnt)))
+            })
 
-                if(obj.radioNrf.en) {
-                    lines = [
-                        tr("NRF24L01", badge(obj.radioNrf.isconnected, ((obj.radioNrf.isconnected) ? "" : "{#NOT} ") + "{#CONNECTED}")),
-                        tr("{#INTR_PIN_WORKING}", irqBadge(obj.radioNrf.irqOk)),
-                        tr("NRF24 {#DATA_RATE}", dr[obj.radioNrf.dataRate] + "bps"),
-                        tr("DTU {#RADIO} ID", obj.radioNrf.sn)
-                    ];
-                } else
-                    lines = [tr("NRF24L01", badge(false, "{#NOT} {#ENABLED}"))];
+            return ml("div", {}, [
+                ml("h2", {}, "{#SUBSCRIPTIONS}"),
+                sysRow(ml("span", { class: "grid-head" }, "Topic"), ml("span", { class: "grid-head" }, "{#COUNT}")),
+                ...lines
+            ])
+        }
+        /*ENDIF_ENABLE_MQTT*/
 
-                document.getElementById("info").append(
-                    headline("{#RADIO} NRF24"),
-                    ml("table", {class: "table"},
-                        ml("tbody", {}, lines)
-                    )
-                );
+        function parseMemory(obj) {
+            let lines = [
+                sysRow("{#FLASH_SIZE}", obj.flash_size / 1024 / 1024 + "MB"),
+                sysRow("{#CONFIG_PARTITION}", [
+                    ml("div", { class: "row my-1" }, Math.round(obj.par_used_spiffs / 1024) + "kB of " + obj.par_size_spiffs / 1024 + "kB"),
+                    ml("div", { class: "row my-1" }, progress(obj.par_used_spiffs / obj.par_size_spiffs * 100))
+                ]),
+                sysRow("{#FIRMWARE_PARTITION}", [
+                    ml("div", { class: "row my-1" }, Math.round(obj.par_used_app0 / 1024) + "kB of " + obj.par_size_app0 / 1024 + "kB"),
+                    ml("div", { class: "row my-1" }, progress(obj.par_used_app0 / obj.par_size_app0 * 100))
+                ]),
+                /*IF_ENABLE_UTIL_PSRAM*/
+                ...((obj.psram_total > 0) ? [
+                    sysRow("PSRAM", [
+                        ml("div", { class: "row my-1" }, Math.round(obj.psram_used / 1024) + "kB of " + Math.round(obj.psram_total / 1024) + "kB"),
+                        ml("div", { class: "row my-1" }, progress(obj.psram_used / obj.psram_total * 100))
+                    ]),
+                    sysRow("PSRAM {#MAX_FREE_BLOCK}", Math.round(obj.psram_max_free_blk / 1024) + "kB (Fragmentation: " + obj.psram_frag + ")")
+                ] : []),
+                /*ENDIF_ENABLE_UTIL_PSRAM*/
+                sysRow("Heap", [
+                    ml("div", { class: "row my-1" }, Math.round((obj.heap_total - obj.heap_free) / 1024) + "kB of " + Math.round(obj.heap_total / 1024) + "kB"),
+                    ml("div", { class: "row my-1" }, progress((obj.heap_total - obj.heap_free) / obj.heap_total * 100))
+                ]),
+                sysRow("Heap {#MAX_FREE_BLOCK}", Math.round(obj.heap_max_free_blk / 1024) + "kB (Fragmentation: " + obj.heap_frag + ")")
+            ]
 
+            return ml("div", {}, [
+                ml("h2", {}, "{#MEMORY}"),
+                ...lines
+            ])
+        }
+
+        function spiDevices(mask) {
+            let dev = []
+            if (mask & 1) dev.push("NRF24")
+            if (mask & 2) dev.push("CMT2300A")
+            if (mask & 4) dev.push("W5500")
+            if (mask & 8) dev.push("ePaper")
+            return dev.join(", ")
+        }
+
+        function parseSysInfo(obj) {
+            let lines = [
+                sysRow("{#DEVICE_NAME}", obj.device_name),
+                sysRow("{#UPTIME}", parseUptime(obj.generic.ts_uptime)),
+                sysRow("{#REBOOT_REASON}", obj.chip.reboot_reason),
+                sysRow("{#ENVIRONMENT}", obj.generic.env),
+                sysRow("Version", obj.generic.version + " - " + obj.generic.build),
+                sysRow("Chip", "CPU: " + obj.chip.cpu_freq + "MHz, " + obj.chip.cores + " Core(s)"),
+                sysRow("Chip Model", obj.chip.model)
                 /*IF_ESP32*/
-                if(obj.radioCmt.en) {
-                    cmt = [
-                        tr("CMT2300A", badge(obj.radioCmt.isconnected, ((obj.radioCmt.isconnected) ? "" : "{#NOT} ") + "{#CONNECTED}")),
-                        tr("{#INTR_PIN_WORKING}", irqBadge(obj.radioCmt.irqOk)),
-                        tr("DTU {#RADIO} ID", obj.radioCmt.sn)
-                    ];
-                } else
-                    cmt = [tr("CMT2300A", badge(false, "{#NOT} {#ENABLED}"))];
-
-                document.getElementById("info").append(
-                    headline("{#RADIO} CMT"),
-                    ml("table", {class: "table"},
-                        ml("tbody", {}, cmt)
-                    )
-                );
+                , ...(obj.spi2 ? [sysRow("SPI2", spiDevices(obj.spi2))] : [])
+                , ...(obj.spi3 ? [sysRow("SPI3", spiDevices(obj.spi3))] : [])
+                , sysRow("Chip temp.", Math.round(obj.chip.temp_sensor_c * 10) / 10 + "&deg;C")
                 /*ENDIF_ESP32*/
+            ]
+
+            return ml("div", {}, [
+                ml("h2", {}, "System Information"),
+                ...lines
+            ])
+        }
+
+        function parseLoad(obj) {
+            let lines = [
+                sysRow("{#1_MIN}", String(Math.round(obj.us.avg1)) + "us"),
+                sysRow("{#5_MIN}", String(Math.round(obj.us.avg5)) + "us"),
+                sysRow("{#15_MIN}", String(Math.round(obj.us.avg15)) + "us"),
+                sysRow("{#1_HOUR}", String(Math.round(obj.us.avg60)) + "us"),
+                sysRow("{#12_HOURS}", String(Math.round(obj.us.avg12h)) + "us"),
+                sysRow("{#24_HOURS}", String(Math.round(obj.us.avg24h)) + "us"),
+                sysRow("{#LOOPS_PER_SECOND}", String(obj.lps)),
+                sysRow("{#STALL_COUNT}", String(obj.stall_cnt)),
+                sysRow("{#MAX_STALL_DURATION}", String(Math.round(obj.max_stall_us / 1000) / 1000) + "s")
+            ]
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#LOAD_AVERAGES}"),
+                ...lines
+            ])
+        }
+
+        function parseSun(obj) {
+            let lines = [
+                sysRow("{#SUNRISE}", new Date(obj.ts_sunrise * 1000).toLocaleString('de-DE', dateOpts)),
+                sysRow("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE', dateOpts)),
+                sysRow("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE', dateOpts)),
+                sysRow("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE', dateOpts)),
+                sysRow("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning")),
+            ]
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#SUN}"),
+                ...lines
+            ])
+        }
+
+        function parseButtons(obj) {
+            let lines = [
+                sysRow("{#REBOOT}", ml("input", { type: "button", style: "width:100%", value: decode("{#BTN_REBOOT}"), onclick: reboot })),
+                sysRow("{#DES_FACTORY}", ml("input", { type: "button", style: "width:100%", value: decode("{#BTN_FACTORY}"), onclick: factory })),
+                sysRow("{#RESET_RTC_MEM}", ml("input", { type: "button", style: "width:100%", value: decode("{#BTN_RESET_RTC_MEM}"), onclick: resetRtc }))
+            ]
+
+            if ((obj.chip.reboot_reason != "Software") && (obj.chip.reboot_reason != "Power on"))
+                lines.push(sysRow("{#COREDUMP}", ml("input", { type: "button", style: "width:100%", value: "coredump", onclick: () => { window.open("/coredump") } })))
+
+            return ml("div", {}, [
+                ml("h2", {}, "System"),
+                ...lines
+            ])
+        }
+
+        /*IF_ENABLE_COMPONENT_TIMER*/
+        function parseComponents(obj) {
+            let lines = []
+
+            obj.forEach(it => {
+                lines.push(
+                    ml("span", {}, it.name),
+                    ml("span", {}, (it.total == -1) ? "n/a" : Math.round(it.total * 100) / 100 + "%"),
+                    ml("span", {}, (it.calls_s == -1) ? "n/a" : String(Math.round(it.calls_s * 10) / 10)),
+                    ml("span", {}, (it.max_us == -1) ? "n/a" : String(it.max_us) + " us"),
+                    ml("span", {}, (it.setup == -1) ? "n/a" : String(it.setup) + "ms")
+                )
+            })
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#COMPONENTS}"),
+                ml("div", { class: "grid-5 mb-4" }, [
+                    ml("span", { class: "grid-head" }, "Name"),
+                    ml("span", { class: "grid-head" }, "{#TOTAL_RUNTIME}"),
+                    ml("span", { class: "grid-head" }, "Calls/s"),
+                    ml("span", { class: "grid-head" }, "{#MAX_DURATION}"),
+                    ml("span", { class: "grid-head" }, "{#SETUP_TIME}"),
+                    ...lines
+                ])
+            ])
+        }
+        /*ENDIF_ENABLE_COMPONENT_TIMER*/
+
+        function parseTimers(obj) {
+            let lines = []
+
+            obj.forEach(it => {
+                if (!it.isTime)
+                    it.timeout = Date.now() / 1000 + it.timeout;
+                lines.push(sysRow(it.name, new Date(it.timeout * 1000).toLocaleString('de-DE', dateOpts)))
+            })
+
+            return ml("div", {}, [
+                ml("h2", {}, "{#TIMERS}"),
+                sysRow(ml("span", { class: "grid-head" }, "Name"), ml("span", { class: "grid-head" }, "{#NEXT_TRIGGER}")),
+                ...lines
+            ])
+        }
+
+        function connectWebSocket(cbOpen) {
+            socket = new WebSocket("ws://" + window.location.host + "/ws")
+            socket.onopen = function () {
+                if (undefined !== cbOpen)
+                    cbOpen()
+                else
+                    window.location = "http://" + window.location.host + "/system"
             }
-
-            function parseNetwork(obj, gen) {
-                lines = [
-                    tr("{#CONNECTION}", ((obj.wired) ? "{#WIRED}" : "{#WIFI} (SSID: " + obj.ssid + ", RSSI: " + gen.wifi_rssi + ", CH: " + obj.wifi_channel + ")")),
-                    tr("Hostname", gen.host),
-                    tr("IP {#ADDRESS}", obj.ip),
-                    tr("MAC {#ADDRESS}", obj.mac)
-                ]
-
-                document.getElementById("info").append(
-                    headline("{#NETWORK}"),
-                    ml("table", {class: "table"},
-                        ml("tbody", {}, lines)
-                    )
-                );
+            socket.onclose = function () {
+                setTimeout(connectWebSocket, 3000)
             }
+            socket.onerror = function (error) { socket.close() }
+        }
 
-            function parseMqtt(obj) {
-                if(obj.enabled) {
-                    lines = [
-                        tr("{#CONNECTED}", badge(obj.connected, ((obj.connected) ? "{#TRUE}" : "{#FALSE}"))),
-                        tr("#TX", obj.tx_cnt),
-                        tr("#RX", obj.rx_cnt)
-                    ]
-
-                } else
-                    lines = tr("{#ENABLED}", badge(false, "{#FALSE}"));
-
-                document.getElementById("info").append(
-                    headline("MqTT"),
-                    ml("table", {class: "table"},
-                        ml("tbody", {}, lines)
-                    )
-                );
-            }
-
-            function parseMemory(obj) {
-                lines = [
-                    tr("{#FLASH_SIZE}", obj.flash_size / 1024 / 1024 + "MB"),
-                    tr("{#CONFIG_PARTITION} (" + Math.round(obj.par_used_spiffs / 1024) + "kB of " + obj.par_size_spiffs / 1024 + "kB)", progress(obj.par_used_spiffs / obj.par_size_spiffs * 100)),
-                    tr("{#FIRMWARE_PARTITION} (" + Math.round(obj.par_used_app0 / 1024) + "kB of " + obj.par_size_app0 / 1024 + "kB)", progress(obj.par_used_app0 / obj.par_size_app0 * 100)),
-                    tr("Heap (" + Math.round(obj.heap_free / 1024) + "kB of " + Math.round(obj.heap_total / 1024) + "kB)", progress(obj.heap_free / obj.heap_total * 100)),
-                    tr("Heap {#MAX_FREE_BLOCK}", Math.round(obj.heap_max_free_blk / 1024) + "kB (Fragmentation: " + obj.heap_frag + ")")
-                ]
-
-                document.getElementById("info").append(
-                    headline("{#MEMORY}"),
-                    ml("table", {class: "table"},
-                        ml("tbody", {}, lines)
-                    )
-                );
-            }
-
-            function parseIndex(obj) {
-                if(obj.ts_sunrise > 0) {
-                    document.getElementById("info").append(
-                        headline("{#SUN}"),
-                        ml("table", {class: "table"},
-                            ml("tbody", {}, [
-                                tr("{#SUNRISE}", new Date(obj.ts_sunrise * 1000).toLocaleString('de-DE')),
-                                tr("{#SUNSET}", new Date(obj.ts_sunset * 1000).toLocaleString('de-DE')),
-                                tr("{#COMMUNICATION_START}", new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE')),
-                                tr("{#COMMUNICATION_STOP}", new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE')),
-                                tr("{#NIGHT_BEHAVIOR}", badge(obj.disNightComm, ((obj.disNightComm) ? "{#NOT}" : "") + " {#COMMUNICATING}", "warning"))
-                            ])
-                        )
-                    );
-                }
-            }
-
-            function parse(obj) {
-                if(null != obj) {
-                    parseGeneric(obj.generic);
-
-                    if(null != obj.refresh) {
-                        var meta = document.createElement('meta');
-                        meta.httpEquiv = "refresh"
-                        meta.content = obj.refresh + "; URL=" + obj.refresh_url;
-                        document.getElementsByTagName('head')[0].appendChild(meta);
-                    } else if(null != obj.system) {
-                        parseRadio(obj.system)
-                        parseNetwork(obj.system.network, obj.system.generic)
-                        parseMqtt(obj.system.mqtt)
-                        parseMemory(obj.system.memory)
-                        parseSysInfo(obj.system)
-                        getAjax('/api/index', parseIndex)
+        function reboot() {
+            connectWebSocket(() => {
+                socket.send(JSON.stringify({ "type": "reboot" }))
+                const rebootSocket = socket
+                setTimeout(() => {
+                    if ((rebootSocket === socket) && (rebootSocket.readyState !== WebSocket.CLOSED)) {
+                        rebootSocket.onclose = null
+                        rebootSocket.onerror = null
+                        try { rebootSocket.close() } catch (e) {}
+                        connectWebSocket()
                     }
-                    document.getElementById("html").innerHTML = obj.html;
-                }
-            }
+                }, 8000)
+            })
+            main.replaceChildren(
+                ml("div", {}, [
+                    ml("h2", {}, "{#REBOOTING}"),
+                    ml("div", { class: "row", style: "justify-content: space-between" }, [
+                        ml("div", { class: "flex" }, [
+                            ml("div", { class: "spinner" }),
+                            ml("div", { class: "p-2 a-c" }, "{#WAIT_BACK_ONLINE}")
+                        ]),
+                        ml("div", { id: "res" }, "")
+                    ])
+                ])
+            )
+        }
 
-            getAjax("/api/html" + window.location.pathname, parse);
-        </script>
-    </body>
+        function resetRtc() {
+            getAjax("/api/ctrl", (o) => {
+                if (o.success == true)
+                    reboot()
+            }, "POST", JSON.stringify({ cmd: "reset_rtc", token: "*" }))
+        }
+
+        function factory() {
+            main.replaceChildren(
+                ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-12" }, ml("h2", {}, "Factory reset")),
+                    ml("div", { class: "col-12 col-sm-7 my-3 ac" }, "{#FACTORY_CONFIRM}"),
+                    ml("div", { class: "col-12 col-sm-5" }, [
+                        ml("input", { type: "button", value: "{#CANCEL}", class: " mr-2", onclick: build }),
+                        ml("input", {
+                            type: "button", value: "{#RESET}", onclick: () => {
+                                getAjax("/api/setup", (o) => {
+                                    if (o.success == true) {
+                                        main.replaceChildren(
+                                            ml("div", { class: "row my-2" }, [
+                                                ml("div", { class: "col-12 my-2" }, ml("h2", {}, "{#FACTORY_DONE}")),
+                                                ml("div", { class: "col-12 my-3 ac" }, "{#FACTORY_NOTE}"),
+                                                getAjax("/api/ctrl", null, "POST", JSON.stringify({ cmd: "restart_ahoy", token: "*" }))
+                                            ])
+                                        )
+                                    }
+                                }, "POST", JSON.stringify({ cmd: "clear_config", token: "*" }))
+                            }
+                        })
+                    ])
+                ])
+            )
+        }
+    </script>
+</body>
+
 </html>

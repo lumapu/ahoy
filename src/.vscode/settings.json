@@ -14,8 +14,9 @@
     // `editor.tabSize` and `editor.insertSpaces` will be detected based on the file contents.
     // Set to false to keep the values you've explicitly set, above.
     "editor.detectIndentation": false,
-    // https://clang.llvm.org/docs/ClangFormatStyleOptions.html
-    "C_Cpp.clang_format_fallbackStyle": "{ BasedOnStyle: Google, IndentWidth: 4, ColumnLimit: 0}",
+    "editor.defaultFormatter": null,
+    "html.format.wrapLineLength": 0,
+    "css.format.enable": false,
     "files.associations": {
         "typeinfo": "cpp",
         "string": "cpp",
@@ -80,9 +81,7 @@
         "ranges": "cpp",
         "stop_token": "cpp",
         "thread": "cpp",
-        "variant": "cpp"
-    },
-    "cmake.configureOnOpen": false,
-    "editor.formatOnSave": false,
-    "cmake.sourceDirectory": "C:/lpusch/github/ahoy/src/.pio/libdeps/esp32-wroom32-release-prometheus/Adafruit BusIO"
+        "variant": "cpp",
+        "queue": "cpp"
+    }
 }

@@ -1,0 +1,46 @@
+---
+Language:        Cpp
+BasedOnStyle:    LLVM
+
+# Indentation and Tabs
+IndentWidth:     4
+TabWidth:        4
+
+# Constructor Initializers
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+
+# Alignment & Whitespaces
+AlignConsecutiveAssignments:
+  Enabled:          true
+  AcrossEmptyLines: false
+  AcrossComments:   false
+
+AlignConsecutiveShortCaseStatements:
+  Enabled:          true
+
+PointerAlignment: Left
+SpaceBeforeCaseColon: false
+SpaceBeforeCpp11BracedList: true
+
+# Classes and Switches
+AccessModifierOffset:  0
+IndentAccessModifiers: true
+IndentCaseLabels:      true
+
+# Line Length and Misc
+ColumnLimit:     120
+SortIncludes:    false
+
+IndentPPDirectives: BeforeHash
+
+---
+Language:        JavaScript
+BasedOnStyle:    LLVM
+
+IndentWidth:     4
+TabWidth:        4
+ColumnLimit:     0
+
+JavaScriptQuotes: Leave  # quotes like ' or " are kept
+JavaScriptWrapImports: true

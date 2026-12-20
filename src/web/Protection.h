@@ -1,122 +1,64 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://github.com/lumpapu/ahoy
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __PROTECTION_H__
-#define __PROTECTION_H__
 #pragma once
 
-#include <array>
-#include <cstdint>
+#ifndef __PROTECTION_HPP__
+    #define __PROTECTION_HPP__
 
-#include "../config/config.h"
-#include "../utils/helper.h"
+    #include <array>
+    #if defined(AHOY_MULTILINGUAL)
+        #include <atomic>
+    #endif
+    #include <cstdint>
+
+    #include "config/config.h"
+    #include "utils/helper.h"
+    #include "utils/Scheduler.hpp"
 
 class Protection {
+    private:                                               /* types */
+        static constexpr uint32_t LogoutTimeout = 20 * 60; // in minutes
+
     protected:
-        explicit Protection(const char *pwd) {
-            mPwd = pwd;
-            mLogoutTimeout = 0;
-            mWebIp.fill(0);
-            mApiIp.fill(0);
-            mToken.fill(0);
-        }
+        explicit Protection(const std::string pwd);
 
     public:
-        Protection(const Protection &other) = delete;
-        void operator=(const Protection &) = delete;
+        Protection(const Protection& other) = delete;
+        void operator=(const Protection&)   = delete;
 
-        static Protection* getInstance(const char *pwd) {
-            if(nullptr == mInstance)
-                mInstance = new Protection(pwd);
-            return mInstance;
-        }
+        static Protection* getInstance(const std::string pwd);
+        void tickSecond();
+        void lock(bool fromWeb);
+        char* unlock(const char* clientIp, bool loginFromWeb);
+    #if defined(AHOY_MULTILINGUAL)
+        void unlockAdminWeb(const char* clientIp);
+        bool hasAdminWebSession(const char* clientIp) const;
+    #endif
+        void updatePassword(const std::string newPwd);
 
-        void tickSecond() { // auto logout
-            if(0 != mLogoutTimeout) {
-                if (0 == --mLogoutTimeout) {
-                    if(mPwd[0] != '\0')
-                        lock(false);
-                }
-            }
-        }
-
-        void lock(bool fromWeb) {
-            mWebIp.fill(0);
-            if(fromWeb)
-                return;
-
-            mApiIp.fill(0);
-            mToken.fill(0);
-        }
-
-        char *unlock(const char *clientIp, bool loginFromWeb) {
-            mLogoutTimeout = LOGOUT_TIMEOUT;
-
-            if(loginFromWeb)
-                ah::ip2Arr(static_cast<uint8_t*>(mWebIp.data()), clientIp);
-            else {
-                ah::ip2Arr(static_cast<uint8_t*>(mApiIp.data()), clientIp);
-                genToken();
-            }
-
-            return reinterpret_cast<char*>(mToken.data());
-        }
-
-        void resetLockTimeout(void) {
-            if(0 != mLogoutTimeout)
-                mLogoutTimeout = LOGOUT_TIMEOUT;
-        }
-
-        bool isProtected(const char *clientIp, const char *token, bool askedFromWeb) const {
-            if(mPwd[0] == '\0') // no password set
-                return false;
-
-            if(askedFromWeb)
-                return !isIdentical(clientIp, mWebIp);
-
-            if(nullptr == token)
-                return true;
-
-            if('*' == token[0]) // call from WebUI
-                return !isIdentical(clientIp, mWebIp);
-
-            if(isIdentical(clientIp, mApiIp))
-                return (0 != strncmp(token, mToken.data(), 16));
-
-            return true;
-        }
+        void resetLockTimeout(void);
+        bool isProtected(const char* clientIp, const char* token, bool askedFromWeb) const;
 
     private:
-        void genToken() {
-            mToken.fill(0);
-            for(uint8_t i = 0; i < 16; i++) {
-                mToken[i] = random(1, 35);
-                // convert to ascii number 1-9 (zero isn't allowed) or upper
-                // case character A-Z
-                mToken[i] += (mToken[i] < 10) ? 0x30 : 0x37;
-            }
-        }
-
-        bool isIdentical(const char *clientIp, const std::array<uint8_t, 4> cmp) const {
-            std::array<uint8_t, 4> ip;
-            ah::ip2Arr(static_cast<uint8_t*>(ip.data()), clientIp);
-            for(uint8_t i = 0; i < 4; i++) {
-                if(cmp[i] != ip[i])
-                    return false;
-            }
-            return true;
-        }
+        void genToken();
+        bool isIdentical(const char* clientIp, const std::array<uint8_t, 4> cmp) const;
 
     protected:
-        static Protection *mInstance;
+        static Protection* instance;
 
     private:
-        const char *mPwd;
-        uint16_t mLogoutTimeout = 0;
-        std::array<uint8_t, 4> mWebIp, mApiIp;
-        std::array<char, 17> mToken;
+    #if defined(AHOY_MULTILINGUAL)
+        std::atomic<bool> adminWebSession {false};
+    #endif
+        std::string pwd;
+        uint16_t logoutTimeout;
+        std::array<uint8_t, 4> webIp;
+        std::array<uint8_t, 4> apiIp;
+        std::string token;
+        uint8_t idTimer;
 };
 
-#endif /*__PROTECTION_H__*/
+#endif /*__PROTECTION_HPP__*/

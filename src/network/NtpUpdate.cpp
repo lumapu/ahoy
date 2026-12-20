@@ -1,0 +1,128 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include <Arduino.h>
+#include <lwip/dns.h>
+#include "network/NtpUpdate.h"
+
+#include "utils/DebugPrint.hpp"
+#include "network/Network.h"
+
+NtpUpdate::NtpUpdate(OnTimeCB onTimeCB)
+    : Component(Type::NtpUpdate)
+    , onTimeCB {onTimeCB}
+    , timeoutMs {0}
+    , ntpIp {IPADDR_NONE}
+    , dnsCallbackReady {false}
+    , udp {}
+    , dnsAddr {""}
+    , port {123} {}
+
+// if setup is not called the local network NTP on the gateway IP will be used
+void NtpUpdate::setup(const std::string dnsAddr, uint16_t port) {
+    this->dnsAddr = dnsAddr;
+    this->port    = port;
+}
+
+uint32_t NtpUpdate::loop() {
+    if (this->dnsCallbackReady) {
+        this->dnsCallbackReady = false;
+        startNtpUpdate();
+    }
+
+    if (this->timeoutMs) {
+        if (millis() > this->timeoutMs) {
+            this->timeoutMs = 0; // clear timeout
+            this->onTimeCB(0);   // timeout
+        }
+    }
+
+    return 0;
+}
+
+void NtpUpdate::updateTime(bool isWired) {
+    if (this->ntpIp != IPADDR_NONE) {
+        startNtpUpdate();
+        return;
+    }
+
+    this->timeoutMs = millis() + 30000; // 30s
+
+    ip_addr_t ipaddr;
+    this->ntpIp = WiFi.gatewayIP();
+#if defined(ETHERNET)
+    if (isWired)
+        this->ntpIp = ETH.gatewayIP();
+#endif
+
+    if (this->dnsAddr.length() == 0)
+        return;
+
+    // dns_gethostbyname runs asynchronous and sets the member ntpIp which is then checked on
+    // next call of updateTime
+    err_t err = dns_gethostbyname(this->dnsAddr.c_str(), &ipaddr, dnsCallback, this);
+
+    if (err == ERR_OK) {
+#if defined(ESP32)
+        this->ntpIp = ipaddr.u_addr.ip4.addr;
+#else
+        this->ntpIp = ipaddr.addr;
+#endif
+        startNtpUpdate();
+    }
+}
+
+void NtpUpdate::dnsCallback(const char* name, const ip_addr_t* ipaddr, void* pClass) {
+    NtpUpdate* obj = static_cast<NtpUpdate*>(pClass);
+    if (ipaddr) {
+#if defined(ESP32)
+        obj->ntpIp = ipaddr->u_addr.ip4.addr;
+#else
+        obj->ntpIp = ipaddr->addr;
+#endif
+    }
+    obj->dnsCallbackReady = true;
+}
+
+void NtpUpdate::startNtpUpdate() {
+    Log.info(DebugPrint::Function::System, "get time from: %s", this->ntpIp.toString().c_str());
+    if (!this->udp.connected()) {
+        if (!this->udp.connect(this->ntpIp, this->port)) {
+            this->onTimeCB(0);
+            return;
+        }
+    }
+
+    this->udp.onPacket([this](AsyncUDPPacket packet) { this->handleNTPPacket(packet); });
+    sendNTPpacket();
+
+    // reset to start with DNS lookup next time again
+    this->ntpIp = IPADDR_NONE;
+}
+
+void NtpUpdate::sendNTPpacket(void) {
+    uint8_t buf[NtpPacketSize];
+    memset(buf, 0, NtpPacketSize);
+
+    buf[0] = 0b11100011; // LI, Version, Mode
+    buf[1] = 0;          // Stratum
+    buf[2] = 6;          // Max Interval between messages in seconds
+    buf[3] = 0xEC;       // Clock Precision
+
+    this->udp.write(buf, NtpPacketSize);
+}
+
+void NtpUpdate::handleNTPPacket(AsyncUDPPacket packet) {
+    if (packet.length() < NtpPacketSize)
+        return;
+
+    const uint8_t* data          = packet.data();
+    const uint32_t secsSince1900 = (static_cast<uint32_t>(data[40]) << 24) | (static_cast<uint32_t>(data[41]) << 16) |
+                                   (static_cast<uint32_t>(data[42]) << 8) | data[43];
+
+    this->udp.close();
+    this->timeoutMs = 0; // clear timeout
+    this->onTimeCB(secsSince1900 - 2208988800UL);
+}

@@ -1,0 +1,93 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
+<!doctype html>
+<html lang="en">
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        var content
+        var static
+
+        window.onload = () => {
+            getAjax("/api/cashflow", (o) => {
+                pageSettings(o.generic, "{#NAV_CASHFLOW}")
+
+                //                    content = document.getElementById("content")
+                static = o.cfgs
+
+                document.getElementById("content").replaceChildren(
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row mb-3" }, ml("div", { class: "col" }, ml("h2", {}, [
+                            badge(o.enabled, "&nbsp;"),
+                            String(" "),
+                            String("{#NAV_CASHFLOW}")
+                        ]))),
+                        ml("div", { class: "row my-4" }, [
+                            ml("div", { class: "col-3 bold" }, "{#CF_CFG_NAME}"),
+                            ml("div", { class: "col-3 bold" }, "{#CF_CFG_POWER}"),
+                            ml("div", { class: "col-3 bold" }, "{#CF_CFG_CONSUM}"),
+                            ml("div", { class: "col-3 bold" }, "{#CF_CFG_DELIVER}")
+                        ])
+                    ]),
+                    ml("div", { class: "col-12", id: "table" }, ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
+                )
+                content = document.getElementById("table")
+
+                initWebSocket({ "type": "cf" }, (e) => { build(JSON.parse(e.data)) })
+            })
+        }
+
+        function build(o) {
+            let lines = []
+            let i = 0
+
+            for (let cfg of o.cfgs) {
+                lines.push(
+                    ml("div", { class: "row my-3 line" }, [
+                        ml("div", { class: "col-3 a-c my-3" }, [badge(static[i].enabled, "&nbsp;"), String(" " + static[i].name)]),
+                        ml("div", { class: "col-3 a-r my-3" }, [
+                            // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL1 1= ""
+                            ml("div", { class: "row" }, ml("div", { class: "col-12" }, "L1: " + String(Math.round(cfg.powerL1 * 10) / 10) + "W")),
+                            // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL2 1= ""
+                            ml("div", { class: "row" }, ml("div", { class: "col-12" }, "L2: " + String(Math.round(cfg.powerL2 * 10) / 10) + "W")),
+                            // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerL3 1= ""
+                            ml("div", { class: "row" }, ml("div", { class: "col-12" }, "L3: " + String(Math.round(cfg.powerL3 * 10) / 10) + "W")),
+                            // TODO: nur anzeigen, wenn der Wert konfiguriert ist. cfg.jsonPathPowerSum 1= ""
+                            ml("div", { class: "row" }, ml("div", { class: "col-12" }, "Sum: " + String(Math.round(cfg.powerSum * 10) / 10) + "W"))
+                        ]),
+                        ml("div", { class: "col-3 a-c" }, String(Math.round(cfg.consum * 10) / 10) + "kWh"),
+                        ml("div", { class: "col-3 a-c" }, String(Math.round(cfg.deliver * 10) / 10) + "kWh")
+                    ])
+                )
+                i++
+            }
+
+            content.replaceChildren(...lines)
+        }
+    </script>
+</body>
+
+</html>

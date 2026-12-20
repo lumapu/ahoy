@@ -1,0 +1,50 @@
+BAT_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+BAT_CFG_DATA:
+  en: Data
+  de: Daten
+  fr: Donn&eacute;es
+  nl: Data
+BAT_CFG_STATE:
+  en: State
+  de: Status
+  fr: '&eacute;tat'
+  nl: Status
+BAT_STATE_ALARM:
+  en: normal
+  de: Normal
+  fr: normale
+  nl: normaal
+BAT_STATE_NORMAL:
+  en: normal
+  de: Normal
+  fr: normale
+  nl: normaal
+BAT_CFG_SWITCH:
+  en: Main Switch
+  de: Hauptschalter
+  fr: Interrupteur principal
+  nl: Hoofdschakelaar
+ENABLED:
+  en: enabled
+  de: aktiviert
+  fr: activ&eacute;
+  nl: ingeschakeld
+DISABLED:
+  en: disabled
+  de: deaktiviert
+  fr: d&eacute;sactiv&eacute;
+  nl: uitgeschakeld
+BTN_ON:
+  en: 'On'
+  de: Ein
+  fr: Sur
+  nl: Aan
+BTN_OFF:
+  en: 'Off'
+  de: Aus
+  fr: D&eacute;sactiv&eacute;
+  nl: Uit
