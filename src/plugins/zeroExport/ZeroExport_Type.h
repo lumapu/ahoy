@@ -12,15 +12,7 @@
 
         #include <cstdint>
 
-enum class ZeroExport_State : uint8_t {
-    None = 0,
-    // Init = 1,
-    // Run,
-    Calc,
-    Limit,
-    Action,
-    Done
-};
+enum class ZeroExport_State : uint8_t { None = 0, Calc, Limit, Action, Done };
 
 enum class ZeroExport_PowerFunction : uint8_t { GetPower = 0, GetPowerMin, GetPowerMax, GetPowerAvg };
 

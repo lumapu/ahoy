@@ -122,19 +122,11 @@ class ZeroExport_Cfg {
         bool sleep;
         uint32_t pm_peviousTsp;
         ZeroExport_PowerData e;
-        // float powerSum;
-        // float powerL1;
-        // float powerL2;
-        // float powerL3;
         uint32_t lastRun;
         uint32_t lastRefresh;
         uint16_t wait;
 
         // bool mainSwitch;
-
-        // ZeroExport_PowerData eSum;
-        // ZeroExport_PowerData eOld;
-        // ZeroExport_PowerData y;
 
         // Battery
         #if defined(ENABLE_PLUGIN_BATTERY)

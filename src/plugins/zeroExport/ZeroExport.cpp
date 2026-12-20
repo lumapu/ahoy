@@ -408,32 +408,6 @@ uint32_t ZeroExport::loop() {
         return true; // continue forEachCfg
     });
 
-    // //     // Batteryprotection
-    // //     if (CfgGroup->batEnabled == true) {
-    // //         BatteryCfg *batCfg = this->bat->findCfgById(CfgGroup->batId);
-    // //         if(batCfg == nullptr) {
-    // //             // TODO: Switch WR off. Alarm.
-    // // //            CfgGroup->enabled = false;
-    // //             CfgGroup->mainSwitch = false;
-    // //             Log.error(DebugPrint::Function::ZeroExport, "loop: iv: %d bat: %d not found.",
-    // CfgGroupInv->id,
-    // //             batCfg->id); return;
-    // //         }
-    // //         if(batCfg->enabled != true) {
-    // //             // TODO: Errorhandling
-    // //             CfgGroup->mainSwitch = false;
-    // //             Log.error(DebugPrint::Function::ZeroExport, "loop: iv: %d bat: %d disabled.",
-    // CfgGroupInv->id,
-    // //             batCfg->id); return;
-    // //         }
-    // //         CfgGroup->mainSwitch = batCfg->mainSwitch;
-    // //     } else {
-    // //         CfgGroup->mainSwitch = true;
-    // //     }
-
-    // //     Log.info(DebugPrint::Function::ZeroExport, "loop: iv: %d bat: %d", CfgGroupInv->id,
-    // //     (uint8_t)CfgGroup->mainSwitch);
-
     return 0;
 }
 
@@ -672,16 +646,6 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                 case AhoyLib::InverterCategory::AcChannel:
                     switch (field) {
                         case AhoyLib::InverterField::Power:
-                            //                     zeCfgInv->power = (uint16_t)point.value;
-                            Log.debug(DebugPrint::Function::ZeroExport,
-                                      "eventInverterDataUpdate(): cfg(%d) inv(%d) power(%d W)", zeCfg.id, zeCfgInv->id,
-                                      zeCfgInv->power);
-                            // // Fallschirm
-                            // if ((zeCfgInv->limit <= (zeCfgInv->power - 100)) || (zeCfgInv->limit >=
-                            // (zeCfgInv->power + 100)))
-                            // {
-                            //     zeCfgInv->limit = zeCfgInv->power;
-                            // }
                             break;
                         case AhoyLib::InverterField::Voltage:
                             break;
@@ -693,44 +657,12 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                 case AhoyLib::InverterCategory::Status:
                     switch (field) {
                         case AhoyLib::InverterField::ActivePowerControl:
-                            //                     // zeCfgInv->limitProzent = (uint16_t)point.value;
-                            Log.debug(DebugPrint::Function::ZeroExport,
-                                      "eventInverterDataUpdate(): cfg(%d) inv(%d) limitProzent(%d %%)", zeCfg.id,
-                                      zeCfgInv->id, zeCfgInv->limitProzent);
-                            //                     // if (zeCfgInv->MaxPower > 0) {
-                            //                     //     zeCfgInv->limit =
-                            //                     (uint8_t)((uint16_t)zeCfgInv->MaxPower / (uint16_t)100 *
-                            //                     (uint16_t)point.value);
-                            //                     //     Log.debug(DebugPrint::Function::ZeroExport, "ze:
-                            //                     eventInverterDataUpdate: cfg: %d, iv: %d, limit: %d",
-                            //                     zeCfg.id, zeCfgInv->id, zeCfgInv->limit);
-                            //                     // }
-                            // zeCfgInv->limit = zeCfgInv->limitNew;
-                            // if (zeCfgInv->MaxPower > 0)
-                            //     zeCfgInv->limitProzent = (uint8_t)((uint16_t)100 / zeCfgInv->MaxPower *
-                            //     zeCfgInv->limit);
                             break;
                         case AhoyLib::InverterField::Temperature:
                             zeCfgInv->temperature = point.value;
                             Log.debug(DebugPrint::Function::ZeroExport,
                                       "eventInverterDataUpdate(): cfg(%d) inv(%d) field(%d) value(%0.1f tempC)",
                                       zeCfg.id, zeCfgInv->id, (uint8_t)field, point.value);
-                            //     if (zeCfgInv->temperature > zeCfgInv->temperatureMax)
-                            //     {
-                            //         if (zeCfgInv->powerMaxTemperatureProzent > 0) {
-                            //             zeCfgInv->powerMaxTemperatureProzent--;
-                            //         }
-                            //     }
-                            //     if (zeCfgInv->temperature < zeCfgInv->temperatureMax) {
-                            //         if (zeCfgInv->powerMaxTemperatureProzent < 100) {
-                            //             zeCfgInv->powerMaxTemperatureProzent++;
-                            //         }
-                            //     }
-                            //     zeCfgInv->powerMaxTemperature = zeCfgInv->MaxPower *
-                            //     zeCfgInv->powerMaxTemperatureProzent / 100;
-                            //     Log.debug(DebugPrint::Function::ZeroExport, "ze: eventInverterDataUpdate:
-                            //     cfg: %d, iv: %d, powerMaxTemperature: %d", zeCfg.id, zeCfgInv->id,
-                            //     zeCfgInv->powerMaxTemperature);
                             break;
                         default:
                             return true; // continue loopThroughInverters
@@ -740,28 +672,6 @@ void ZeroExport::eventInverterDataUpdate(const uint8_t index, const AhoyLib::Inv
                 case AhoyLib::InverterCategory::DcChannel1:
                     switch (field) {
                         case AhoyLib::InverterField::Voltage:
-    #if defined(ENABLE_PLUGIN_BATTERY)
-                            if (zeCfg.batType == Battery_DataField::Hoymiles) {
-                                zeCfg.batValue = (bool)point.value;
-                                Log.debug(DebugPrint::Function::ZeroExport,
-                                          "ze: eventInverterDataUpdate: cfg: %d, field: %d, value: %d", zeCfg.id,
-                                          (uint8_t)field, (int16_t)point.value);
-                                if (zeCfg.batValue > zeCfg.batValueOn) {
-                                    zeCfg.batSwitch = true;
-                                    Log.debug(DebugPrint::Function::ZeroExport,
-                                              "ze: eventInverterDataUpdate: cfg: %d, switch: true", zeCfg.id);
-                                }
-                                if (zeCfg.batValue < zeCfg.batValueOff) {
-                                    zeCfg.batSwitch = false;
-                                    Log.debug(DebugPrint::Function::ZeroExport,
-                                              "ze: eventInverterDataUpdate: cfg: %d, switch: false", zeCfg.id);
-                                }
-                            }
-                                //                     zeCfgInv->dcVoltage = point.value;
-                                //                     Log.debug(DebugPrint::Function::ZeroExport, "ze:
-                                //                     eventInverterDataUpdate: cfg: %d, iv: %d, uDC: %.1f",
-                                //                     zeCfg.id, zeCfgInv->id, zeCfgInv->dcVoltage);
-    #endif /*ENABLE_PLUGIN_BATTERY*/
                             break;
                         default:
                             return true; // continue loopThroughInverters
