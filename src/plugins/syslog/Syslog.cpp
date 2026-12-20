@@ -257,9 +257,9 @@ bool DbgSyslog::sendLog(uint8_t facility, uint8_t severity, const char* appName,
         this->routeNoRouteSends++;
         this->lastRouteIfCode = 0;
     } else {
-        uint32_t ifCode       = (static_cast<uint32_t>(selectedRouteNetif->name[0]) << 24) |
-                                (static_cast<uint32_t>(selectedRouteNetif->name[1]) << 16) |
-                                (static_cast<uint32_t>(selectedRouteNetif->num) << 8);
+        uint32_t ifCode = (static_cast<uint32_t>(selectedRouteNetif->name[0]) << 24);
+        ifCode |= (static_cast<uint32_t>(selectedRouteNetif->name[1]) << 16);
+        ifCode |= (static_cast<uint32_t>(selectedRouteNetif->num) << 8);
         this->lastRouteIfCode = ifCode;
         if (routeViaWg) {
             this->routeWgSends++;

@@ -442,12 +442,12 @@ void WebSocket::payloadEventCashflow() {
     this->dependencies.cashflow->forEachCfg([cfgArr](CashflowCfg& cfg) {
         JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj["id"]      = cfg.id;
-    //        cfgObj["state"] = cfg.state;
-    //        cfgObj["mainSwitch"] = cfg.mainSwitch;
-    //        cfgObj["SoC"] = cfg.SoC;
-    //        cfgObj["U"] = cfg.U;
-    //        cfgObj["P"] = cfg.P;
-    #warning ("@trick Cashflow WebSocket payloadEventCashflow not implemented yet")
+        //        cfgObj["state"] = cfg.state;
+        //        cfgObj["mainSwitch"] = cfg.mainSwitch;
+        //        cfgObj["SoC"] = cfg.SoC;
+        //        cfgObj["U"] = cfg.U;
+        //        cfgObj["P"] = cfg.P;
+        // TODO: @trick Cashflow WebSocket payloadEventCashflow not implemented yet
 
         return true;
     });

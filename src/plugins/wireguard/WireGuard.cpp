@@ -508,8 +508,8 @@ void WireGuardWrapper::getInfos(JsonObject obj) {
 
         JsonObject routeObj = routeArr.add<JsonObject>();
         routeObj["idx"]     = i;
-        routeObj["if"]      = String(this->wg_route_netifs[i]->name[0]) + String(this->wg_route_netifs[i]->name[1]) +
-                              String(this->wg_route_netifs[i]->num);
+        routeObj["if"]      = String(this->wg_route_netifs[i]->name[0]) + String(this->wg_route_netifs[i]->name[1]);
+        routeObj["if"] += String(this->wg_route_netifs[i]->num);
 
         char ipStr[16];
         char maskStr[16];
