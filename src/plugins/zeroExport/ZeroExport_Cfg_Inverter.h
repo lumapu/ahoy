@@ -52,6 +52,7 @@ class ZeroExport_Cfg_Inverter {
         // int16_t temperatureMax;
         uint8_t powerMaxTempPercent;
         // uint16_t powerMaxTemperature;
+        uint8_t error;
 };
 
     #endif /*ENABLE_PLUGIN_ZEROEXPORT*/

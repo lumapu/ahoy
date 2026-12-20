@@ -80,8 +80,6 @@ void ZeroExport::setup_cfg(ZeroExport_Cfg& zeCfg) {
         this->subscriber.addInverter(zeCfgInv->getId());
         return true; // continue loopThroughInverters
     });
-
-    return;
 }
 
 uint32_t ZeroExport::loop() {
@@ -279,6 +277,7 @@ uint32_t ZeroExport::loop() {
                             "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> waitForAck",
                             zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
                             static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+                        zeCfgInv->limit = zeCfgInv->limitNew;
                     }
 
                     zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
@@ -390,6 +389,7 @@ uint32_t ZeroExport::loop() {
                             "ze: loop: cfg: %d, state: %d, inv: %d, action: doActivePowerContr(%dW) -> waitForAck",
                             zeCfg.id, (uint8_t)zeCfg.state, zeCfgInv->id,
                             static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+                        zeCfgInv->limit = zeCfgInv->limitNew;
                     }
 
                     zeCfg.pid[(uint8_t)zeCfgInv->invPmTarget].setY(y);
@@ -442,12 +442,12 @@ void ZeroExport::tickSecond() {
         return; // skip ze diabled or not enabled
     }
 
-    forEachCfg([](ZeroExport_Cfg& zeCfg) {
+    forEachCfg([this](ZeroExport_Cfg& zeCfg) {
         if (!zeCfg.enabled) {
             return true; // continue forEachCfg, skip group
         }
 
-        zeCfg.loopThroughInverters([&zeCfg](ZeroExport_Cfg_Inverter* zeCfgInv) {
+        zeCfg.loopThroughInverters([this, &zeCfg](ZeroExport_Cfg_Inverter* zeCfgInv) {
             if (zeCfgInv == nullptr) {
                 return true; // continue loopThroughInverters, skip nullptr inverter
             }
@@ -462,9 +462,45 @@ void ZeroExport::tickSecond() {
                 Log.debug(DebugPrint::Function::ZeroExport, "ticSecond(): cfg(%d) inv(%d) waitAck(%d)", zeCfg.id,
                           zeCfgInv->id, zeCfgInv->waitAck);
                 if (zeCfgInv->waitAck == 0) {
-                    // FIXME: limit korrigieren bei manuellem ACK
-                    // zeCfgInv->limit        = zeCfgInv->limitNew;
-                    // zeCfgInv->limitProzent = (uint8_t)((uint16_t)100 / zeCfgInv->MaxPower * zeCfgInv->limit);
+
+                    if (zeCfgInv->error < 2) {
+                        zeCfgInv->error++;
+
+                        // Max
+                        uint16_t max = zeCfgInv->powerMax;
+                        // clamp to 100%
+                        if (max > zeCfgInv->MaxPower) {
+                            max = zeCfgInv->MaxPower;
+                        }
+
+                        // Min
+                        uint16_t min = zeCfgInv->powerMin;
+                        // clamp to 2%
+                        if (min < zeCfgInv->MaxPower / 100 * 2) {
+                            min = zeCfgInv->MaxPower / 100 * 2;
+                        }
+
+                        if ((zeCfgInv->limit < (min + zeCfg.powerTolerance)) ||
+                            (zeCfgInv->limit > (max - zeCfg.powerTolerance))) {
+                            // set limit again
+
+                            Inverter* iv = this->sys->findInverterById(zeCfgInv->getId());
+                            if (nullptr == iv)
+                                return; // skip when inverter not found
+
+                            iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
+                                                      AbsolutNonPersistent};
+                            if (this->app->setControlRequest(iv,
+                                                             static_cast<uint8_t>(HmSubControlCmd::ActivePowerContr))) {
+                                zeCfgInv->waitAck = 60;
+                                Log.debug(DebugPrint::Function::ZeroExport,
+                                          "eventAckSetPower(): cfg(%d) inv(%d) iv(%s) -> doActivePowerContr(%dW) -> "
+                                          "waitForAck",
+                                          zeCfg.id, zeCfgInv->id, iv->name.c_str());
+                                zeCfgInv->limit = zeCfgInv->limitNew;
+                            }
+                        }
+                    }
 
                     Log.debug(DebugPrint::Function::ZeroExport, "tickSecond(): cfg(%d) inv(%d) waitAck(%d) manual ACK",
                               zeCfg.id, zeCfgInv->id, zeCfgInv->waitAck);
@@ -498,12 +534,15 @@ void ZeroExport::eventAckSetLimit(Inverter* iv) {
 
             // Finish doActivePowerContr
             zeCfgInv->waitAck = 0;
-            zeCfgInv->limit   = zeCfgInv->limitNew;
             if (zeCfgInv->MaxPower > 0) {
                 zeCfgInv->limitProzent = (uint8_t)((uint16_t)100 * zeCfgInv->limit / zeCfgInv->MaxPower);
             } else {
                 zeCfgInv->limitProzent = 0;
             }
+
+            if (zeCfgInv->error > 0)
+                zeCfgInv->error = 0;
+
             Log.debug(DebugPrint::Function::ZeroExport,
                       "eventAckSetLimit(): cfg(%d) inv(%d) iv(%s) ACK limit(%d) limitProzent(%d)", zeCfg.id,
                       zeCfgInv->id, iv->name.c_str(), zeCfgInv->limit, zeCfgInv->limitProzent);
@@ -534,7 +573,6 @@ void ZeroExport::eventAckSetPower(Inverter* iv) {
                 return true; // continue loopThroughInverters, skip disabled inverter
 
             // Finish doPowerOn or do PowerOff
-            // zeCfgInv->waitAck = 0;
             Log.debug(DebugPrint::Function::ZeroExport, "eventAckSetPower(): cfg(%d) inv(%d) iv(%s) ACK", zeCfg.id,
                       zeCfgInv->id, iv->name.c_str());
 
@@ -552,9 +590,8 @@ void ZeroExport::eventAckSetPower(Inverter* iv) {
                 Log.debug(DebugPrint::Function::ZeroExport,
                           "eventAckSetPower(): cfg(%d) inv(%d) iv(%s) -> doActivePowerContr(%dW) -> waitForAck",
                           zeCfg.id, zeCfgInv->id, iv->name.c_str());
-                //   static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+                zeCfgInv->limit = zeCfgInv->limitNew;
             }
-            zeCfgInv->limit = zeCfgInv->limitNew;
 
             return true; // continue loopThroughInverters
         });
@@ -582,7 +619,6 @@ void ZeroExport::eventAckSetReboot(Inverter* iv) {
                 return true; // continue loopThroughInverters, skip disabled inverter
 
             // Finish doReboot
-            // zeCfgInv->waitAck = 0;
             Log.debug(DebugPrint::Function::ZeroExport, "eventAckSetReboot(): cfg(%d) inv(%d) iv(%s) ACK", zeCfg.id,
                       zeCfgInv->id, iv->name.c_str());
 
@@ -599,9 +635,8 @@ void ZeroExport::eventAckSetReboot(Inverter* iv) {
                 Log.debug(DebugPrint::Function::ZeroExport,
                           "eventAckSetReboot(): cfg(%d) inv(%d) iv(%s) -> doActivePowerContr(%dW) -> waitForAck",
                           zeCfg.id, zeCfgInv->id, iv->name.c_str(), zeCfgInv->limitNew);
-                //   static_cast<uint16_t>(std::round(zeCfgInv->limitNew)));
+                zeCfgInv->limit = zeCfgInv->limitNew;
             }
-            zeCfgInv->limit = zeCfgInv->limitNew;
 
             return true; // continue loopThroughInverters
         });
@@ -762,6 +797,10 @@ void ZeroExport::eventPowermeterDataUpdate(const uint8_t index, const Powermeter
 
         zeCfg.setPower(field, (int32_t)point.value);
 
+        if (zeCfg.pmValues == 0)
+            zeCfg.pmValues = 1;
+        if (zeCfg.pmValues > ZeroExport_Cfg::pmBufferValuesMax)
+            zeCfg.pmValues = ZeroExport_Cfg::pmBufferValuesMax;
         if (zeCfg.getPowerNewValues(field) < zeCfg.pmValues)
             return false; // skip forEachCfg - done
 
