@@ -332,7 +332,8 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
     html_content = html_parts(html_file_path, lib_deps)
 
     if not yaml_path.exists():
-        print(f"[Warning] Translation file missing for: {html_path.name}")
+        if PLACEHOLDER.search(html_content):
+            print(f"[Warning] Translation file missing for: {html_path.name}")
         return html_content
 
     translations = {}
@@ -368,7 +369,7 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
     all_yaml_keys = set(translations.keys())
     unused_keys = all_yaml_keys - used_keys
 
-    if unused_keys:
+    if unused_keys and WARN_UNUSED_KEYS:
         print(f"\n⚠️ [Warning] '{yaml_path.name}' found unused keys :")
         for key in unused_keys:
             print(f"  - {key}")
@@ -578,8 +579,9 @@ def main():
 try:
     Import
 except NameError:
-    pass
+    WARN_UNUSED_KEYS = True
 else:
     Import("env")
+    WARN_UNUSED_KEYS = ARGUMENTS.get("PIOVERBOSE") == "1"
     print("\n=== convertHtml.py ===")
     main()
