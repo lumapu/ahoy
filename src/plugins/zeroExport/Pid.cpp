@@ -115,9 +115,9 @@ void Pid::loop() {
     }
 }
 
-void Pid::setW(uint32_t w) { this->W = w; }
+// void Pid::setW(uint32_t w) { this->W = w; }
 
-void Pid::setWtol(uint32_t wTol) { this->Wtol = wTol; };
+// void Pid::setWtol(uint32_t wTol) { this->Wtol = wTol; };
 
 int32_t Pid::getX() { return this->X; }
 

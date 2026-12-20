@@ -41,31 +41,20 @@ ZeroExport::ZeroExport(IApp* app, HmSystem* sys)
 
     #if defined(ENABLE_MQTT)
 void ZeroExport::setup(SettingZeroExport* cfg, const std::string mqttTopic, PubMqtt* mqtt) {
-    #else  /*ENABLE_MQTT*/
-void ZeroExport::setup(SettingZeroExport* cfg) {
-    #endif /*ENABLE_MQTT*/
-    this->cfg = cfg;
+    setup(cfg);
 
-    #if defined(ENABLE_MQTT)
     this->mqttTopic = mqttTopic;
     this->mqtt      = mqtt;
+}
     #endif /*ENABLE_MQTT*/
 
-    Log.info(DebugPrint::Function::ZeroExport, "setup()");
+void ZeroExport::setup(SettingZeroExport* cfg) {
+    Log.info(DebugPrint::Function::ZeroExport, "setup:");
+
+    this->cfg = cfg;
 
     forEachCfg([this](ZeroExport_Cfg& zeCfg) {
-        if (!zeCfg.enabled)
-            return true; // continue forEachCfg
-
-        zeCfg.pid[0].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
-        zeCfg.pid[1].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
-        zeCfg.pid[2].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
-        zeCfg.pid[3].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
-
-        zeCfg.loopThroughInverters([this, &zeCfg](ZeroExport_Cfg_Inverter* zeCfgInv) {
-            this->subscriber.addInverter(zeCfgInv->getId());
-            return true; // continue forEachCfg
-        });
+        setup_cfg(zeCfg);
 
         return true; // continue forEachCfg
     });
@@ -74,6 +63,25 @@ void ZeroExport::setup(SettingZeroExport* cfg) {
     this->idTimerSecond = Timer.everySec([this]() { tickSecond(); }, "ZeroExport");
 
     this->isInitialized = true;
+
+    Log.info(DebugPrint::Function::ZeroExport, "setup: done");
+}
+
+void ZeroExport::setup_cfg(ZeroExport_Cfg& zeCfg) {
+    if (!zeCfg.enabled)
+        return;
+
+    zeCfg.pid[0].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+    zeCfg.pid[1].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+    zeCfg.pid[2].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+    zeCfg.pid[3].setup(zeCfg.setPoint, zeCfg.powerTolerance, zeCfg.Kp, zeCfg.Ki, zeCfg.Kd);
+
+    zeCfg.loopThroughInverters([this, &zeCfg](ZeroExport_Cfg_Inverter* zeCfgInv) {
+        this->subscriber.addInverter(zeCfgInv->getId());
+        return true; // continue loopThroughInverters
+    });
+
+    return;
 }
 
 uint32_t ZeroExport::loop() {
@@ -919,6 +927,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                         if (getBoolProperty(payload, &cfg->enabled, sizeof(&cfg->enabled))) {
                             Log.info(DebugPrint::Function::ZeroExport, "mqtt set cfg %u enabled = %u", cfg->id,
                                      cfg->enabled);
+                            setup_cfg(*cfg);
                             return true;
                         }
                     }
@@ -928,6 +937,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                         if (getBoolProperty(payload, &cfg->sleep, sizeof(&cfg->sleep))) {
                             Log.info(DebugPrint::Function::ZeroExport, "mqtt set cfg %u sleep = %u", cfg->id,
                                      cfg->sleep);
+                            setup_cfg(*cfg);
                             return true;
                         }
                     }
@@ -941,10 +951,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                         // /cfgs/?/advanced/setPoint
                         if (msgTopicParts[3] == "setPoint") {
                             if (getIntProperty(payload, &cfg->setPoint, sizeof(&cfg->setPoint))) {
-                                cfg->pid[0].setW(cfg->setPoint);
-                                cfg->pid[1].setW(cfg->setPoint);
-                                cfg->pid[2].setW(cfg->setPoint);
-                                cfg->pid[3].setW(cfg->setPoint);
+                                setup_cfg(*cfg);
                                 Log.info(DebugPrint::Function::ZeroExport, "mqtt set cfg %u advanced setPoint = %d ",
                                          cfg->id, cfg->setPoint);
                                 return true;
@@ -953,10 +960,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                         // /cfgs/?/advanced/powerTolerance
                         if (msgTopicParts[3] == "powerTolerance") {
                             if (getIntProperty(payload, &cfg->powerTolerance, sizeof(&cfg->powerTolerance))) {
-                                cfg->pid[0].setWtol(cfg->powerTolerance);
-                                cfg->pid[1].setWtol(cfg->powerTolerance);
-                                cfg->pid[2].setWtol(cfg->powerTolerance);
-                                cfg->pid[3].setWtol(cfg->powerTolerance);
+                                setup_cfg(*cfg);
                                 Log.info(DebugPrint::Function::ZeroExport,
                                          "mqtt set cfg %u advanced powerTolerance = %d", cfg->id, cfg->powerTolerance);
                                 return true;
@@ -993,6 +997,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                             // /cfgs/?/inverter/?/enabled
                             if (msgTopicParts[4] == "enabled") {
                                 if (getBoolProperty(payload, &iv->enabled, sizeof(&iv->enabled))) {
+                                    setup_cfg(*cfg);
                                     Log.info(DebugPrint::Function::ZeroExport,
                                              "matt set group %u inverter %u enabled = %u", cfg->id, iv->id,
                                              iv->enabled);
@@ -1003,6 +1008,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                             // /cfgs/?/inverter/?/powerMin
                             if (msgTopicParts[4] == "powerMin") {
                                 if (getIntProperty(payload, &iv->powerMin, sizeof(&iv->powerMin))) {
+                                    setup_cfg(*cfg);
                                     Log.info(DebugPrint::Function::ZeroExport,
                                              "matt set group %u inverter %u powerMin = %u", cfg->id, iv->id,
                                              iv->powerMin);
@@ -1013,6 +1019,7 @@ bool ZeroExport::onMqttMessageZeroExport(const std::string& topic, const std::st
                             // /cfgs/?/inverter/?/powerMax
                             if (msgTopicParts[4] == "powerMax") {
                                 if (getIntProperty(payload, &iv->powerMax, sizeof(&iv->powerMax))) {
+                                    setup_cfg(*cfg);
                                     Log.info(DebugPrint::Function::ZeroExport,
                                              "matt set group %u inverter %u powerMax = %u", cfg->id, iv->id,
                                              iv->powerMax);

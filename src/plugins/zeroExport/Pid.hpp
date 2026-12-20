@@ -27,8 +27,8 @@ class Pid {
         void setup(int32_t w, int32_t wTol, uint8_t Kp, uint8_t Ki, uint8_t Kd);
         void loop();
 
-        void setW(uint32_t w);
-        void setWtol(uint32_t wTol);
+        // void setW(uint32_t w);
+        // void setWtol(uint32_t wTol);
 
         int32_t getX();
         void setX(int32_t x = 0);
