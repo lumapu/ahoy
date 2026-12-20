@@ -3,8 +3,7 @@ name: Ahoy Development
 on:
   push:
     branches:
-      - development*
-      - DataManager
+      - dev
     paths-ignore:
       - '**.md' # Do not build on *.md changes
 
@@ -13,7 +12,7 @@ jobs:
     name: Check Repository
     runs-on: ubuntu-latest
     #github.repository == 'lumapu/ahoy' && 
-    if: github.ref_name == 'DataManager'
+    if: github.ref_name == 'dev'
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7

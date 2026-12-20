@@ -3,206 +3,94 @@ Ahoy, https://ahoydtu.de
 Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 -->
 
-# Development Changes
+# AhoyDTU 0.9 – Changelog
 
-## 0.8.152 - 2024-10-07
-* patching MqTT library to prevent raise conditions while using semaphores
-* update ESP32 espressif platform to `0.6.9`
-* update ESPAsyncWebServer to `3.3.12`
-* merge: avoid using pkg_resources because it's deprecated in python 3.12 #1759
-* merge: HA discovery IP address fix, HA json output fix #1760
+What began in October 2024 as a planned design update has evolved into a comprehensive overhaul of AhoyDTU. In addition to the new user interface, radio communication, data processing and numerous interfaces have been rebuilt. Intelligent power control, power metering and solar yield forecasting further extend the feature set.
 
-## 0.8.151 - 2024-10-03
-* don't interrupt current command by setting a new limit #1757
-* add button for CMT inverters to catch them independend on which frequency they were before #1749
-* increased communication queue length from 100 to 200 for ESP32-S3
+> **Important when migrating from Ahoy 0.8:** A direct update to 0.9 is not possible because the partition layout and settings structure have changed. Back up your data, install the matching factory firmware via USB, erase the entire flash for a clean installation and configure Ahoy again. Do not re-import old settings.
 
-## 0.8.150 - 2024-10-02
-* fix nullptr exception
-* modified MqTT to not publish while not connected
-* removed patch for Webserver library - obsolete
+## User interface and setup
 
-## 0.8.149 - 2024-10-01
-* fixed send power limit #1757
-* merged: Fix minor typos #1758
-* fix redirect after login with newest webserver version
+- Completely redesigned, responsive web interface with light and dark modes, collapsible navigation and consistent settings dialogs.
+- Redesigned dashboard and live view with inverter status, aggregate values, DC inputs, power data, alarms and radio statistics.
+- Live updates via WebSockets with improved reconnection following interruptions or restarts.
+- Reworked setup wizard with Wi-Fi scanning, connection checks, an optional administrator password and online updates.
+- Multilingual firmware: German, English, French and Dutch in a single image. Extended, localized help directly within the settings.
+- Improved login, password recovery within a limited time window, and better protection of control commands and updates.
 
-## 0.8.148 - 2024-09-30
-* fixed send power limit #1757
-* fix redirect after login
+## Inverters and radio communication
 
-## 0.8.147 - 2024-09-29
-* improved queue, added mutex
-* fixed send power limit #1757
+- Fundamentally reworked communication with dedicated radio and processing components, optimized command queuing and a new NRF24 driver.
+- Revised CMT2300A communication, including automatic channel hopping depending on the detected radio firmware, optimized frequency search, and improved receive and transmit management.
+- Support for additional inverters, including HMS-1000-2T and MIT-5000-8T, along with adaptations for newer HMS firmware and additional serial number variants.
+- Support for the encrypted radio protocol used by certain HM inverters.
+- Improved processing of multi-frame radio packets, power limits, persistent limits, inverter acknowledgements and on/off commands.
+- More informative radio diagnostics with inverter and DTU RSSI, TX/RX loss rates and resettable radio statistics.
+- Reworked inverter states, standby indication, alarm processing and nighttime communication management. Improved presentation of three-phase inverters.
 
-## 0.8.146 - 2024-09-23
-* fix reset ticker #1754
-* disable MqTT second and minute ticker on network loss
-* converted many `std::bind` to its lambda pendant
-* fix redirect after login
+## Zero export (ZeroExport)
 
-## 0.8.145 - 2024-09-22
-* fix NTP related issues #1748 #1752
-* fix MqTT discovery total #1715
-* upgrade webserver version for ESP32 devices
+- Completely reworked power control based on the central data processing system.
+- Multiple independently configurable control groups, each containing one power meter and one or more inverters.
+- Control based on aggregate grid power or a selected phase, with a configurable target value.
+- Individual minimum and maximum power settings and priorities per inverter, plus adjustable controller parameters per group. Improved processing of updated measurements and power-limit acknowledgements.
+- Dedicated live overview displaying control status, measured values, power limits and group information.
+- MQTT control of selected ZeroExport parameters, for example from Home Assistant or ioBroker.
 
-## 0.8.144 - 2024-09-14
-* fix NTP lookup if internet connection is not there
-* added fallback for NTP to gateway IP
+**Note:** Achievable control accuracy depends on factors including measurement intervals, network and radio connectivity, the inverter and load changes. A low persistent startup limit is recommended, but does not guarantee fail-safe operation.
 
-## 0.8.143 - 2024-08-29
-* fixed crash #1743
+## Power meters (Powermeter)
 
-## 0.8.142 - 2024-08-28
-* merge PR: add read_temp_c to system + mqtt #1739
-* improved sending limits of multiple inverters in very short timeframe #1726
-* don't show '0 dBm' once no inverter is available, changed to '-- dBm'
+- New, flexible power meter system supporting multiple meters and a dedicated live view.
+- Support for external power meters via HTTP and MQTT, including Shelly 3EM and Pro 3EM, Tasmota, Ottelo SML (Tasmota Scripter and TinyC VM), Tibber Pulse, SHRDZM and everHome EcoTracker. Available measurements depend on the selected type and device.
+- Support for the Shelly Pro 3EM Ahoyscript providing net power and balanced import/export energy readings.
+- Acquisition of grid power, individual phase power and import/export energy counters where supplied by the meter.
+- Reworked measurement acquisition with state management, asynchronous HTTP polling, MQTT reception, freshness monitoring and the ability to publish Ahoy measurements via MQTT.
 
-## 0.8.141 - 2024-08-16
-* switch AsyncWebserver to https://github.com/mathieucarbou/ESPAsyncWebServer
-* fix missing translations to German #1717
-* increased maximum number of alarms to 50 for ESP32 #1470
-* fix German translation #1688
-* fix display of delete and edit buttons in `/setup` #1372
-* fix display IP in ePaper display (ETH or WiFi, static or DHCP) #1439
+## History and solar yield forecast
 
-# RELEASE 0.8.140 - 2024-08-16
+- Redesigned history with power and yield charts for the past 24 hours, interactive time markers and comparable presentation of solar yield, measured values and forecasts.
+- New solar yield forecasting using forecast.solar, supporting multiple array orientations with configurable DC power, azimuth, tilt and update intervals.
+- Improved calculation and display of total power, daily and cumulative yield, peak values and their timestamps.
+- History data is saved in the ESP's internal RTC memory every five minutes. The latest stored data survives a normal reboot, but not a power cycle; it can also be lost in a crash.
 
-## 0.8.139 - 2024-08-15
-* fix reload after save for WiFi configurations (5s -> 20s)
+## MQTT, Home Assistant and REST API
 
-## 0.8.138 - 2024-08-15
-* fix ePaper not functional #1722
+- Extensively reworked asynchronous MQTT service with improved reconnection, queues, delivery, QoS and retain handling.
+- New and revised MQTT topics for inverters, aggregate values, DTU diagnostics and control commands. Review existing external MQTT integrations when migrating.
+- Extended MQTT Discovery for Home Assistant with additional sensors and diagnostics, improved device and entity mapping, and controls for supported functions.
+- Reworked REST API for retrieving data and controlling inverters, with more robust handling of invalid input and improved preparation of measurement data.
 
-## 0.8.137 - 2024-08-13
-* fix storage of timezone and region #1723
+## Hardware, display and networking
 
-## 0.8.136 - 2024-08-12
-* fix save settings for ESP32 devices #1720
+- Revised firmware variants for ESP32-WROOM-32, ESP32-S3 with different flash capacities and OpenDTU Fusion. PSRAM use depends on the selected build.
+- Dedicated variants for Fusion 2.2: 2.2a without PSRAM for NRF24 and CMT, and 2.2b with 8 MB octal PSRAM for CMT. On an unmodified Fusion 2.2 board with octal PSRAM enabled, NRF24 must not be enabled because of conflicting GPIO assignments.
+- Revised display support with separate display processing, a shared I²C bus, enhanced visuals, signal strength indication, time-based display control and PIR support.
+- Support for an optional DS3231 real-time clock and external I²C EEPROM for future extensions. The EEPROM is not an automatic settings backup.
+- Improved Wi-Fi and Ethernet management, including connection setup, reconnection, static network configuration and W5500 support.
+- New WireGuard VPN integration and expanded syslog support. Configurable time zones and revised time scheduling.
 
-## 0.8.135 - 2024-08-11
-* translated `/system` #1717
-* added default pin seetings for opendtufusion board
-* fixed ethernet static IP
-* fixed ethernet MAC address read back
+## Installation, updates and diagnostics
 
-## 0.8.134 - 2024-08-10
-* combined Ethernet and WiFi variants - Ethernet is now always included, but needs to be enabled if needed
-* improved statistic data in `/system`
-* redesigned `/system`
+- New partition layout and revised settings storage, including more robust write operations and import/export within the new version.
+- Online updates for Ahoy 0.9 in addition to local firmware uploads, with version detection, progress indication and a redesigned update dialog.
+- On supported hardware and when enabled: inverter firmware updates and grid profile management. Use only matching firmware; grid profiles should be changed only by appropriately qualified electrical professionals.
+- Revised system information with memory, network, radio, MQTT and runtime diagnostics, information about the external RTC and additional system actions.
+- Significantly extended web console with colored messages, log levels, module and text filters including regular expressions, pause, copy and download functions, and improved handling of extensive logs.
 
-## 0.8.133 - 2024-08-10
-* Ethernet variants now support WiFi as fall back / configuration
+## Technical foundations and quality assurance
 
-## 0.8.132 - 2024-08-09
-* fix boot loop once no ePaper is connected #1713, #1714
-* improved refresh routine of ePeper
-* added default pin seetings for opendtufusion board
+- New central data management (DataManager) and aggregation logic as a shared foundation for live views, history, display, MQTT and ZeroExport.
+- Extensively revised component management, timers, background processing and synchronization to improve resource usage and responsiveness.
+- Improved memory management, including PSRAM use, smaller or on-demand buffers, reduced heap fragmentation and revised JSON processing.
+- Updates to core libraries, improved build and factory image generation, CCache support and automated build checks.
+- Expanded automated unit tests for areas including radio communication, data management, inverters, MQTT, HTTP, power meters, ZeroExport and timers; consistent code formatting and CI checks.
 
-## 0.8.131 - 2024-08-08
-* improved refresh routine of ePaper, full refresh each 12h #1107 #1706
+## Accompanying the release
 
-## 0.8.130 - 2024-08-04
-* fix message `ERR_DUPLICATE_INVERTER` #1705, #1700
-* merge PR: Power limit command accelerated #1704
-* merge PR: reduce update cycle of ePaper from 5 to 10 seconds #1706
-* merge PR: small fixes in different files #1711
-* add timestamp to JSON output #1707
-* restart Ahoy using MqTT #1667
+- Modernized Ahoy website with a web flasher for online installation and local factory images, automatic firmware checks, binary version detection, hardware checks and a serial console.
+- Bilingual user documentation with setup assistance, hardware and wiring examples, search and an interactive live demo for exploring Ahoy.
 
-## 0.8.129 - 2024-07-11
-* sort alarms ascending #1471
-* fix alarm counter for first alarm
-* prevent add inverter multiple times #1700
+---
 
-## 0.8.128 - 2024-07-10
-* add environments for 16MB flash size ESP32-S3 aka opendtufusion
-* prevent duplicate alarms, update end time once it is received #1471
-
-## 0.8.127 - 2024-06-21
-* add grid file #1677
-* merge PR: Bugfix Inv delete not working with password protection #1678
-
-## 0.8.126 - 2024-06-12
-* merge PR: Update pubMqtt.h - Bugfix #1673 #1674
-
-## 0.8.125 - 2024-06-09
-* fix ESP8266 compilation
-* merge PR: active_PowerLimit #1663
-
-## 0.8.124 - 2024-06-06
-* improved MqTT `OnMessage` (threadsafe)
-* support of HERF inverters, serial number is converted in Javascript #1425
-* revert buffer size in `RestAPI` for ESP8266 #1650
-
-## 0.8.123 - 2024-05-30
-* fix ESP8266, ESP32 static IP #1643 #1608
-* update MqTT library which enhances stability #1646
-* merge PR: MqTT JSON Payload pro Kanal und total, auswählbar #1541
-* add option to publish MqTT as json
-* publish rssi not on ch0 any more, published on `topic/rssi`
-* add total power to index page (if multiple inverters are configured)
-* show device name in html title #1639
-* update AsyncWebserver library to `3.2.2`
-* add environment name to filename of coredump
-
-## 0.8.122 - 2024-05-23
-* add button for donwloading coredump (ESP32 variants only)
-
-## 0.8.121 - 2024-05-20
-* fix ESP32 factory image generation
-* fix plot of history graph #1635
-
-## 0.8.120 - 2024-05-18
-* fix crash if invalid serial number was set -> inverter will be disabled automatically
-* improved and fixed factory image generation
-* fix HMT-1800-4T number of inputs #1628
-
-## 0.8.119 - 2024-05-17
-* fix reset values at midnight if WiFi isn't available #1620
-* fix typo in English versions
-* add yield day to history graph #1614
-* added script and [instructions](../manual/factory_firmware.md) how to generate factory firmware which includes predefined settings
-* added button for downloading coredump (ESP32 variants only) to `/system`. Once a crash happens the reason can be checked afterwards (even after a reboot)
-* added support of HERF inverters, serial number is converted in Javascript
-* added device name to HTML title
-* added feature to restart Ahoy using MqTT
-* added feature to publish MqTT messages as JSON as well (new setting)
-* add timestamp to JSON output
-* improved communication to inverter
-* improved translation to German
-* improved HTML pages, reduced in size by only including relevant contents depending by chip type
-* improved history graph in WebUI
-* improved network routines
-* improved Wizard
-* improved WebUI by disabling upload and import buttons when no file is selected
-* improved queue, only add new object once they not exist in queue
-* improved MqTT `OnMessage` (threadsafe)
-* improved read of alarms, prevent duplicates, update alarm time if there is an update
-* improved alarms are now sorted in ascending direction
-* improved by prevent add inverter multiple times
-* improved sending active power controll commands
-* improved refresh routine of ePaper, full refresh each 12h
-* redesigned WebUI on `/system`
-* changed MqTT retained flags
-* change MqTT return value of power limit acknowledge from `boolean` to `float`. The value returned is the same as it was set to confirm reception (not the read back value)
-* converted ePaper and Ethernet to hal-SPI
-* combined Ethernet and WiFi variants - Ethernet is now always included, but needs to be enabled if needed
-* changed: Ethernet variants (W5500) now support WiFi as fall back / configuration
-* switch AsyncWebserver library
-* fixed autodiscovery for homeassistant
-* fix reset values functionality
-* fix read back of active power control value, now it has one decimal place
-* fix NTP issues
-* fixed MqTT discovery field `ALARM_MES_ID`
-* fix close button color of modal windows in dark mode
-* fixed calculation of max AC power
-* fixed reset values at midnight if WiFi isn't available
-* fixed HMT-1800-4T number of inputs
-* fix crash if invalid serial number was set -> inverter will be disabled automatically
-* fixed ESP8266, ESP32 static IP
-* fixed ethernet MAC address read back
-* update several libraries to more recent versions
-* removed `yield efficiency` because the inverter already calculates correct
-
-full version log: [Development Log](https://github.com/lumapu/ahoy/blob/development03/src/CHANGES.md)
+Special thanks to all testers and community members whose commitment, patience and personal time have contributed to this release.
