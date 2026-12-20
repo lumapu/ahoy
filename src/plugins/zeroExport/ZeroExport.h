@@ -51,18 +51,18 @@ class ZeroExport : public Component, public ConfigRegistry<ZeroExport_Cfg> {
 
         #if defined(ENABLE_MQTT)
         void setup(SettingZeroExport* cfg, const std::string mqttTopic, PubMqtt* mqtt);
-        #else
+        #endif /*ENABLE_MQTT*/
         void setup(SettingZeroExport* cfg);
-        #endif
         uint32_t loop();
 
+        void setup_cfg(ZeroExport_Cfg& zeCfg);
         void eventAckSetLimit(Inverter* iv);
         void eventAckSetPower(Inverter* iv);
         void eventAckSetReboot(Inverter* iv);
 
         #if defined(ENABLE_MQTT)
         bool onMqttMessage(const std::string& topic, const std::string& payload);
-        #endif
+        #endif /*ENABLE_MQTT*/
 
     private:
         void tickSecond();

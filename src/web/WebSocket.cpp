@@ -297,9 +297,9 @@ void WebSocket::payloadEventZeroExport() {
         JsonArray ivArr = grpObj[F("inverters")].to<JsonArray>();
         grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter* iv) {
             JsonObject ivObj = ivArr.add<JsonObject>();
+            // TODO: implement when site state is implemented
             //            ivObj[F("limit")] = iv->limit;
             ivObj[F("limit")] = 0;
-            // TODO: implement
             return true;
         });
 
@@ -442,12 +442,7 @@ void WebSocket::payloadEventCashflow() {
     this->dependencies.cashflow->forEachCfg([cfgArr](CashflowCfg& cfg) {
         JsonObject cfgObj = cfgArr.add<JsonObject>();
         cfgObj["id"]      = cfg.id;
-        //        cfgObj["state"] = cfg.state;
-        //        cfgObj["mainSwitch"] = cfg.mainSwitch;
-        //        cfgObj["SoC"] = cfg.SoC;
-        //        cfgObj["U"] = cfg.U;
-        //        cfgObj["P"] = cfg.P;
-        // TODO: @trick Cashflow WebSocket payloadEventCashflow not implemented yet
+        // TODO: implement when site state is available
 
         return true;
     });
