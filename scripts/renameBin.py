@@ -23,7 +23,9 @@ def readVersion(defines):
     if missing:
         raise RuntimeError("missing version defines: " + ", ".join(missing))
 
-    versionnumber = ".".join(values[key] for key in required)
+    versionnumber = ".".join(values[key] for key in required[:3])
+    if int(values["VERSION_DEV"]) > 0:
+        versionnumber += "." + values["VERSION_DEV"]
     version = today.strftime("%y%m%d") + "_ahoy_" + versionnumber
 
     return [versionnumber, version]

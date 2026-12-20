@@ -1,15 +1,3 @@
-SETTINGS:
-  en: Settings
-  de: Einstellungen
-  fr: Param&egrave;tres
-  nl: Instellingen
-UNSAVED:
-  en: You have unsaved changes. Consider saving them before leaving this page.
-  de: Es wurden &Auml;nderungen gemacht, die noch nicht gespeichert wurden.
-  fr: Vous avez des modifications non enregistr&eacute;es. Pensez &agrave; les sauvegarder
-    avant de quitter cette page.
-  nl: Je hebt niet-opgeslagen aanpassingen. Overweeg om ze op te slaan voordat je
-    de pagina verlaat.
 UNSAVED_CHANGES:
   en: You have unsaved changes. Do you want to leave without saving them?
   de: '&Auml;nderungen gehen verloren, Seite wirklich verlassen?'
@@ -46,11 +34,6 @@ PWD_UNCHANGED:
   de: unver&auml;ndert
   fr: inchang&eacute;
   nl: ongewijzigd
-SYSTEM_CONFIG:
-  en: System Config
-  de: Systemkonfiguration
-  fr: Configuration du syst&egrave;me
-  nl: Systeemconfiguratie
 DEVICE_NAME:
   en: Device Host Name
   de: Name der DTU
@@ -66,14 +49,6 @@ DARK_MODE:
   de: dunkler Modus
   fr: Mode sombre
   nl: Donkere modus
-DARK_MODE_NOTE:
-  en: (empty browser cache or use CTRL + F5 after reboot to apply this setting)
-  de: (der Browser-Cache muss geleert oder STRG + F5 gedr&uuml;ckt werden, um diese
-    Einstellung zu aktivieren)
-  fr: (videz le cache du navigateur ou utilisez CTRL + F5 apr&egrave;s le red&eacute;marrage
-    pour appliquer ce param&egrave;tre)
-  nl: (leeg browser cache of gebruik CTRL + F5 na het herstarten om deze instellingen
-    toe te passen)
 REGION:
   en: Region
   de: Region
@@ -120,11 +95,6 @@ CUSTOM_LINK_TEXT:
   de: Beschriftung des Links
   fr: Texte du lien personnalis&eacute;
   nl: Aangepaste link tekst
-PINOUT_CONFIG:
-  en: Pinout Configuration
-  de: Anschlusseinstellungen
-  fr: Configuration du brochage
-  nl: Pinout Configuratie
 RADIO:
   en: Radio
   de: Funkmodul
@@ -145,11 +115,6 @@ DTU:
   de: DTU / Wechselrichter
   fr: DTU / Onduleur
   nl: DTU / Omvormer
-LOG_PRINT_INVERTER_DATA:
-  en: print inverter data
-  de: Inverterwerte ausgeben
-  fr: imprimer les donn&eacute;es de l&#39;onduleur
-  nl: print omvormer data
 LOG_SERIAL_DEBUG:
   en: Serial Debug
   de: Entwicklerinformationen ausgeben
@@ -175,23 +140,6 @@ BTN_SEL_LOG_MODULES_STARTUP:
   de: Module selektieren
   fr: S&eacute;lectionner les modules
   nl: Modules selecteren
-FUNCTION_FILTER:
-  en: Filter by Function
-  de: nach Funktion filtern
-  fr: Filtrer par fonction
-  nl: Filter op Functie
-BTN_FILTER:
-  en: configure
-  de: konfigurieren
-  fr: configurer
-  nl: configureren
-SERIAL_FILTER_NOTE:
-  en: check which function should be logged in the level 'info', 'debug' and 'verbose'
-  de: ausw&auml;hlen, welche Funktion in den Stufen 'info', 'debug' und 'verbose'
-    loggen soll
-  fr: v&eacute;rifiez quelle fonction doit être enregistr&eacute;e au niveau 'info',
-    'debug' et 'verbose'
-  nl: Check welke functies gelogged moet worden in de levels 'info', 'debug' and 'verbose'
 SYSSERVER:
   en: Syslog Server
   de: Syslog Server
@@ -222,26 +170,11 @@ LOG_SYSSERVER_HOSTNAME_HINT:
   de: leer lassen, um den DTU-Hostnamen zu verwenden
   fr: laisser vide pour utiliser le nom d'h&ocirc;te DTU
   nl: leeg laten om de DTU-hostnaam te gebruiken
-NETWORK:
-  en: Network
-  de: Netzwerk
-  fr: 'R&eacute;seau'
-  nl: Netwerk
 AP_PWD:
   en: 'Access Point Password (min. length: 8)'
   de: 'Access Point Passwort (min. L&auml;nge: 8 Zeichen)'
   fr: 'Mot de passe du point d&#39;acc&egrave;s (longueur min.: 8)'
   nl: 'Access Point Wachtwoord (min. lengte: 8)'
-SEARCH_NETWORKS:
-  en: Search Networks
-  de: Netzwerke suchen
-  fr: Recherche de r&eacute;seaux
-  nl: Netwerken zoeken
-SCAN_WIFI:
-  en: scan for WiFi networks
-  de: nach WiFi Netzwerken suchen
-  fr: rechercher des r&eacute;seaux WiFi
-  nl: zoeken naar WiFi-netwerken
 SSID_HIDDEN:
   en: SSID is hidden
   de: SSID ist versteckt
@@ -257,15 +190,6 @@ STATIC_IP:
   de: Statische IP
   fr: IP statique
   nl: Statisch IP
-NETWORK_HINT_BLANK:
-  en: 'Leave fields blank for DHCP<br/>The following fields are parsed in this format:
-    192.168.4.1'
-  de: 'Felder leer lassen um in den DHCP Modus zu wechseln.<br/>Das Format der IP
-    Adressen ist: 192.168.4.1'
-  fr: 'Laissez les champs vides pour DHCP<br/>Les champs suivants sont analys&eacute;s
-    dans ce format: 192.168.4.1'
-  nl: 'Laat velden leeg voor DHCP<br/>De volgende velden worden in dit formaat doorgestuurd:
-    192.168.4.1'
 IP_ADDRESS:
   en: IP Address
   de: IP Adresse
@@ -296,12 +220,6 @@ DELETE_PASSWORD:
   de: Administratorpasswort l&ouml;schen
   fr: Supprimer le mot de passe administrateur
   nl: Admin Wachtwoord verwijderen
-PROTECTION_NOTE:
-  en: Select pages which should be protected by password
-  de: Ausw&auml;hlen, welche Bereiche passwortgesch&uuml;tzt werden sollen
-  fr: S&eacute;lectionnez les pages qui doivent &ecirc;tre prot&eacute;g&eacute;es
-    par mot de passe
-  nl: Pagina's selecteren die met wachtwoord beveiligd moeten worden
 INVERTER:
   en: List of inverters
   de: Liste der Wechselrichter
@@ -322,11 +240,6 @@ INV_RESET_MINUTE:
   de: Werte zur&uuml;cksetzen Minute
   fr: R&eacute;initialiser les valeurs minutes
   nl: reset waardes minuut
-INV_START_WITHOUT_TIME:
-  en: Start without time sync (useful in AP-Only-Mode)
-  de: Kommunikation starten ohne g&uuml;ltige Zeit (sinnvoll im AP Modus)
-  fr: D&eacute;marrer sans synchronisation temporelle (utile en mode AP-Only)
-  nl: Start zonder tijdsynchronisatie (nuttig in AP-modus)
 INV_READ_GRID_PROFILE:
   en: Read Grid Profile
   de: Grid-Profil auslesen
@@ -348,26 +261,6 @@ NTP_INTERVAL:
   de: NTP Intervall (in Minuten, min. 5 Minuten)
   fr: Intervalle NTP (en minutes, min. 5 minutes)
   nl: NTP Interval (in minuten, min. 5 minuten)
-NTP_SET_SYS_TIME:
-  en: set system time
-  de: Systemzeit setzen
-  fr: r&eacute;gler l'heure du syst&egrave;me
-  nl: Zet systeem tijd
-BTN_FROM_BROWSER:
-  en: from browser
-  de: vom Browser &uuml;bernehmen
-  fr: depuis le navigateur
-  nl: Van browser
-BTN_SYNC_NTP:
-  en: sync NTP
-  de: NTP synchronisieren
-  fr: synchroniser NTP
-  nl: sync NTP
-NTP_SYS_TIME:
-  en: System Time
-  de: Systemzeit
-  fr: Heure syst&egrave;me
-  nl: Systeemtijd
 SUNRISE_SUNSET:
   en: Sunrise & Sunset
   de: Sonnenaufgang & -untergang
@@ -398,36 +291,11 @@ MQTT_ENABLE:
   de: aktivieren
   fr: activer
   nl: inschakelen
-MQTT_USER:
-  en: Username (optional)
-  de: Benutzername (optional)
-  fr: Nom d'utilisateur (facultatif)
-  nl: Gebruikersnaam (optioneel)
-MQTT_PASSWORD:
-  en: Password (optional)
-  de: Passwort (optional)
-  fr: Mot de passe (facultatif)
-  nl: Wachtwoord (optioneel)
 MQTT_JSON:
   en: Payload as JSON
   de: Ausgabe als JSON
   fr: Charge utile en JSON
   nl: Payload als JSON
-MQTT_NOTE:
-  en: 'Send Inverter data in a fixed interval, even if there is no change. A value
-    of ''0'' disables the fixed interval. The data is published once it was successfully
-    received from inverter. (default: 0)'
-  de: 'Wechselrichterdaten in fixem Intervall schicken, auch wenn es keine &Auml;nderung
-    gab. Ein Wert von ''0'' deaktiviert das fixe Intervall, die Wechselrichterdaten
-    werden &uuml;bertragen, sobald neue zur Verf&uuml;gung stehen. (Standard: 0)'
-  fr: 'Envoyez les donn&eacute;es de l&#39;onduleur &agrave; intervalle fixe, m&ecirc;me
-    s''il n''y a aucun changement. Une valeur de &laquo; 0 &raquo; d&eacute;sactive
-    l''intervalle fixe. Les donn&eacute;es sont publi&eacute;es une fois qu''elles
-    ont &eacute;t&eacute; re&ccedil;ues avec succ&egrave;s de l''onduleur. (par d&eacute;faut :
-    0)'
-  nl: 'Verzend omvormer data met een vaste interval, zelfs als er geen verandering
-    is. Een waarde van ''0'' schakelt de vaste interval uit. De data wordt gepubliceerd
-    als het succesvol ontvangen wordt van de omvormer. (default: 0)'
 RETAIN:
   en: enable retain flag
   de: '''Retain Flag'' aktivieren'
@@ -468,16 +336,6 @@ DISP_LUMINANCE:
   de: Helligkeit
   fr: Intensité Lumineuse
   nl: Helderheid
-DISP_PINOUT:
-  en: Pinout
-  de: Anschlusseinstellungen
-  fr: Brochage
-  nl: Pinout
-GRAPH_OPTIONS:
-  en: Graph options
-  de: Graph Einstellungen
-  fr: Options du graphique
-  nl: Grafiekopties
 GRAPH_SHOW_RATIO:
   en: Graph show ratio (0-100%)
   de: Graph Anzeigeverh&auml;ltnis (0-100%)
@@ -528,11 +386,6 @@ BTN_SEND:
   de: senden
   fr: envoyer
   nl: verzenden
-BTN_REBOOT_SUCCESSFUL_SAVE:
-  en: Reboot device after successful save
-  de: Nach erfolgreichem Speichern AhoyDTU neu starten
-  fr: Red&eacute;marrez l'appareil apr&egrave;s une sauvegarde r&eacute;ussie
-  nl: Herstart apparaat na succesvol opslaan
 FACTORY_RESET:
   en: Factory Reset
   de: Werkseinstellungen
@@ -623,21 +476,11 @@ BTN_EXPORT:
   de: Einstellungen exportieren (JSON Datei)
   fr: Param&egrave;tres d'exportation (fichier JSON)
   nl: Instellingen exporteren (JSON file)
-EXPORT_NOTE:
-  en: (only values, passwords will be skipped!)
-  de: (nur Werte, Passw&ouml;rter werden nicht mit exportiert!)
-  fr: (uniquement les valeurs, les mots de passe seront ignor&eacute;s!)
-  nl: (alleen waardes, wachtwoorden worden overgeslagen!)
 PIN_OFF:
   en: off / default
   de: aus / Standard
   fr: d&eacute;sactiv&eacute; / par d&eacute;faut
   nl: uit / standaard
-PIN_NO_IRQ:
-  en: no IRQ!
-  de: kein Interrupt!
-  fr: pas d'IRQ !
-  nl: geen IRQ!
 PIN_INPUT_ONLY:
   en: in only
   de: nur Eingang
@@ -648,11 +491,6 @@ PIN_DONT_USE:
   de: nicht benutzen
   fr: NE PAS UTILISER
   nl: NIET GEBRUIKEN
-PIN_NOT_AVAIL:
-  en: not available
-  de: nicht verf&uuml;gbar
-  fr: pas disponible
-  nl: niet beschikbaar
 PIN_RECOMMENDED:
   en: recommended
   de: empfohlen
@@ -668,51 +506,11 @@ PIN_HIGH_ACTIVE:
   de: high aktiv
   fr: hautement actif
   nl: hoog actief
-NETWORK_SCANNING:
-  en: scanning ...
-  de: suche ...
-  fr: recherche...
-  nl: scannen ...
-ERROR:
-  en: 'Error:'
-  de: 'Fehler:'
-  fr: 'Erreur:'
-  nl: 'Fout:'
-NTP_COMMAND_EXE:
-  en: command executed, set new time ...
-  de: Befehl ausgef&uuml;hrt, setze neue Zeit ...
-  fr: commande ex&eacute;cut&eacute;e, d&eacute;finir une nouvelle heure...
-  nl: opdracht uitgevoerd, zet nieuwe tijd ...
-NTP_SYNCED_AT:
-  en: synced at
-  de: synchronisiert um
-  fr: synchronis&eacute; &agrave;
-  nl: synced om
-NTP_DIFF:
-  en: difference
-  de: Unterschied
-  fr: diff&eacute;rence
-  nl: verschil
-MQTT_EXE:
-  en: command executed
-  de: Befehl ausgef&uuml;hrt
-  fr: commande ex&eacute;cut&eacute;e
-  nl: opdracht uitgevoerd
 IMPORT_UPLOAD_STARTED:
   en: upload settings
   de: lade Einstellungen hoch
   fr: param&egrave;tres de t&eacute;l&eacute;chargement
   nl: instellingen uploaden
-INV_EDIT:
-  en: Edit
-  de: Bearbeiten
-  fr: Modifier
-  nl: Bewerken
-INV_DELETE:
-  en: Delete
-  de: L&ouml;schen
-  fr: Supprimer
-  nl: Verwijderen
 NRF_NOT_AVAIL:
   en: NRF Radio not configured
   de: NRF Funkmodul nicht konfiguriert
@@ -793,16 +591,6 @@ INV_ENCRYPTION:
   de: Verschlüsseltes Wechselrichter-Protokoll
   fr: Protocole onduleur chiffré
   nl: Versleuteld omvormerprotocol
-INV_ENCRYPTION_OFF:
-  en: Off (legacy)
-  de: Aus (Legacy)
-  fr: Désactivé (legacy)
-  nl: Uit (legacy)
-INV_ENCRYPTION_ON:
-  en: On (encrypted)
-  de: Ein (verschlüsselt)
-  fr: Activé (chiffré)
-  nl: Aan (versleuteld)
 INV_RESTART_AT_MIDNIGHT:
   en: Restart Inverter at Midnight
   de: Wechselrichter um Mitternacht neustarten
@@ -833,21 +621,6 @@ INV_EDIT_MODAL:
   de: Wechselrichter editieren
   fr: Modifier l'onduleur
   nl: Omvormer bewerken
-INV_DELETE_SURE:
-  en: do you really want to delete inverter?
-  de: Willst du den Wechselrichter wirklich l&ouml;schen?
-  fr: voulez-vous vraiment supprimer l&#39;onduleur&nbsp;?
-  nl: wil je de omvormer echt verwijderen?
-BTN_YES:
-  en: 'yes'
-  de: ja
-  fr: Oui
-  nl: ja
-INV_DELETE_MODAL:
-  en: Delete inverter
-  de: 'Wechselrichter l&ouml;schen '
-  fr: Supprimer l'onduleur
-  nl: Omvormer verwijderen
 NTP_MINUTES:
   en: minutes
   de: Minuten
@@ -928,16 +701,6 @@ DISP_SCREENSAVER:
   de: Bildschirmschoner (nur OLED)
   fr: '&eacute;conomiseur d''&eacute;cran (OLED uniquement)'
   nl: Screensaver (alleen OLED)
-NETWORK_PLEASE_SELECT:
-  en: please select network
-  de: bitte Netzwerk ausw&auml;hlen
-  fr: veuillez s&eacute;lectionner le r&eacute;seau
-  nl: Selecteer netwerk
-NO_NETWORK_FOUND:
-  en: no network found
-  de: kein Netzwerk gefunden
-  fr: aucun r&eacute;seau trouv&eacute;
-  nl: geen netwerk gevonden
 I2C:
   en: I2C
   de: I2C
@@ -1048,26 +811,6 @@ PM_CFGS:
   de: Leistungsmesser Konfigurationen
   fr: Configurations du wattm&egrave;tre
   nl: Vermogen meter configuraties
-PM_CFG_TAB_GENERAL:
-  en: General
-  de: Allgemein
-  fr: G&eacute;n&eacute;ral
-  nl: Algemeen
-PM_CFG_TAB_PROPERTIES:
-  en: Properties
-  de: Eigenschaften
-  fr: Propri&eacute;t&eacute;s
-  nl: Eigenschappen
-PM_POWERMETER_MODAL_TAB_PROPERTIES_TARGET:
-  en: Target
-  de: Ziel
-  fr: Cible
-  nl: Doel
-PM_CFG_ID:
-  en: Id
-  de: Id
-  fr: Identifiant
-  nl: Id
 PM_CFG_NAME:
   en: Name
   de: Name
@@ -1108,36 +851,6 @@ PM_CFG_SCRIPT_ID:
   de: Script ID
   fr: Script ID
   nl: Script ID
-PM_CFG_JSONPATHPOWERSUM:
-  en: JSON Path power summary
-  de: JSON Pfad Leistung Gesamt
-  fr: R&eacute;sum&eacute; de la puissance du chemin JSON
-  nl: JSON Path power sumary
-PM_CFG_JSONPATHPOWERL1:
-  en: JSON Path power phase 1
-  de: JSON Pfad Leistung L1
-  fr: Phase d'alimentation 1 du chemin JSON
-  nl: JSON Path power phase 1
-PM_CFG_JSONPATHPOWERL2:
-  en: JSON Path power phase 2
-  de: JSON Pfad Leistung L2
-  fr: Phase d'alimentation du chemin JSON 2
-  nl: JSON Path power phase 2
-PM_CFG_JSONPATHPOWERL3:
-  en: JSON Path Power Phase 3
-  de: JSON Pfad Leistung L3
-  fr: Phase d'alimentation du chemin JSON 3
-  nl: JSON Path Vermogen Phase 3
-PM_CFG_JSONPATHCONSUM:
-  en: JSON Path energy consum
-  de: JSON Pfad Energie bezogen
-  fr: Consommation d'&eacute;nergie du chemin JSON
-  nl: JSON Path energy consum
-PM_CFG_JSONPATHDELIVER:
-  en: JSON Path energy deliver
-  de: JSON Pfad Energie geliefert
-  fr: Chemin JSON de la livraison d'&eacute;nergie
-  nl: JSON Path energy deliver
 PM_CFG_USER:
   en: Username
   de: Benutzername
@@ -1203,11 +916,6 @@ BAT_CFG_TAB_PROPERTIES:
   de: Eigenschaften
   fr: Propri&eacute;t&eacute;s
   nl: Eigenschappen
-BAT_CFG_ID:
-  en: Id
-  de: Id
-  fr: Identifiant
-  nl: Id
 BAT_CFG_ENABLED:
   en: Enabled
   de: Aktiviert
@@ -1293,11 +1001,6 @@ FO_CFGS:
   de: Prognose Konfigurationen
   fr: Configurations de pr&eacute;visions
   nl: Voorspelling configuraties
-FO_CFG_ID:
-  en: Id
-  de: Id
-  fr: Identifiant
-  nl: Id
 FO_CFG_TAB_GENERAL:
   en: General
   de: Allgemein
@@ -1438,26 +1141,6 @@ FO_LOG_OVER_MQTT:
   de: Log in MQTT
   fr: Connectez-vous &agrave; MQTT
   nl: Log over MQTT
-xPM_LOG_OVER_WEBSERIAL:
-  en: Log over Webserial
-  de: Log in Webserial
-  fr: Connectez-vous au site Webserial
-  nl: Log over webconsole
-xPM_LOG_OVER_MQTT:
-  en: Log over MQTT
-  de: Log in MQTT
-  fr: Connectez-vous &agrave; MQTT
-  nl: Log over MQTT
-xPM_DEBUG:
-  en: Debug
-  de: Debug
-  fr: D&eacute;boguer
-  nl: Debug
-xPM_MQTT_SEND_DATA:
-  en: Send Data over MQTT
-  de: Sende Daten über MQTT
-  fr: Envoyer des donn&eacute;es via MQTT
-  nl: Gegevens via MQTT verzenden
 CF:
   en: Cashflow
   de: Cashflow
@@ -1468,41 +1151,16 @@ CF_CFGS:
   de: Cashflow Konfigurationen
   fr: Configurations de tr&eacute;sorerie
   nl: Cashflow configuraties
-CF_CFG_TAB_GENERAL:
-  en: General
-  de: Allgemein
-  fr: G&eacute;n&eacute;ral
-  nl: Algemeen
-CF_CFG_TAB_PROPERTIES:
-  en: Properties
-  de: Eigenschaften
-  fr: Propri&eacute;t&eacute;s
-  nl: Eigenschappen
-CF_CFG_ID:
-  en: Id
-  de: Id
-  fr: Identifiant
-  nl: Id
 CF_CFG_NAME:
   en: Name
   de: Name
   fr: Nom
   nl: Naam
-CF_CFG_ENABLED:
-  en: Enabled
-  de: Aktiviert
-  fr: Activ&eacute;
-  nl: Ingeschakeld
 CF_BTN_CFG_ADD:
   en: 'add cashflow '
   de: Cashflow hinzuf&uuml;gen
   fr: ajouter des flux de tr&eacute;sorerie
   nl: Cashflow toevoegen
-CF_BTN_CFG_EDIT:
-  en: Edit
-  de: Bearbeiten
-  fr: Modifier
-  nl: Bewerken
 CF_ENABLED:
   en: Enabled
   de: Aktiviert
@@ -1528,11 +1186,6 @@ BTN_SAVE:
   de: Speichern
   fr: Sauvegarder
   nl: Opslaan
-BTN_DEL:
-  en: Delete
-  de: Löschen
-  fr: Supprimer
-  nl: Verwijderen
 CON:
   en: Consumer
   de: Verbraucher
@@ -1593,11 +1246,6 @@ CON_CFG_TAB_PROPERTIES_SET:
   de: Eigenschaften Steuern
   fr: Ensemble de propri&eacute;t&eacute;s
   nl: Eigenschappen set
-CON_CFG_ID:
-  en: Id
-  de: Id
-  fr: Identifiant
-  nl: Id
 CON_CFG_NAME:
   en: Name
   de: Name
@@ -1688,16 +1336,6 @@ CON_CFG_VARPERCENT:
   de: Variable Prozent
   fr: Pourcentage variable
   nl: Variabele percentage
-xCON_CFG_USER:
-  en: Username (optional)
-  de: Benutzername (optional)
-  fr: Nom d'utilisateur (facultatif)
-  nl: Gebruikersnaam (optioneel)
-xCON_CFG_PASS:
-  en: Password (optional)
-  de: Passwort (optional)
-  fr: Mot de passe (facultatif)
-  nl: Wachtwoord (optioneel)
 CON_BTN_CFG_ADD:
   en: 'add consumer '
   de: Verbraucher hinzuf&uuml;gen
@@ -1828,11 +1466,6 @@ ZE_CFG_TAB_IV_NAME:
   de: Name
   fr: Nom
   nl: Naam
-ZE_CFG_TAB_IV_PROPERTIES:
-  en: Attributes
-  de: Eigenschaften
-  fr: Attributs
-  nl: Eigenschappen
 ZE_CFG_TAB_IV_POWERMIN:
   en: Power (Min)
   de: Leistung (Min)
@@ -1853,16 +1486,6 @@ ZE_CFG_TAB_IV_PMTARGET:
   de: Ziel
   fr: Cible
   nl: Doel
-ZE_CFG_TAB_IV_NEWVALUES:
-  en: New Values
-  de: Neue Messwerte
-  fr: Nouvelles valeurs
-  nl: Nieuwe waardes
-ZE_CFG_TAB_IV_PMFUNCTION:
-  en: Function
-  de: Funktion
-  fr: Fonction
-  nl: Functie
 ZE_CFG_TAB_IV_BAT_ENABLED:
   en: Battery enabled
   de: Batterie eingeschaltet
@@ -2133,12 +1756,6 @@ ZE_HELP_PM_ID:
   en: 'Selects the enabled power meter used for grid power measurements.'
   fr: 'Sélectionne le compteur actif utilisé pour la puissance réseau.'
   nl: 'Kiest de ingeschakelde meter voor het netvermogen.'
-
-ZE_HELP_PM_TARGET:
-  de: 'Wählt Summenleistung oder eine einzelne Phase L1, L2 oder L3 als Regelgröße.'
-  en: 'Selects total power or a single phase L1, L2 or L3 for control.'
-  fr: 'Sélectionne la puissance totale ou une phase L1, L2 ou L3.'
-  nl: 'Kiest totaalvermogen of een fase L1, L2 of L3.'
 
 ZE_HELP_PM_VALUES:
   de: 'Anzahl der eingehenden Powermeter-Werte (1–5), die vor der nächsten Auswertung gesammelt werden.'

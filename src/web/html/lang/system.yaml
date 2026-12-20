@@ -363,16 +363,6 @@ NEXT_TRIGGER:
   de: n&auml;chste Ausf&uuml;hrung
   fr: prochain d&eacute;clencheur
   nl: volgende trigger
-RELOAD_VALUE:
-  en: auto reload value
-  de: auto. Auffrischung
-  fr: valeur de rechargement automatique
-  nl: auto reload waarde
-NO_RELOAD:
-  en: no reload
-  de: falsch
-  fr: pas de rechargement
-  nl: niet herladen
 RESET_RTC_MEM:
   en: Erase RTC memory
   de: RTC-Speicher l&ouml;schen

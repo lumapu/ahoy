@@ -63,7 +63,7 @@ def load_platformio_config():
 def collect_defines():
     defines = set()
 
-    # -------- CPPDEFINES (wenn vorhanden)
+    # -------- CPPDEFINES (if present)
     cppdefines = env.get("CPPDEFINES", [])
     for d in cppdefines:
         if isinstance(d, tuple):
@@ -72,7 +72,7 @@ def collect_defines():
         else:
             defines.add(str(d).strip())
 
-    # -------- BUILD_FLAGS parsen
+    # -------- parse BUILD_FLAGS
     raw = env.get("BUILD_FLAGS", [])
     if isinstance(raw, str):
         raw = raw.split()
@@ -276,7 +276,9 @@ def read_version(path, full=False):
     v_patch = patch.group(1) if patch else "0"
     v_dev = dev.group(1) if dev else "0"
 
-    version_parts = [v_major, v_minor, v_patch, v_dev]
+    version_parts = [v_major, v_minor, v_patch]
+    if int(v_dev) > 0:
+        version_parts.append(v_dev)
     version_core = ".".join(version_parts)
 
     if full:
@@ -375,35 +377,44 @@ def process_html_translations(html_file_path, lib_deps, target_lang="en"):
 
     return translated_html
 
-def html_parts(file, lib_deps):
+
+INCLUDE_PATTERN = re.compile(r"include\(\"(.*?)\"\)|\<include\ssrc\=\"(.*)\"\s\/\>")
+
+
+def resolve_includes(file, stack=()):
+    # Return the lines of "file" with all includes expanded recursively.
+    # "stack" holds the include chain and guards against include cycles.
+    key = os.path.normpath(file)
+    if key in stack:
+        return [f"🛑 [ERROR]: include cycle detected at '{file}'\n"]
+    stack = stack + (key,)
+
     with open(file, "r", encoding="utf-8") as f:
         lines = f.readlines()
 
-
-    processed_lines = []
-    placeholder_pattern = re.compile(r"include\(\"(.*?)\"\)|\<include\ssrc\=\"(.*)\"\s\/\>")
-
+    resolved = []
     for line in lines:
-        match = placeholder_pattern.search(line)
+        match = INCLUDE_PATTERN.search(line)
+        if not match:
+            resolved.append(line)
+            continue
 
-        if match:
-            include_path = match.group(1) or match.group(2)
-            print(f"include path: {include_path}")
-            if os.path.exists(include_path):
-                with open(include_path, "r", encoding="utf-8") as inc_f:
-                    inc_lines = inc_f.readlines()
-                    if inc_lines and not inc_lines[-1].endswith("\n"):
-                        inc_lines[-1] += "\n"
+        include_path = match.group(1) or match.group(2)
+        print(f"include path: {include_path}")
+        if not os.path.exists(include_path):
+            resolved.append(f"🛑 [ERROR]: include '{include_path}' not found\n")
+            continue
 
-                    processed_lines.extend(inc_lines)
-            else:
-                processed_lines.append(
-                    f"🛑 [ERROR]: include '{include_path}' not found\n"
-                )
-        else:
-            processed_lines.append(line)
+        inc_lines = resolve_includes(include_path, stack)
+        if inc_lines and not inc_lines[-1].endswith("\n"):
+            inc_lines[-1] += "\n"
+        resolved.extend(inc_lines)
 
-    content = "".join(processed_lines)
+    return resolved
+
+
+def html_parts(file, lib_deps):
+    content = "".join(resolve_includes(file))
 
     version_str = read_version(pathVersion)
     git_link = f'<a target="_blank" href="https://github.com/lumapu/ahoy/commits/{get_git_sha()}">{get_git_sha()} :: {version_str}</a>'
@@ -479,8 +490,12 @@ PLACEHOLDER = re.compile(r"\{#([A-Z0-9_]+)\}")
 
 
 def multilingual_assets(files, build_flags, lib_deps):
-    # ID order depends on the templates and feature flags only. Translation-only
-    # changes keep the schema, common resources and other languages stable.
+    # ID order depends on the templates only. Pass 1 scans every template with
+    # all includes resolved but BEFORE the preprocessor runs, so placeholders in
+    # inactive sections (disabled by defines) get an ID as well. IDs and
+    # dictionaries are therefore identical for every feature flag combination.
+    # Translation-only changes keep the schema, common resources and other
+    # languages stable.
     entries = {}
     catalogs = {
         path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -488,26 +503,45 @@ def multilingual_assets(files, build_flags, lib_deps):
     }
     general = catalogs["general"]
     assets = {}
+
+    def entry_for(path, key):
+        # Resolve the catalog entry (scope, key) of a placeholder. A file-specific
+        # translation wins over the general one. None if there is no English text.
+        specific = catalogs.get(path.stem, {})
+        if key in specific:
+            scope, values = path.stem, specific
+        else:
+            scope, values = "general", general
+        if key not in values or "en" not in values[key]:
+            return None
+        return scope, key
+
+    # Pass 1: resolve includes and register the placeholders of ALL sources
+    sources = {}
     for file in files:
         path = Path(file)
         if path.suffix not in (".html", ".js"):
             assets[file] = prepare_asset(file, build_flags, lib_deps, "en")
             continue
-        else:
-            #only for warnings and errors of missing / old translations
-            prepare_asset(file, build_flags, lib_deps, "en")
 
-        content = html_parts(file, lib_deps)
-        content = "".join(prepro_conv(content.splitlines(keepends=True), build_flags))
-        specific = catalogs.get(path.stem, {})
+        # only for warnings and errors of missing / old translations
+        prepare_asset(file, build_flags, lib_deps, "en")
+
+        sources[file] = html_parts(file, lib_deps)
+        for match in PLACEHOLDER.finditer(sources[file]):
+            entry = entry_for(path, match[1])
+            if entry is not None:
+                entries.setdefault(entry, len(entries))
+
+    # Pass 2: apply the preprocessor and replace the placeholders by their IDs
+    for file, raw in sources.items():
+        path = Path(file)
+        content = "".join(prepro_conv(raw.splitlines(keepends=True), build_flags))
 
         def marker(match):
-            key = match[1]
-            scope = path.stem if key in specific else "general"
-            values = specific if key in specific else general
-            if key not in values or "en" not in values[key]:
+            entry = entry_for(path, match[1])
+            if entry is None:
                 return match[0]
-            entry = (scope, key)
             return f"@{{{entries.setdefault(entry, len(entries))}}}@"
 
         assets[file] = PLACEHOLDER.sub(marker, content).encode("utf-8")

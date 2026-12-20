@@ -19,7 +19,11 @@
     #define STRINGIFY(x) #x
     #define TOSTRING(x) STRINGIFY(x)
 
-    #define VERSION_STRING                                                                                             \
-        TOSTRING(VERSION_MAJOR) "." TOSTRING(VERSION_MINOR) "." TOSTRING(VERSION_PATCH) "." TOSTRING(VERSION_DEV)
+    #if VERSION_DEV > 0
+        #define VERSION_STRING                                                                                         \
+            TOSTRING(VERSION_MAJOR) "." TOSTRING(VERSION_MINOR) "." TOSTRING(VERSION_PATCH) "." TOSTRING(VERSION_DEV)
+    #else
+        #define VERSION_STRING TOSTRING(VERSION_MAJOR) "." TOSTRING(VERSION_MINOR) "." TOSTRING(VERSION_PATCH)
+    #endif
 
 #endif /*__VERSION_HPP__*/

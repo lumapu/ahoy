@@ -63,31 +63,11 @@ CANCEL:
   de: abbrechen
   fr: Annuler
   nl: annuleren
-INSTALL_UPDATE:
-  en: Installing Update
-  de: Update wird installiert
-  fr: Installation de la mise &agrave; jour
-  nl: Update aan het installeren
 WAIT_BACK_ONLINE:
   en: wait until Ahoy is back online
   de: Warte, bis Ahoy wieder verbunden ist
   fr: attendez qu'Ahoy soit de nouveau en ligne
   nl: Wacht tot Ahoy weer online is
-SUCCESS:
-  en: success
-  de: erfolgreich
-  fr: succ&egrave;s
-  nl: succes
-FAIL:
-  en: fail
-  de: fehlgeschlagen
-  fr: '&eacute;chec'
-  nl: mislukt
-FAILED_TO_LOAD_PROFILES:
-  en: Failed to load grid profiles
-  de: Laden der Grid-Profile fehlgeschlagen
-  fr: Impossible de charger les profils r&eacute;seau
-  nl: Laden van netprofielen mislukt
 GRID_PROFILE_UPDATE:
   en: Grid Profile change
   de: Grid-Profil wechseln
@@ -118,21 +98,6 @@ INV_GRID_PROFILE_APPLY:
   de: Profil anwenden
   fr: Appliquer le profil
   nl: Profiel toepassen
-GRID_PROFILE_CONFIRM:
-  en: Confirmation
-  de: Best&auml;tigung
-  fr: Confirmation
-  nl: Bevestiging
-GRID_INVERTER_TO_UPDATE:
-  en: Update inverter
-  de: Wechselrichter
-  fr: Mettre &agrave; jour l&#39;onduleur
-  nl: Omvormer bijwerken
-GRID_TO:
-  en: to
-  de: auf
-  fr: vers
-  nl: naar
 GRID_CONFIRM:
   en: Confirm
   de: Best&auml;tigen
@@ -168,11 +133,6 @@ IV_FW_TITLE:
   de: Wechselrichter-Firmware aktualisieren
   fr: Mise &agrave; jour du firmware de l'onduleur
   nl: Omvormer firmware-update
-IV_FW_PAGE_TITLE:
-  en: Settings - Inverter - Firmware Update
-  de: Einstellungen - Wechselrichter - Firmwareupdate
-  fr: Param&egrave;tres - Onduleur - Mise &agrave; jour firmware
-  nl: Instellingen - Omvormer - Firmware-update
 IV_FW_WARNING:
   en: Do not interrupt power to the inverter or DTU during the update. A wrong but formally valid firmware cannot automatically
     be detected as the wrong model by the Intel HEX check.
@@ -202,11 +162,6 @@ IV_FW_TARGET:
   de: Zielger&auml;t
   fr: Appareil cible
   nl: Doelapparaat
-IV_FW_INVERTER:
-  en: Inverter
-  de: Wechselrichter
-  fr: Onduleur
-  nl: Omvormer
 IV_FW_FILE:
   en: Firmware file
   de: Firmware-Datei
@@ -308,11 +263,6 @@ IV_FW_UPDATE_PATH:
   de: Updatepfad
   fr: Chemin de mise &agrave; jour
   nl: Updatepad
-IV_FW_NO_SUPPORTED_INVERTER:
-  en: No supported inverter
-  de: Kein unterst&uuml;tzter Inverter
-  fr: Aucun onduleur pris en charge
-  nl: Geen ondersteunde omvormer
 IV_FW_FILE_SELECTED:
   en: File selected, not uploaded yet.
   de: Datei gew&auml;hlt, noch nicht hochgeladen.
@@ -453,16 +403,6 @@ IV_FW_PSRAM_ALLOC_FAILED:
   de: Schreiben der Inverter-Firmware in den Firmware-Speicher fehlgeschlagen
   fr: "&Eacute;chec de l'&eacute;criture du firmware de l'onduleur dans le stockage"
   nl: Schrijven van de omvormerfirmware naar de firmwareopslag is mislukt
-IV_FW_FREE:
-  en: free
-  de: frei
-  fr: libre
-  nl: vrij
-IV_FW_RESERVED:
-  en: reserved for upload
-  de: f&uuml;r Upload reserviert
-  fr: r&eacute;serv&eacute;e au t&eacute;l&eacute;chargement
-  nl: gereserveerd voor upload
 IV_FW_TRY:
   en: try
   de: Versuch

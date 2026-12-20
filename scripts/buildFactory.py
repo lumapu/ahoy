@@ -28,7 +28,9 @@ def copyFactoryArtifact(env):
     except Exception:
         sha = "0000000"
 
-    version = ".".join(values[key] for key in required)
+    version = ".".join(values[key] for key in required[:3])
+    if int(values["VERSION_DEV"]) > 0:
+        version += "." + values["VERSION_DEV"]
     name = date.today().strftime("%y%m%d") + "_ahoy_" + version + "_" + sha + "_" + env["PIOENV"] + ".bin"
     source = Path(".pio/build") / env["PIOENV"] / "firmware.factory.bin"
     target = Path(".pio") / name

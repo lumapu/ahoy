@@ -3,11 +3,6 @@ CF_CFG_NAME:
   de: Name
   fr: Nom
   nl: Naam
-CF_CFG_ENABLED:
-  en: Enabled
-  de: Aktiviert
-  fr: Activ&eacute;
-  nl: Ingeschakeld
 CF_CFG_POWER:
   en: Power
   de: Leistung
