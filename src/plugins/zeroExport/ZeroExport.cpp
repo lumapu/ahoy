@@ -486,7 +486,7 @@ void ZeroExport::tickSecond() {
 
                             Inverter* iv = this->sys->findInverterById(zeCfgInv->getId());
                             if (nullptr == iv)
-                                return; // skip when inverter not found
+                                return true; // skip when inverter not found
 
                             iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(zeCfgInv->limitNew * 10.0)),
                                                       AbsolutNonPersistent};
