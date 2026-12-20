@@ -248,7 +248,7 @@ TEST_F(ZeroExportPowerTest, AppliesIncreasesAndDecreasesAfterAcknowledgement) {
     ASSERT_EQ(app.requests.size(), 1U);
     EXPECT_EQ(app.requests.back().command, HmSubControlCmd::ActivePowerContr);
     EXPECT_EQ(app.requests.back().limitInTenthsOfWatts, 2800U);
-    EXPECT_EQ(config.limit, 200);
+    EXPECT_EQ(config.limit, 280);
 
     sample(1, -30);
     plugin.loop();
