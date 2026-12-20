@@ -1,0 +1,217 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+#include <LittleFS.h>
+#include <cstring>
+#include "config/Settings.h"
+#include "utils/LittleFs.hpp"
+
+Settings::Settings(HmSystem* sys, SettingsUpdatedNotifier notifier)
+    : settings {&this->cfg.sys,
+#if defined(ENABLE_UTIL_I2C)
+                &this->cfg.i2c,
+#endif
+#if defined(ENABLE_UTIL_STORE)
+                &this->cfg.nvs,
+#endif
+                &this->cfg.wifi,
+#if defined(ETHERNET)
+                &this->cfg.eth,
+#endif
+                &this->cfg.ip,
+                &this->cfg.ntp,
+                &this->cfg.mqtt,
+                &this->cfg.nrf,
+#if defined(ESP32)
+                &this->cfg.cmt,
+#endif
+                &this->cfg.sun,
+                &this->cfg.serial,
+#if defined(ENABLE_PLUGIN_SYSLOG)
+                &this->cfg.syslog,
+#endif
+                &this->cfg.led,
+                &this->cfg.dtu,
+#if defined(ENABLE_PLUGIN_DISPLAY)
+                &this->cfg.display,
+#endif /*ENABLE_PLUGIN_DISPLAY*/
+                &this->cfg.web
+#if defined(ENABLE_PLUGIN_POWERMETER)
+                ,
+                &this->cfg.powermeter
+#endif
+#if defined(ENABLE_PLUGIN_CONSUMER) && defined(ENABLE_MQTT)
+                ,
+                &this->cfg.consumer
+#endif
+#if defined(ENABLE_PLUGIN_ZEROEXPORT)
+                ,
+                &this->cfg.zeroExport
+#endif
+#if defined(ENABLE_PLUGIN_BATTERY)
+                ,
+                &this->cfg.battery
+#endif
+#if defined(ENABLE_PLUGIN_FORECAST)
+                ,
+                &this->cfg.forecast
+#endif
+#if defined(ENABLE_PLUGIN_CASHFLOW)
+                ,
+                &this->cfg.cashflow
+#endif
+#if defined(ENABLE_PLUGIN_WIREGUARD)
+                ,
+                &this->cfg.wireguard_client
+#endif
+      }
+    , settingsUpdatedNotifier {notifier}
+    , bootDone {false} {
+    this->cfg.sys.setHmSystem(sys);
+}
+
+void Settings::setup(Config*& c, bool enterFailsafe) {
+    c = &this->cfg;
+
+    if (!enterFailsafe) {
+        if (!readSettings("/settings.json")) {
+            // fallback
+            if (readSettings("/settings.json.tmp")) {
+                if (LittleFs::instance().lock(portMAX_DELAY)) {
+                    LittleFS.rename("/settings.json.tmp", "/settings.json");
+                }
+            }
+        }
+    } else {
+        this->bootDone = true;
+    }
+}
+
+bool Settings::readSettings(const char* path) {
+    bool retval = false;
+    auto lock   = LittleFs::instance().lock(portMAX_DELAY);
+    if (!lock) {
+        Log.error(DebugPrint::Function::System, "LFS lock timeout.");
+        return false;
+    }
+
+    File fp = LittleFS.open(path, "r");
+    if (!fp)
+        return false;
+
+    JsonDocument root;
+    DeserializationError err = deserializeJson(root, fp);
+    fp.close();
+    if (err)
+        Log.error(DebugPrint::Function::System, "deserializeJson failed: %s", err.c_str());
+    else if (root.isNull() || root.as<JsonObject>().size() == 0)
+        Log.error(DebugPrint::Function::System, "empty json");
+    else {
+        root.shrinkToFit();
+        retval = true;
+
+        fromJson(root.as<JsonObject>(), true);
+    }
+
+    this->bootDone = true;
+
+    return retval;
+}
+
+bool Settings::saveSettings() {
+    bool retval = true;
+    Log.debug(DebugPrint::Function::Unfiltered, "save settings");
+
+    std::unique_ptr<JsonDocument> root = std::make_unique<JsonDocument>();
+    JsonObject obj                     = root->to<JsonObject>();
+
+    for (const auto& elm : settings) {
+        elm->toJson(obj[elm->getKey()].to<JsonObject>(), true);
+        if (root->overflowed()) {
+            Log.error(DebugPrint::Function::System, "buffer too small!");
+            retval = false;
+            break;
+        }
+    }
+
+    Log.debug(DebugPrint::Function::System, "memory usage: %d", measureJson(*root));
+
+    if (retval) {
+        /*String raw;
+        serializeJson(obj, raw);
+        Serial.printf("%s\n", raw.c_str());
+        raw.clear();*/
+        auto lock = LittleFs::instance().lock(portMAX_DELAY);
+        if (lock) {
+            File fp = LittleFS.open("/settings.json.tmp", "w");
+            if (!fp) {
+                Log.error(DebugPrint::Function::System, "can't open settings file!");
+                retval = false;
+            }
+
+            if (0 == serializeJson(obj, fp)) {
+                Log.error(DebugPrint::Function::System, "can't write settings file!");
+                retval = false;
+            }
+
+            fp.close();
+            fp.flush(); // write cached data to disk
+            if (retval && !LittleFS.rename("/settings.json.tmp", "/settings.json")) {
+                Log.error(DebugPrint::Function::System, "can't finalize stettings");
+                retval = false;
+            }
+        } else
+            Log.error(DebugPrint::Function::System, "LFS lock timeout.");
+    }
+
+    if (retval)
+        Log.info(DebugPrint::Function::System, "settings saved");
+
+    return retval;
+}
+
+void Settings::toJson(JsonObject obj) {
+    for (const auto& elm : settings) {
+        elm->toJson(obj[elm->getKey()].to<JsonObject>());
+    }
+}
+
+bool Settings::fromJson(JsonObject obj, bool fromFile) {
+    SettingChanges changes;
+#if defined(ENABLE_PLUGIN_SYSLOG)
+    if (fromFile && obj["syslog"].isNull() && !obj["serial"].isNull())
+        this->cfg.syslog.fromLegacySerialJson(obj["serial"]);
+#endif
+
+    for (const auto& elm : settings) {
+        if (!obj[elm->getKey()].isNull()) {
+            String before = getJsonString(elm);
+            elm->fromJson(obj[elm->getKey()], fromFile);
+            if (this->bootDone) {
+                String updated = getJsonString(elm);
+                if (!updated.equals(before)) {
+                    changes.set(elm->getChangeFlag());
+                    Log.debug(DebugPrint::Function::System, "changed: %s setting", elm->getKey());
+                }
+            } else if ((strcmp(elm->getKey(), "nrf") == 0) || (strcmp(elm->getKey(), "cmt") == 0)) {
+                // always add cmt and nrf to changes after boot
+                changes.set(elm->getChangeFlag());
+            }
+        }
+    }
+
+    this->settingsUpdatedNotifier(changes);
+
+    return true;
+}
+
+String Settings::getJsonString(SettingBase* setting) {
+    std::unique_ptr<JsonDocument> json = std::make_unique<JsonDocument>();
+    JsonObject obj                     = json->to<JsonObject>();
+    setting->toJson(obj, true);
+    String jsonString;
+    serializeJson(*json, jsonString);
+    return jsonString;
+}

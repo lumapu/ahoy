@@ -1,0 +1,55 @@
+GRAPH_POWER:
+  en: Power last 24h
+  de: Gesamtleistung letzte 24h
+  fr: Puissance totale des derni&egrave;res 24h
+  nl: Vermogen laatste 24 uur
+GRAPH_YIELD:
+  en: Yield last 24h
+  de: Gesamtertrag letzte 24h
+  fr: Rendement total des derni&egrave;res 24h
+  nl: Opbrengst laatste 24 uur
+GRAPH_INFOBOX_MAX:
+  en: Maximum
+  de: Maximum
+  fr: Maximum
+  nl: Maximum
+GRAPH_INFOBOX_LAST:
+  en: Last value
+  de: Letzter Wert
+  fr: Derni&egrave;re valeur
+  nl: Laatste waarde
+GRAPH_INFOBOX_YIELD:
+  en: Yield
+  de: Ertrag
+  fr: Production
+  nl: Opbrengst
+GRAPH_INFOBOX_DATE:
+  en: Last Data
+  de: Letzte Daten
+  fr: Derni&egrave;res donn&eacute;es
+  nl: Laatste data
+GRAPH_NOW:
+  en: Now
+  de: Jetzt
+  fr: Maintenant
+  nl: Nu
+GRAPH_YIELD_LEGEND_CONS_FC:
+  en: Consum Forecast
+  de: Verbrauchsvorhersage
+  fr: Pr&eacute;vision de consommation
+  nl: Consum-prognose
+GRAPH_YIELD_LEGEND_SOLAR_FC:
+  en: Solar Forecast
+  de: Solarvorhersage
+  fr: Pr&eacute;vision solaire
+  nl: Zonneprognose
+GRAPH_YIELD_LEGEND_CONS:
+  en: Consum
+  de: Verbrauch
+  fr: Consommation
+  nl: Consumptie
+GRAPH_YIELD_LEGEND_SOLAR:
+  en: Solar
+  de: Solar
+  fr: Solaire
+  nl: Zonne

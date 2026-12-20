@@ -1,0 +1,118 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
+<!doctype html>
+<html lang="en">
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        var content
+        var static
+
+        window.onload = () => {
+            getAjax("/api/zeroexport", (o) => {
+                pageSettings(o.generic, "{#NAV_ZEROEXPORT}")
+
+                content = document.getElementById("content")
+                static = o.groups
+
+                document.getElementById("content").replaceChildren(
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row mb-3" }, ml("div", { class: "col" }, ml("h2", {}, [
+                            badge(o.enabled),
+                            String(" "),
+                            String("{#NAV_ZEROEXPORT}")
+                        ])))
+                    ]),
+                    ml("div", { class: "col-12", id: "table" }, ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
+                )
+                content = document.getElementById("table")
+
+                initWebSocket({ "type": "ze" }, (e) => {
+                    if (e.data.length < 3)
+                        return
+                    build(JSON.parse(e.data))
+                })
+            })
+        }
+
+        function row(e1, e2) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "col-4 col-sm-6 a-c" }, e1),
+                ml("div", { class: "col-8 col-sm-6" }, e2)
+            ])
+        }
+
+        function row5(e1, e2, e3, e4, e5) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "col-4 a-c" }, e1),
+                ml("div", { class: "col-2" }, e2),
+                ml("div", { class: "col-2" }, e3),
+                ml("div", { class: "col-2" }, e4),
+                ml("div", { class: "col-2" }, e5)
+            ])
+        }
+
+        function build(o) {
+            let lines = []
+            let i = 0
+
+            for (let grp of o.groups) {
+                lines.push(
+                    ml("div", {class: "row my-3"}, ml("div", {class: "col"}, ml("h2", {}, [badge(static[i].enabled), String(" " + static[i].name)]))),
+                    row("{#ZE_GROUP_MODE}", badge(!grp.sleep, ((grp.sleep) ? "{#ZE_MODE_SLEEP}" : "{#ZE_MODE_NORMAL}"), "warning")),
+                    row5("&nbsp;", ml("b", {}, "L1"), ml("b", {}, "L2"), ml("b", {}, "L3"), ml("b", {}, "&sum;")),
+                    row5("{#ZE_GROUP_DIVPOWER}", String(grp.E_L1) + "W", String(grp.E_L2) + "W", String(grp.E_L3) + "W", String(grp.E_Sum) + "W"),
+                    row5("{#ZE_GROUP_POWER}", String(grp.P_L1) + "W", String(grp.P_L2) + "W", String(grp.P_L3) + "W", String(grp.P_Sum) + "W"),
+                    row5("{#ZE_GROUP_TEMP}", String(grp.Temp_L1) + "°C", String(grp.Temp_L2) + "°C", String(grp.Temp_L3) + "°C", null),
+                    row5("{#ZE_GROUP_REDTEMP}", String(grp.redTemp_L1) + "%", String(grp.redTemp_L2) + "%", String(grp.redTemp_L3) + "%", null),
+                    row5("{#ZE_GROUP_U}", String(grp.U_L1) + "V", String(grp.U_L2) + "V", String(grp.U_L3) + "V", null),
+                    row5("{#ZE_GROUP_REDU}", String(grp.redU_L1) + "%", String(grp.redU_L2) + "%", String(grp.redU_L3) + "%", null)
+                )
+
+                // ml("div", {class: "col-3"}, ml("input", {id: "battSwitch"+grp.id, "data-grpid": String(grp.id), "data-status": String(grp.battSwitch), type: "button",  value: (grp.battSwitch ? "{#BTN_ON}" : "{#BTN_OFF}"), onclick: function() {
+                //         getAjax("/api/ctrl", (o) => {
+                //             if(o.success) {
+                //                 let e = document.getElementById("battSwitch"+o.id)
+                //                 e.value = o.val ? "{#BTN_ON}" : "{#BTN_OFF}"
+                //                 e.dataset.status = String(o.val)
+                //             }
+                //         }, "POST", JSON.stringify({
+                //             cmd: "ze_batt_toggle",
+                //             token: "*",
+                //             id: parseInt(this.dataset.grpid),
+                //             val: (this.dataset.status === "true") ? false : true
+                //         }));
+                //     }
+                // }))
+                i++
+            }
+
+            content.replaceChildren(...lines)
+        }
+    </script>
+</body>
+
+</html>

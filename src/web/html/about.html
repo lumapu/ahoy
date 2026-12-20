@@ -1,57 +1,80 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
 <!doctype html>
-<html>
-    <head>
-        <title>About</title>
-        {#HTML_HEADER}
-    </head>
-    <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <div class="my-3"><h2>About AhoyDTU</h2></div>
-                <div class="my-3">
-                    <div class="row my-3 head">
-                        <div class="p-2">Used Libraries</div>
-                    </div>
-                    <div class="row"><a href="https://github.com/bertmelis/espMqttClient" target="_blank">bertmelis/espMqttClient</a></div>
-                    <div class="row"><a href="https://github.com/mathieucarbou/ESPAsyncWebServer" target="_blank">mathieucarbou/ESPAsyncWebServer</a></div>
-                    <div class="row"><a href="https://github.com/bblanchon/ArduinoJson" target="_blank">bblanchon/ArduinoJson</a></div>
-                    <div class="row"><a href="https://github.com/nrf24/RF24" target="_blank">nrf24/RF24</a></div>
-                    <div class="row"><a href="https://github.com/paulstoffregen/Time" target="_blank">paulstoffregen/Time</a></div>
-                    <div class="row"><a href="https://github.com/olikraus/U8g2" target="_blank">olikraus/U8g2</a></div>
-                    <div class="row"><a href="https://github.com/zinggjm/GxEPD2" target="_blank">zinggjm/GxEPD2</a></div>
+<html lang="en">
+<include src="includes/header.html" />
 
-                    <div class="row my-3 head">
-                        <div class="p-2">Contact Information</div>
-                    </div>
-                    <div class="row">
-                        <div class="col-5 col-sm-3">Github Repository</div>
-                        <div class="col-7 col-sm-9"><a href="https://github.com/lumapu/ahoy">https://github.com/lumapu/ahoy</a></div>
-                    </div>
-                    <div class="row">
-                        <div class="col-5 col-sm-3">Discord Chat</div>
-                        <div class="col-7 col-sm-9"><a href="https://discord.gg/WzhxEY62mB" target="_blank">Discord</a></div>
-                    </div>
-                    <div class="row">
-                        <div class="col-5 col-sm-3">E-Mail</div>
-                        <div class="col-7 col-sm-9"><a href="mailto:contact@ahoydtu.de">contact@ahoydtu.de</a></div>
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content">
+                        <div>
+                            <h2>{#USED_LIBRARIES}</h2>
+                            <div class="grid-3 mb-4">
+                                <span class="grid-head">{#LIBRARY}</span>
+                                <span class="grid-head">{#LINK}</span>
+                                <span class="grid-head">{#VERSION}</span>
+                                {#LIBS}
+                                <span>PlatformIO Espressif32</span>
+                                <span><a href="https://github.com/platformio/platform-espressif32" target="_blank" rel="noopener">https://github.com/platformio/platform-espressif32</a></span>
+                                <span>{#PIO_PLATFORM_VERSION}</span>
+                                <span>Arduino-ESP32</span>
+                                <span><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">https://github.com/espressif/arduino-esp32</a></span>
+                                <span>{#ARDUINO_CORE_VERSION}</span>
+                                <span>ESP-IDF</span>
+                                <span><a href="https://github.com/espressif/esp-idf" target="_blank" rel="noopener">https://github.com/espressif/esp-idf</a></span>
+                                <span id="esp_idf_version">-</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h2>{#CONTACT_INFORMATION}</h2>
+                            <div class="row my-3">
+                                <div class="col-5 col-sm-4 a-c">Github Repository</div>
+                                <div class="col-7 col-sm-6"><a href="https://github.com/lumapu/ahoy">https://github.com/lumapu/ahoy</a></div>
+                            </div>
+                            <div class="row my-3">
+                                <div class="col-5 col-sm-4 a-c">Discord Chat</div>
+                                <div class="col-7 col-sm-6"><a href="https://discord.gg/WzhxEY62mB" target="_blank">Discord</a></div>
+                            </div>
+                            <div class="row my-3">
+                                <div class="col-5 col-sm-4 a-c">E-Mail</div>
+                                <div class="col-7 col-sm-6"><a href="mailto:contact@ahoydtu.de">contact@ahoydtu.de</a></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-        {#HTML_FOOTER}
-        <script type="text/javascript">
-            function parseGeneric(obj) {
-                parseNav(obj);
-                parseESP(obj);
-                parseRssi(obj);
-            }
-            function parse(obj) {
-                if(null != obj) {
-                    parseGeneric(obj["generic"]);
-                }
-            }
-            getAjax("/api/html/save", parse);
-        </script>
-    </body>
+    </div>
+    <script type="text/javascript">
+        window.onload = () => {
+            getAjax("/api/generic", parseGeneric);
+            getAjax("/api/system", parseSystem);
+        }
+
+        function parseGeneric(obj) {
+            pageSettings(obj, "About")
+        }
+
+        function parseSystem(obj) {
+            document.getElementById("esp_idf_version").textContent = obj.chip?.sdk || "-"
+        }
+    </script>
+</body>
+
 </html>

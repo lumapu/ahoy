@@ -1,114 +1,506 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
 <!doctype html>
 <html lang="en">
-    <head>
-        <title>{#NAV_WEBSERIAL}</title>
-        {#HTML_HEADER}
-    </head>
-    <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content" style="max-width: 100% !important;">
-                <div class="row">
-                    <textarea id="serial" class="mt-3" cols="80" rows="40" readonly></textarea>
-                </div>
-                <div class="row my-3">
-                    <div class="col-3">{#CONSOLE_ACTIVE}: <span class="dot" id="active"></span></div>
-                    <div class="col-3 col-sm-4 my-3">{#UPTIME}: <span id="uptime"></span></div>
-                    <div class="col-6 col-sm-4 a-r">
-                        <input type="button" value="{#BTN_CLEAR}" class="btn" id="clear"/>
-                        <input type="button" value="{#BTN_AUTOSCROLL}" class="btn" id="scroll"/>
-                        <input type="button" value="{#BTN_COPY}" class="btn" id="copy"/>
-                    </div>
+<include src="includes/header.html" />
+
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
                 </div>
             </div>
+            <div id="console-container"></div>
         </div>
-        {#HTML_FOOTER}
-        <script type="text/javascript">
-            var mAutoScroll = true;
-            var con = document.getElementById("serial");
-            var exeOnce = true;
-            var version, build;
+    </div>
+    <script type="text/javascript">
+        let autoScroll = true
+        var limit = true
+        var log, con
+        var version, build
+        var regex = null
+        var buffer = []
+        const MAX_LINES = 3000
+        const MAX_RENDER_BATCH = 200
+        const FOREGROUND_TAIL_LINES = 250
+        const COLS = 5
+        const DOM_NODES_PER_LINE = 5
+        var renderIndex = 0
+        var filterChanged = false
+        var dirty = false
+        var debounceTimer
+        var ws = null
+        let time = 5, heartbeat = null;
+        var tsOffset = 0;
+        var programmaticScroll = false
+        var totalReceived = 0
+        var matchCount = 0
+        var foregroundResync = false
+        var paused = false
+        var commandMode = false
+        var cmdHistory = []
+        var cmdHistoryIndex = -1
 
-            function parseGeneric(obj) {
-                var up = obj["ts_uptime"];
-                var days = parseInt(up / 86400) % 365;
-                var hrs  = parseInt(up / 3600) % 24;
-                var min  = parseInt(up / 60) % 60;
-                var sec  = up % 60;
-                document.getElementById("uptime").innerHTML = days + " {#DAYS}, "
-                    + ("0"+hrs).substr(-2) + ":"
-                    + ("0"+min).substr(-2) + ":"
-                    + ("0"+sec).substr(-2);
+        window.onload = () => {
+            getAjax("/api/serial", parse)
+        }
 
-                parseRssi(obj)
-                if(true == exeOnce) {
-                    parseNav(obj)
-                    parseESP(obj)
-                    parseTitle(obj)
-                    window.setInterval("getAjax('/api/generic', parseGeneric)", 5000);
-                    exeOnce = false;
-                    setTimeOffset();
+        function trimLogBuffer() {
+            if (!limit || buffer.length <= MAX_LINES) return
+            const removed = buffer.length - MAX_LINES
+            buffer.splice(0, removed)
+
+            if (renderIndex < removed)
+                foregroundResync = true
+            renderIndex = Math.max(0, renderIndex - removed)
+        }
+
+        function trimRenderedLines() {
+            if (!limit) return
+            const excess = Math.floor(log.childElementCount / DOM_NODES_PER_LINE) - MAX_LINES
+            for (let i = 0; i < excess * DOM_NODES_PER_LINE; i++)
+                log.firstElementChild.remove()
+        }
+
+        function pushLog(entry) {
+            entry.id = totalReceived++
+            entry.ts = Date.now() + tsOffset * 1000
+            buffer.push(entry)
+            trimLogBuffer()
+            dirty = true
+        }
+
+        const beat = () => {
+            clearInterval(heartbeat)
+            time = 5
+            heartbeat = setInterval(() => {
+                if (--time <= 0) {
+                    clearInterval(heartbeat)
+                    pushLog({ level: "E", func: "Console", msg: "ESP connection lost!" })
                 }
-                version = obj.version;
-                build   = obj.build;
+            }, 1000);
+        };
+
+        function parse(obj) {
+            pageSettings(obj.generic, "{#NAV_WEBSERIAL}")
+            version = obj.generic.version;
+            build = obj.generic.build;
+            tsOffset = obj.generic.ts_offs
+
+            const consoleContainer = document.getElementById("console-container");
+
+            consoleContainer.append(
+                ml("div", { class: "console-topbar" }, [
+                    ml("select", {
+                        id: "level", onchange: function () {
+                            ws.send(JSON.stringify({ "type": "console_settings", "level": this.value }))
+                            pushLog({ level: "I", func: "System", msg: "changed level to '" + this.options[this.value].text + "'" })
+                        }
+                    }, [
+                        ml("option", { value: "0" }, "{#ERROR}"),
+                        ml("option", { value: "1" }, "{#WARNING}"),
+                        ml("option", { value: "2" }, "{#INFO}"),
+                        ml("option", { value: "3" }, "{#DEBUG}"),
+                        ml("option", { value: "4" }, "{#VERBOSE}")
+                    ]),
+                    checkboxDropdown("filter", "{#MODULE_FILTER}", obj.modules, obj.mask, () => {
+                        const container = document.getElementById("filter")
+                        const selected = Array.from(container.querySelectorAll("input[type='checkbox']:checked"),
+                            cb => cb.id.substring(cb.id.indexOf("-") + 1))
+                        ws.send(JSON.stringify({ "type": "console_settings", "filter": selected }))
+                        pushLog({ level: "I", func: "System", msg: "changed filter to '" + selected + "'" })
+                    }),
+
+                    ml("div", { class: "topbar-btns" }, [
+                        ml("div", { class: "con-btn tooltip", data: "{#CLEAR}", onclick: function () { buffer = []; filterChanged = true; dirty = true } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconTrash))),
+                        ml("div", { class: "con-btn tooltip", data: "{#CLIPBOARD}", onclick: () => { copy() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconCopy))),
+                        ml("div", { class: "con-btn tooltip", data: "{#DOWNLOAD}", onclick: () => { download() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconDownload))),
+                        ml("div", { class: "con-btn tooltip", data: "{#PAUSE}", id: "pause", onclick: () => setPaused(!paused) }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconPause))),
+                        ml("div", {
+                            class: "con-btn active tooltip", data: "{#AUTOSCROLL}", id: "auto", onclick: function (e) {
+                                autoScroll = !autoScroll;
+                                toggle("auto", "active");
+                                dirty = true
+                            }
+                        }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconAutoscroll)))
+                    ])
+                ])
+            );
+
+            document.getElementById("level").value = String(obj.level ?? 2)
+
+            consoleContainer.append(
+                ml("div", { id: "wrapper" }, ml("div", { id: "console" }, ml("div", { id: "console-content" }))),
+                ml("div", { class: "row", style: "justify-content: space-between; margin: 0 0.75rem 0.5rem 0.75rem;" }, [
+                    ml("div", { class: "flex", style: "flex-grow: 1" }, [
+                        ml("div", { class: "con-btn tooltip tooltip-up mr-2", data: "{#COMMAND_MODE}", id: "cmd-toggle", onclick: () => setCommandMode(!commandMode) }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconConsole))),
+                        ml("div", { class: "mr-2", style: "flex-grow: 1" }, ml("input", {
+                            type: "text", id: "rgx", placeholder: "{#SEARCH}", oninput: function () {
+                                if (commandMode) return
+                                clearTimeout(debounceTimer);
+                                const input = this
+                                debounceTimer = setTimeout(() => {
+                                    try {
+                                        regex = (input.value.length > 0) ? new RegExp(input.value, "i") : null;
+                                        input.classList.remove("invalid")
+                                    } catch (e) {
+                                        input.classList.add("invalid")
+                                        return
+                                    }
+                                    filterChanged = true
+                                    dirty = true
+                                }, 100);
+                            }, onkeydown: function (e) {
+                                if (!commandMode) return
+                                if (e.key === "Enter") {
+                                    const cmd = this.value.trim()
+                                    if (!cmd) return
+                                    if (cmdHistory[cmdHistory.length - 1] !== cmd) cmdHistory.push(cmd)
+                                    cmdHistoryIndex = cmdHistory.length
+                                    ws.send(JSON.stringify({ "type": "command", "cmd": cmd }))
+                                    pushLog({ level: "I", func: "Command", msg: "> " + cmd })
+                                    this.value = ""
+                                } else if (e.key === "ArrowUp") {
+                                    e.preventDefault()
+                                    if (cmdHistoryIndex > 0) {
+                                        cmdHistoryIndex--
+                                        this.value = cmdHistory[cmdHistoryIndex]
+                                    }
+                                } else if (e.key === "ArrowDown") {
+                                    e.preventDefault()
+                                    if (cmdHistoryIndex < cmdHistory.length - 1) {
+                                        cmdHistoryIndex++
+                                        this.value = cmdHistory[cmdHistoryIndex]
+                                    } else {
+                                        cmdHistoryIndex = cmdHistory.length
+                                        this.value = ""
+                                    }
+                                }
+                            }
+                        })),
+                        ml("div", { class: "a-c" }, ml("span", { id: "match-count" }))
+                    ]),
+                    ml("div", { class: "flex" }, [
+                        ml("div", { class: "mr-2 a-c" }, checkbox("cbLimit", "{#BTN_LIMIT}", true, " console")),
+                        ml("div", { class: "a-c" }, ml("span", { id: "line-count", class: "line-count" }))
+                    ])
+                ])
+            )
+
+            log = document.getElementById("console-content")
+            con = document.getElementById("console")
+
+            // switch autoscroll off if user scrolls manually
+            con.addEventListener("scroll", () => {
+                if (programmaticScroll) {
+                    programmaticScroll = false
+                    return
+                }
+                if (!autoScroll) return
+                const atBottom = con.scrollHeight - con.scrollTop - con.clientHeight < 4
+                if (!atBottom) {
+                    autoScroll = false
+                    toggle("auto", "active")
+                }
+            })
+
+            document.getElementById("cbLimit").onclick = (e) => {
+                limit = e.target.checked
+                trimLogBuffer()
+                if (limit) trimRenderedLines()
+                foregroundResync = true
+                dirty = true
             }
 
-            function setTimeOffset() {
-                // set time offset for serial console
-                var obj = new Object();
-                obj.cmd = "serial_utc_offset";
-                obj.val = new Date().getTimezoneOffset() * -60;
-                getAjax("/api/setup", null, "POST", JSON.stringify(obj));
-            }
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) return
 
-            document.getElementById("clear").addEventListener("click", function() {
-                con.value = "";
-            });
-            document.getElementById("scroll").addEventListener("click", function() {
-                mAutoScroll = !mAutoScroll;
-                this.value = (mAutoScroll) ? "{#BTN_AUTOSCROLL}" : "{#BTN_MANUALSCROLL}";
-            });
-            document.getElementById("copy").addEventListener("click", function() {
-                con.value = version + " - " + build + "\n---------------\n" + con.value;
-                if (window.clipboardData && window.clipboardData.setData) {
-                    return window.clipboardData.setData("Text", text);
-                } else if (document.queryCommandSupported && document.queryCommandSupported("copy")) {
-                    var ta = document.createElement("textarea");
-                    ta.textContent = con.value;
-                    ta.style.position = "fixed";  // Prevent scrolling to bottom of page in Microsoft Edge.
-                    document.body.appendChild(ta);
-                    ta.select();
-                    try {
-                        return document.execCommand("copy");  // Security exception may be thrown by some browsers.
-                    } catch (ex) {
-                        alert("{#CLIPBOARD_FAILED} " + ex);
-                    } finally {
-                        document.body.removeChild(ta);
-                        alert("{#COPIED_TO_CLIPBOARD}");
+                trimLogBuffer()
+                foregroundResync = true
+                dirty = true
+            })
+
+            setInterval(() => {
+                if (dirty && !document.hidden) {
+                    dirty = false
+                    render()
+                }
+            }, 200);
+
+
+            ws = initWebSocket({ "type": "console" }, (e) => {
+                beat()
+                if (e.data.length < 3) {
+                    return
+                }
+
+                const jsonChunks = e.data.replace(/\]\s*\[/g, ']\n[').split('\n')
+
+                for (const chunk of jsonChunks) {
+                    let obj = JSON.parse(chunk)
+                    for (const o of obj) {
+                        if (o.level == "S") {
+                            if (buffer.length > 0) buffer[buffer.length - 1].msg += o.msg
+                            continue
+                        }
+                        o.id = totalReceived++
+                        o.ts += tsOffset * 1000
+                        buffer.push(o)
                     }
                 }
-            });
+                trimLogBuffer()
+                dirty = true
+            }, () => {
+                pushLog({ level: "I", func: "Console", msg: "Websocket established" })
+            })
+        }
 
-            if (!!window.EventSource) {
-                var source = new EventSource('/events');
-                source.addEventListener('open', function(e) {
-                    document.getElementById("active").style.backgroundColor = "#0c0";
-                }, false);
 
-                source.addEventListener('error', function(e) {
-                    if (e.target.readyState != EventSource.OPEN) {
-                        document.getElementById("active").style.backgroundColor = "#f00";
-                    }
-                }, false);
+        function setCommandMode(val) {
+            if (commandMode === val) return
+            commandMode = val
+            const input = document.getElementById("rgx")
+            input.value = ""
+            input.placeholder = commandMode ? "{#COMMAND_PLACEHOLDER}" : "{#SEARCH}"
+            cmdHistoryIndex = cmdHistory.length
+            toggle("cmd-toggle", "active")
+        }
 
-                source.addEventListener('serial', function(e) {
-                    con.value += e.data.replace(/\<rn\>/g, '\r\n');
-                    if(mAutoScroll)
-                        con.scrollTop = con.scrollHeight;
-                }, false);
+        function setPaused(val) {
+            if (paused === val) return
+            pushLog({ level: "I", func: "Console", msg: val ? "Rendering paused" : "Rendering resumed" })
+            if (val) {
+                render()
+                paused = true
+            } else {
+                paused = false
+                dirty = true
+            }
+            document.getElementById("pause").classList.toggle("active", paused)
+        }
+
+        function render() {
+            if (paused || document.hidden) return
+
+            const resyncTail = foregroundResync
+            if (resyncTail) {
+                log.replaceChildren()
+                renderIndex = Math.max(0, buffer.length - FOREGROUND_TAIL_LINES)
+                matchCount = 0
+                foregroundResync = false
+                filterChanged = false
+            } else if (filterChanged) {
+                log.replaceChildren()
+                renderIndex = Math.max(0, buffer.length - MAX_LINES)
+                matchCount = 0
+                filterChanged = false
             }
 
-            getAjax("/api/generic", parseGeneric);
-        </script>
-    </body>
+            const fragment = document.createDocumentFragment()
+            const end = resyncTail ? buffer.length : Math.min(buffer.length, renderIndex + MAX_RENDER_BATCH)
+            for (; renderIndex < end; renderIndex++) {
+                const o = buffer[renderIndex]
+
+                if (!regex)
+                    fragment.append(...createLogEntry(o))
+                else {
+                    let levelStr = getLevel(o.level)
+                    if (regex.test(o.msg) || regex.test(levelStr) || regex.test(o.func)) {
+                        fragment.append(...createLogEntry(o))
+                        matchCount++
+                    }
+                }
+            }
+            log.append(fragment)
+            trimRenderedLines()
+
+            document.getElementById("match-count").textContent = regex ? `${matchCount}` : ""
+            document.getElementById("line-count").textContent = (limit) ? `${buffer.length} / ${MAX_LINES}` : `${totalReceived}`
+
+            if (renderIndex < buffer.length)
+                dirty = true
+
+            if (autoScroll) {
+                programmaticScroll = true
+                con.scrollTop = con.scrollHeight;
+            }
+        }
+
+        function getLineColor(o) {
+            const msg = o.msg
+            let col = "#fff"
+            if (msg.includes("Payload")) col = "#0d0";
+            if (msg.includes("timeout")) col = "#c00";
+            if (msg.includes("missing")) col = "#f90";
+            if (msg.includes("RX")) col = "#080";
+            if (msg.includes("power")) col = "#0bb";
+            if (msg.includes("TX")) col = "#570";
+            if (msg.includes("0x0B")) col = "#0ff";
+            if (msg.includes("loss")) col = "#f60";
+            if (msg.includes("Link OK")) col = "#9f9";
+            if (msg.includes("WiFi")) col = "#baf";
+
+            if (o.level === "E") col = "#f00";
+            if (o.level === "W") col = "#ff0";
+            if (msg.includes("ACK received")) col = "#9f9";
+            if (msg.includes("ACK missing")) col = "#f66";
+            return col
+        }
+
+        function createLogEntry(o) {
+            const c = { class: "mono" }
+            const color = getLineColor(o)
+            if (color) c.style = `color: ${color}`
+
+            let out = o.msg
+            out = out.replaceAll(/ (?= )/g, '&nbsp;')
+
+            return [
+                ml("span", { class: "id" }, `${o.id} `),
+                ml("span", { class: "ts" }, new Date(o.ts).toLocaleTimeString('de-DE', { timeZone: 'UTC' }) + millis(o.ts % 1000) + " "),
+                ml("span", { class: "lvl" }, getLevel(o.level)),
+                ml("span", { class: "func" }, o.func),
+                ml("span", { ...c }, String(out) + "\r\n")
+            ]
+        }
+
+        function getLevel(l) {
+            switch (l) {
+                case "E": return "error";
+                case "W": return "warning";
+                case "I": return "info";
+                case "D": return "debug";
+                default: return "verbose";
+            }
+        }
+
+        function buildLogText() {
+            const lines = []
+            const start = Math.max(0, buffer.length - MAX_LINES)
+            for (let i = start; i < buffer.length; i++) {
+                const o = buffer[i]
+
+                let levelStr = getLevel(o.level)
+                if (regex && !(regex.test(o.msg) || regex.test(levelStr))) continue;
+
+                const ts = new Date(o.ts).toLocaleTimeString('de-DE', { timeZone: 'UTC' }) + millis(o.ts % 1000)
+                const line = `${o.id} ${ts} ${levelStr} ${o.func} ${o.msg}`
+                lines.push(line)
+            }
+
+            return `${version} - ${build}\n---------------\n` + lines.join('\n')
+        }
+
+        function copy() {
+            const text = buildLogText()
+
+            const ta = document.createElement("textarea");
+            ta.textContent = text
+            ta.style.position = "fixed"
+            document.body.appendChild(ta)
+            ta.select()
+            try {
+                document.execCommand("copy")
+                modalStatus("{#COPIED_TO_CLIPBOARD}", "success", 2000)
+            } finally {
+                document.body.removeChild(ta)
+            }
+        }
+
+        function buildLogHtml() {
+            const start = Math.max(0, buffer.length - MAX_LINES)
+            const rows = []
+            for (let i = start; i < buffer.length; i++) {
+                const o = buffer[i]
+
+                let levelStr = getLevel(o.level)
+                if (regex && !(regex.test(o.msg) || regex.test(levelStr))) continue;
+
+                const ts = new Date(o.ts).toLocaleTimeString('de-DE', { timeZone: 'UTC' }) + millis(o.ts % 1000)
+                const color = getLineColor(o)
+                const style = color ? ` style="color:${color}"` : ""
+                const line = `${o.id} ${ts} ${levelStr} ${o.func} ${o.msg}`
+                    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                rows.push(`<div${style}>${line}</div>`)
+            }
+
+            return `<!doctype html><html><head><meta charset="utf-8">`
+                + `<title>${version} - ${build}</title>`
+                + `<style>body{background:#111;color:#ddd;font-family:monospace;white-space:pre-wrap;margin:1rem}</style>`
+                + `</head><body><div>${version} - ${build}</div><hr>`
+                + rows.join('')
+                + `</body></html>`
+        }
+
+        function download() {
+            const html = buildLogHtml()
+            const blob = new Blob([html], { type: "text/html" })
+            const url = URL.createObjectURL(blob)
+
+            const stamp = new Date().toISOString().replace(/[:.]/g, "-")
+            const a = document.createElement("a")
+            a.href = url
+            a.download = `ahoy-serial-log_${stamp}.html`
+            document.body.appendChild(a)
+            a.click()
+            document.body.removeChild(a)
+            URL.revokeObjectURL(url)
+        }
+
+        function millis(ts) {
+            val = "."
+            if (ts < 100)
+                val = val + "0"
+            if (ts < 10)
+                val = val + "0"
+
+            return val + ts
+        }
+
+        function checkboxDropdown(id, label, opts, mask, callback = null) {
+            const list = []
+            let mod = ""
+            for (const [i, v] of opts.entries()) {
+                const cb = checkbox(id + "-" + v, v, ((mask & (1 << i)) == (1 << i)))
+                cb.querySelector("input").addEventListener("change", () => {
+                    if (callback) callback()
+                })
+                list.push(cb)
+                if ((mask & (1 << i)) == (1 << i))
+                    mod += v + ", "
+            }
+
+            pushLog({ level: "I", func: "Console", msg: `Selected Modules to log: '${mod.slice(0, -2)}'` })
+
+            const dropdown = ml("div", { class: "checkbox-dropdown", id: id }, [
+                ml("div", {
+                    class: "checkbox-dropdown-label", onclick: function () {
+                        this.nextSibling.classList.toggle("open")
+                    }
+                }, label),
+                ml("div", { class: "checkbox-dropdown-list" }, list)
+            ])
+            document.addEventListener("pointerdown", (e) => {
+                if (!dropdown.contains(e.target))
+                    dropdown.querySelector(".checkbox-dropdown-list").classList.remove("open")
+            })
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape")
+                    dropdown.querySelector(".checkbox-dropdown-list").classList.remove("open")
+            })
+            return dropdown
+        }
+
+    </script>
+</body>
+
 </html>

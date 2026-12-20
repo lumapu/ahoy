@@ -1,349 +1,365 @@
 //-----------------------------------------------------------------------------
-// 2024 Ahoy, https://ahoydtu.de
+// Ahoy, https://ahoydtu.de
 // Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 //-----------------------------------------------------------------------------
 
-#ifndef __WEB_API_H__
-#define __WEB_API_H__
+#pragma once
 
-#include "../utils/dbg.h"
-#include "../appInterface.h"
-#include "../hm/hmSystem.h"
-#include "../utils/helper.h"
-#include "lang.h"
-#include "AsyncJson.h"
-#include "ESPAsyncWebServer.h"
+#ifndef __RESTAPI_HPP__
+    #define __RESTAPI_HPP__
 
-#include "plugins/history.h"
+    #include <LittleFS.h>
+    #include <cerrno>
+    #include <cmath>
+    #include <cstdlib>
+    #include <AsyncJson.h>
+    #include <ESPAsyncWebServer.h>
+    #if defined(ETHERNET)
+        #include <ETH.h>
+    #endif
 
-#if defined(F) && defined(ESP32)
-#undef F
-#define F(sl) (sl)
-#endif
+    #include "utils/DebugPrint.hpp"
+    #include "appInterface.h"
+    #include "hm/HmSystem.hpp"
+    #include "hm/AhoyAlarmParser.hpp"
+    #include "utils/helper.h"
+    #include "utils/Scheduler.hpp"
+    #if defined(ENABLE_UTIL_RTC)
+        #include "utils/rtc.h"
+    #endif
+    #if defined(ENABLE_UTIL_I2C)
+        #include "utils/i2c.h"
+    #endif
+    #if defined(ESP32)
+        #include "utils/SpiPatcher.h"
+    #endif
+    #include "utils/HttpClient/HttpClientQueue.hpp"
+    #include "lang.h"
+    #include "version.h"
+    #include "web/WebDependencies.hpp"
+    #include "web/Theme.h"
+    #include "web/RadioQuality.hpp"
+    #include "dataManager/Subscriber/RestApiHelper.hpp"
+    #include "hm/common/ParserHelper.hpp"
 
-template<class HMSYSTEM>
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        #include "plugins/zeroExport/ZeroExport.h"
+    #endif /*ENABLE_PLUGIN_ZEROEXPORT*/
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        #include "plugins/powermeter/Powermeter.hpp"
+    #endif /*ENABLE_PLUGIN_POWERMETER*/
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+        #include "plugins/consumer/Consumer.hpp"
+    #endif /*ENABLE_PLUGIN_CONSUMER*/
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        #include "plugins/battery/Battery.h"
+    #endif /*ENABLE_PLUGIN_BATTERY*/
+    #if defined(ENABLE_PLUGIN_FORECAST)
+        #include "plugins/forecast/Forecast.hpp"
+    #endif /*ENABLE_PLUGIN_FORECAST*/
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+        #include "plugins/cashflow/Cashflow.h"
+    #endif /*ENABLE_PLUGIN_CASHFLOW*/
+
+    #if defined(F) && defined(ESP32)
+        #undef F
+        #define F(sl) (sl)
+    #endif
+
+// #define ENABLE_OTA_READBACK
+
 class RestApi {
     public:
-        RestApi() {
+        RestApi(IApp* app, HmSystem* sys, AsyncWebServer* server, std::shared_ptr<HttpClientQueue> httpQueue)
+            : app {app}
+            , sys {sys}
+            , webServer {server}
+            , settings {nullptr}
+            , httpQueue {httpQueue}
+            , mConfig {nullptr}
+            , dataClass {}
+            , dependencies {} //
+        {
             mTimezoneOffset = 0;
             mHeapFree       = 0;
             mHeapFreeBlk    = 0;
             mHeapFrag       = 0;
         }
 
-        void setup(IApp *app, HMSYSTEM *sys, AsyncWebServer *srv, settings_t *config) {
-            mApp      = app;
-            mSrv      = srv;
-            mSys      = sys;
-            mRadioNrf = (NrfRadio<>*)mApp->getRadioObj(true);
-            #if defined(ESP32)
-            mRadioCmt = (CmtRadio<>*)mApp->getRadioObj(false);
-            #endif
-            mConfig   = config;
-            #if defined(ENABLE_HISTORY_LOAD_DATA)
-            mSrv->on("/api/addYDHist",
-                             HTTP_POST, std::bind(&RestApi::onApiPost, this, std::placeholders::_1),
-                                        std::bind(&RestApi::onApiPostYDHist,this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
-            #endif
-            mSrv->on("/api", HTTP_POST, std::bind(&RestApi::onApiPost,     this, std::placeholders::_1)).onBody(
-                                        std::bind(&RestApi::onApiPostBody, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
-            mSrv->on("/api", HTTP_GET,  std::bind(&RestApi::onApi,         this, std::placeholders::_1));
+        void setup(Settings* settings, WebDependencies dependencies) {
+            this->settings     = settings;
+            mConfig            = &settings->cfg;
+            this->dependencies = dependencies;
+            this->webServer->on("/api", HTTP_POST, [this](AsyncWebServerRequest* request) {})
+                .onBody([this](AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+                    onApiPostBody(request, data, len, index, total);
+                });
+            this->webServer->on("/api", HTTP_GET, [this](AsyncWebServerRequest* request) { onApi(request); });
+            this->webServer->on("/get_setup", HTTP_GET,
+                                [this](AsyncWebServerRequest* request) { onDwnldSetup(request); });
 
-            mSrv->on("/get_setup", HTTP_GET,  std::bind(&RestApi::onDwnldSetup, this, std::placeholders::_1));
-            #if defined(ESP32)
-            mSrv->on("/coredump", HTTP_GET,  std::bind(&RestApi::getCoreDump, this, std::placeholders::_1));
-            #endif
+    #if defined(ESP32)
+            this->webServer->on("/coredump", HTTP_GET,
+                                [this](AsyncWebServerRequest* request) { getCoreDump(request); });
+    #endif
+    #if defined(ENABLE_OTA_READBACK)
+            this->webServer->on("/app0", HTTP_GET,
+                                [this](AsyncWebServerRequest* request) { getOtaPartion(request, 0); });
+            this->webServer->on("/app1", HTTP_GET,
+                                [this](AsyncWebServerRequest* request) { getOtaPartion(request, 1); });
+    #endif
         }
 
-        uint32_t getTimezoneOffset(void) {
-            return mTimezoneOffset;
-        }
+        uint32_t getTimezoneOffset(void) { return mTimezoneOffset; }
 
         void ctrlRequest(JsonObject obj) {
-            DynamicJsonDocument json(128);
-            JsonObject dummy = json.as<JsonObject>();
-            if(obj[F("path")] == "ctrl")
-                setCtrl(obj, dummy, "*");
-            else if(obj[F("path")] == "setup")
-                setSetup(obj, dummy, "*");
+            if (obj[F("path")] == "info")
+                apiInfo(obj, "*");
+            else if (obj[F("path")] == "ctrl")
+                apiCtrl(obj, "*");
+            else if (obj[F("path")] == "setup")
+                apiSetup(obj, "*");
         }
 
     private:
-        void onApi(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, String("onApi: ") + String((uint16_t)request->method())); // 1 == Get, 3 == POST
+        void onApi(AsyncWebServerRequest* request) {
+            Log.verbose(DebugPrint::Function::Web, "onApi: %d", (uint16_t)request->method()); // 1 == Get, 3 == POST
 
             mHeapFree = ESP.getFreeHeap();
-            #ifndef ESP32
-            mHeapFreeBlk = ESP.getMaxFreeBlockSize();
-            mHeapFrag = ESP.getHeapFragmentation();
-            #else
-            mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
-            if(mHeapFree > 0)
+            // mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
+            mHeapFreeBlk = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            if (mHeapFree > 0)
                 mHeapFrag = 100 - ((mHeapFreeBlk * 100) / mHeapFree);
             else
                 mHeapFrag = 0;
-            #endif
 
-            #if defined(ESP32)
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 8000);
-            #else
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 6000);
-            #endif
-            JsonObject root = response->getRoot();
+            JsonDocument responseDoc;
+            JsonObject root = responseDoc.to<JsonObject>();
 
             String path = request->url().substring(5);
-            if(path == "html/system")         getHtmlSystem(request, root);
-            else if(path == "html/logout")    getHtmlLogout(request, root);
-            else if(path == "html/reboot")    getHtmlReboot(request, root);
-            else if(path == "html/save")      getHtmlSave(request, root);
-            else if(path == "html/erase")     getHtmlErase(request, root);
-            else if(path == "html/erasetrue") getHtmlEraseTrue(request, root);
-            else if(path == "html/factory")     getHtmlFactory(request, root);
-            else if(path == "html/factorytrue") getHtmlFactoryTrue(request, root);
-            else if(path == "system")         getSysInfo(request, root);
-            else if(path == "generic")        getGeneric(request, root);
-            else if(path == "reboot")         getReboot(request, root);
-            else if(path == "inverter/list")  getInverterList(root);
-            else if(path == "index")          getIndex(request, root);
-            else if(path == "setup")          getSetup(request, root);
-            else if(path == "setup/networks") getNetworks(root);
-            else if(path == "setup/getip")    getIp(root);
-            else if(path == "live")           getLive(request,root);
-            #if defined(ENABLE_HISTORY)
-            else if (path == "powerHistory")  getPowerHistory(request, root, HistoryStorageType::POWER);
-            else if (path == "powerHistoryDay")  getPowerHistory(request, root, HistoryStorageType::POWER_DAY);
-            #endif /*ENABLE_HISTORY*/
+            if (path == "system")
+                getSysInfo(request, root);
+            else if (path == "serial")
+                getSerial(request, root);
+            else if (path == "update")
+                getUpdate(request, root);
+            else if (path == "generic")
+                getGeneric(request, root);
+            else if (path == "inverter/list")
+                getInverterList(request, root);
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+            else if (path == "powermeter")
+                getPowermeter(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+            else if (path == "consumer")
+                getConsumer(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
+            else if (path == "battery")
+                getBattery(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+            else if (path == "zeroexport")
+                getZeroExport(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+            else if (path == "forecast")
+                getForecast(request, root);
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+            else if (path == "cashflow")
+                getCashflow(request, root);
+    #endif
+    #if defined(ENABLE_UTIL_I2C)
+            else if (path == "i2c/status") {
+                root["display_3c"] = false;
+                root["display_3d"] = false;
+                if (I2C::instance().isInitialized() && I2C::instance().lock(pdMS_TO_TICKS(200))) {
+                    Wire.beginTransmission(0x3C);
+                    root["display_3c"] = (Wire.endTransmission() == 0);
+                    Wire.beginTransmission(0x3D);
+                    root["display_3d"] = (Wire.endTransmission() == 0);
+                    I2C::instance().unlock();
+                }
+        #if defined(ENABLE_UTIL_RTC)
+                uint32_t timestamp = 0;
+                float temperature  = 0;
+                bool lostPower = false, eepromFound = false;
+                const bool available = RTC::instance().readDiagnostics(timestamp, temperature, lostPower, eepromFound);
+                root["available"]    = available;
+                if (available) {
+                    root["timestamp"]   = timestamp;
+                    root["temperature"] = temperature;
+                    root["lost_power"]  = lostPower;
+                    root["eeprom"]      = eepromFound;
+                }
+        #endif
+            }
+    #endif
+            else if (path == "setup/getip")
+                getIp(root);
             else {
-                if(path.substring(0, 12) == "inverter/id/")
-                    getInverter(root, request->url().substring(17).toInt());
-                else if(path.substring(0, 15) == "inverter/alarm/")
-                    getIvAlarms(root, request->url().substring(20).toInt());
-                else if(path.substring(0, 17) == "inverter/version/")
-                    getIvVersion(root, request->url().substring(22).toInt());
-                else if(path.substring(0, 19) == "inverter/radiostat/")
-                    getIvStatistis(root, request->url().substring(24).toInt());
-                else if(path.substring(0, 16) == "inverter/pwrack/")
-                    getIvPowerLimitAck(root, request->url().substring(21).toInt());
-                else if(path.substring(0, 14) == "inverter/grid/")
-                    getGridProfile(root, request->url().substring(19).toInt());
-                else
-                    getNotFound(root, F("http://") + request->host() + F("/api/"));
+                handlePathWithId(path, "inverter/id/", root,
+                                 [this, &root](uint8_t id) { return getInverter(root, id); });
+                handlePathWithId(path, "inverter/alarm/", root,
+                                 [this, &root](uint8_t id) { return getIvAlarms(root, id); });
+                handlePathWithId(path, "inverter/info/", root,
+                                 [this, &root](uint8_t id) { return getIvInfo(root, id); });
+                handlePathWithId(path, "inverter/pwrack/", root,
+                                 [this, &root](uint8_t id) { return getIvPowerLimitAck(root, id); });
+                handlePathWithId(path, "inverter/grid/", root,
+                                 [this, &root](uint8_t id) { return getGridProfile(root, id); });
+                handlePathWithId(path, "inverter/rst_stat/", root,
+                                 [this, &root](uint8_t id) { return resetInverterStats(root, id); });
             }
 
-            //DPRINTLN(DBG_INFO, "API mem usage: " + String(root.memoryUsage()));
+            AsyncResponseStream* response = request->beginResponseStream("application/json");
+            serializeJson(responseDoc, *response);
             response->addHeader("Access-Control-Allow-Origin", "*");
             response->addHeader("Access-Control-Allow-Headers", "content-type");
-            response->setLength();
             request->send(response);
         }
 
-        void onApiPost(AsyncWebServerRequest *request) {
-            DPRINTLN(DBG_VERBOSE, "onApiPost");
-            #if defined(ETHERNET)
-            // workaround for AsyncWebServer_ESP32_W5500, because it can't distinguish
-            // between HTTP_GET and HTTP_POST if both are registered
-            if(request->method() == HTTP_GET)
-                onApi(request);
-            #endif
-        }
-
-        #if defined(ENABLE_HISTORY_LOAD_DATA)
-        // VArt67: For debugging history graph. Loading data into graph
-        void onApiPostYDHist(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, size_t final) {
-            uint32_t total = request->contentLength();
-            DPRINTLN(DBG_DEBUG, "[onApiPostYieldDHistory ] " + filename + " index:" + index + " len:" + len + " total:" + total + " final:" + final);
+        void onApiPostBody(AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+            Log.verbose(DebugPrint::Function::Web, "onApiPostBody");
+            String path = request->url().substring(5);
 
             if (0 == index) {
-                if (NULL != mTmpBuf)
-                    delete[] mTmpBuf;
-                mTmpBuf = new uint8_t[total + 1];
+                delete[] mTmpBuf;
+                mTmpBuf  = new uint8_t[total + 1];
                 mTmpSize = total;
             }
             if (mTmpSize >= (len + index))
                 memcpy(&mTmpBuf[index], data, len);
 
-            if (!final)
-                return;  // not last frame - nothing to do
+            if ((len + index) != total)
+                return; // not last frame - wait for remaining data before processing
+            else
+                mTmpBuf[total] = '\0';
 
-            mTmpSize = len + index;  // correct the total size
-            mTmpBuf[mTmpSize] = 0;
-
-            #ifndef ESP32
-            DynamicJsonDocument json(ESP.getMaxFreeBlockSize() - 512);  // need some memory on heap
-            #else
-            DynamicJsonDocument json(12000);  // does this work? I have no ESP32 :-(
-            #endif
-            DeserializationError err = deserializeJson(json, static_cast<const char *>(mTmpBuf, mTmpSize));
-            json.shrinkToFit();
-            JsonObject obj = json.as<JsonObject>();
-
-            // Debugging
-            // mTmpBuf[mTmpSize] = 0;
-            // DPRINTLN(DBG_DEBUG, (const char *)mTmpBuf);
-
-            if (!err && obj) {
-                // insert data into yieldDayHistory object
-                HistoryStorageType dataType;
-                if (obj["maxDay"] > 0)  // this is power history data
-                {
-                    dataType = HistoryStorageType::POWER;
-                    if (obj["refresh"] > 60)
-                        dataType = HistoryStorageType::POWER_DAY;
-
-                }
-                else
-                    dataType = HistoryStorageType::YIELD;
-
-                size_t cnt = obj[F("value")].size();
-                DPRINTLN(DBG_DEBUG, "ArraySize: " + String(cnt));
-
-                for (uint16_t i = 0; i < cnt; i++) {
-                    uint16_t val = obj[F("value")][i];
-                    mApp->addValueToHistory((uint8_t)dataType, 0, val);
-                    // DPRINT(DBG_VERBOSE, "value " + String(i) + ": " + String(val) + ", ");
-                }
-                uint32_t refresh = obj[F("refresh")];
-                mApp->addValueToHistory((uint8_t)dataType, 1, refresh);
-                if (dataType != HistoryStorageType::YIELD) {
-                    uint32_t ts = obj[F("lastValueTs")];
-                    mApp->addValueToHistory((uint8_t)dataType, 2, ts);
-                }
-
-            } else {
-                switch (err.code()) {
-                    case DeserializationError::Ok:
-                        break;
-                    case DeserializationError::IncompleteInput:
-                        DPRINTLN(DBG_DEBUG, F("Incomplete input"));
-                        break;
-                    case DeserializationError::InvalidInput:
-                        DPRINTLN(DBG_DEBUG, F("Invalid input"));
-                        break;
-                    case DeserializationError::NoMemory:
-                        DPRINTLN(DBG_DEBUG, F("Not enough memory ") + String(json.capacity()) + " bytes");
-                        break;
-                    default:
-                        DPRINTLN(DBG_DEBUG, F("Deserialization failed"));
-                        break;
-                }
-            }
-
-            request->send(204);  // Success with no page load
-            delete[] mTmpBuf;
-            mTmpBuf = NULL;
-        }
-        #endif
-
-        void onApiPostBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-            DPRINTLN(DBG_VERBOSE, "onApiPostBody");
-
-            if(0 == index) {
-                if(nullptr != mTmpBuf)
-                    delete[] mTmpBuf;
-                mTmpBuf = new uint8_t[total+1];
-                mTmpSize = total;
-            }
-            if(mTmpSize >= (len + index))
-                memcpy(&mTmpBuf[index], data, len);
-
-            if((len + index) != total)
-                return; // not last frame - nothing to do
-
-            DynamicJsonDocument json(1000);
-
-            AsyncJsonResponse* response = new AsyncJsonResponse(false, 200);
-            JsonObject root = response->getRoot();
-            DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), mTmpSize);
-            if(!json.is<JsonObject>())
-                root[F("error")] = F(DESER_FAILED);
-            else {
-                JsonObject obj = json.as<JsonObject>();
-
-                root[F("success")] = (err) ? false : true;
-                if(!err) {
-                    String path = request->url().substring(5);
-                    if(path == "ctrl")
-                        root[F("success")] = setCtrl(obj, root, request->client()->remoteIP().toString().c_str());
-                    else if(path == "setup")
-                        root[F("success")] = setSetup(obj, root, request->client()->remoteIP().toString().c_str());
-                    else {
-                        root[F("success")] = false;
-                        root[F("error")]   = F(PATH_NOT_FOUND) + path;
-                    }
-                } else {
-                    switch (err.code()) {
-                        case DeserializationError::Ok: break;
-                        case DeserializationError::IncompleteInput: root[F("error")] = F(INCOMPLETE_INPUT); break;
-                        case DeserializationError::InvalidInput:    root[F("error")] = F(INVALID_INPUT);    break;
-                        case DeserializationError::NoMemory:        root[F("error")] = F(NOT_ENOUGH_MEM);   break;
-                        default:                                    root[F("error")] = F(DESER_FAILED);     break;
-                    }
-                }
-            }
-
-            response->setLength();
-            request->send(response);
+            JsonDocument json;
+            DeserializationError err = deserializeJson(json, reinterpret_cast<const char*>(mTmpBuf), total);
             delete[] mTmpBuf;
             mTmpBuf = nullptr;
+            Log.verbose(DebugPrint::Function::Web, "total size: %d", total);
+            Log.verbose(DebugPrint::Function::Web, "json serialized size: %u",
+                        static_cast<unsigned>(measureJson(json)));
+
+            JsonDocument* doc = nullptr;
+            if (json.is<JsonObject>()) {
+                if (!err) {
+                    JsonObject obj = json.as<JsonObject>();
+                    if (path == "info")
+                        doc = apiInfo(obj, request->client()->remoteIP().toString().c_str());
+                    else if (path == "ctrl")
+                        doc = apiCtrl(obj, request->client()->remoteIP().toString().c_str());
+                    else if (path == "setup")
+                        doc = apiSetup(obj, request->client()->remoteIP().toString().c_str()
+    #if defined(AHOY_MULTILINGUAL)
+                                                ,
+                                       request
+    #endif
+                        );
+                    else {
+                        doc                   = new JsonDocument();
+                        JsonObject jsonOut    = doc->to<JsonObject>();
+                        jsonOut[F("success")] = false;
+                        jsonOut[F("error")]   = F(PATH_NOT_FOUND) + path;
+                    }
+                    // Ensure root JsonObject is initialized and retained (avoid compiler optimization side-effects)
+                    //                    JsonObject jsonOut = doc->as<JsonObject>();
+                } else {
+                    doc                = new JsonDocument();
+                    JsonObject jsonOut = doc->as<JsonObject>();
+                    switch (err.code()) {
+                        case DeserializationError::Ok:
+                            break;
+                        case DeserializationError::IncompleteInput:
+                            jsonOut[F("error")] = F(INCOMPLETE_INPUT);
+                            break;
+                        case DeserializationError::InvalidInput:
+                            jsonOut[F("error")] = F(INVALID_INPUT);
+                            break;
+                        case DeserializationError::NoMemory:
+                            jsonOut[F("error")] = F(NOT_ENOUGH_MEM);
+                            break;
+                        default:
+                            jsonOut[F("error")] = F(DESER_FAILED);
+                            break;
+                    }
+                    jsonOut[F("success")] = false;
+                }
+            } else {
+                doc                 = new JsonDocument();
+                JsonObject jsonOut  = doc->to<JsonObject>();
+                jsonOut[F("error")] = F(DESER_FAILED);
+            }
+
+            AsyncResponseStream* response = request->beginResponseStream("application/json");
+            serializeJson(*doc, *response);
+            delete doc;
+            request->send(response);
         }
 
         void getNotFound(JsonObject obj, String url) {
-            JsonObject ep = obj.createNestedObject("avail_endpoints");
-            ep[F("inverter/list")]    = url + F("inverter/list");
-            ep[F("inverter/id/0")]    = url + F("inverter/id/0");
-            ep[F("inverter/alarm/0")] = url + F("inverter/alarm/0");
+            JsonObject ep               = obj["avail_endpoints"].to<JsonObject>();
+            ep[F("inverter/list")]      = url + F("inverter/list");
+            ep[F("inverter/alarm/0")]   = url + F("inverter/alarm/0");
             ep[F("inverter/version/0")] = url + F("inverter/version/0");
-            ep[F("generic")]          = url + F("generic");
-            ep[F("index")]            = url + F("index");
-            ep[F("setup")]            = url + F("setup");
-            ep[F("setup/networks")]   = url + F("setup/networks");
-            ep[F("setup/getip")]      = url + F("setup/getip");
-            ep[F("system")]           = url + F("system");
-            ep[F("live")]             = url + F("live");
-            #if defined(ENABLE_HISTORY)
-            ep[F("powerHistory")]     = url + F("powerHistory");
-            ep[F("powerHistoryDay")]  = url + F("powerHistoryDay");
-            #endif
+            ep[F("generic")]            = url + F("generic");
+            ep[F("index")]              = url + F("index");
+            ep[F("setup")]              = url + F("setup");
+            ep[F("setup/networks")]     = url + F("setup/networks");
+            ep[F("setup/getip")]        = url + F("setup/getip");
+            ep[F("system")]             = url + F("system");
         }
 
+        void onDwnldSetup(AsyncWebServerRequest* request) {
+            AsyncWebServerResponse* response;
 
-        void onDwnldSetup(AsyncWebServerRequest *request) {
-            AsyncWebServerResponse *response;
+            bool includePasswords = false;
+            if (request->hasParam("passwords", false)) {
+                if (String("true") == request->getParam("passwords")->value())
+                    includePasswords = true;
+            }
 
             // save settings to have latest firmware changes in export
-            mApp->saveSettings(false);
+            this->app->saveSettings(false);
 
             File fp = LittleFS.open("/settings.json", "r");
-            if(!fp) {
-                DPRINTLN(DBG_ERROR, F("failed to load settings"));
+            if (!fp) {
+                Log.error(DebugPrint::Function::System, "failed to load settings");
                 response = request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
-            }
-            else {
+            } else {
                 String tmp = fp.readString();
-                int i = 0;
-                // remove all passwords
-                while (i != -1) {
-                    i = tmp.indexOf("\"pwd\":", i);
-                    if(-1 != i) {
-                        i+=7;
-                        tmp.remove(i, tmp.indexOf("\"", i)-i);
+                int i      = 0;
+
+                if (!includePasswords) { // remove all passwords
+                    while (i != -1) {
+                        i = tmp.indexOf("\"pwd\":", i);
+                        if (-1 != i) {
+                            i += 7;
+                            tmp.remove(i, tmp.indexOf("\"", i) - i);
+                        }
                     }
+                    i = 0;
                 }
-                i = 0;
+
                 // convert all serial numbers to hexadecimal
                 while (i != -1) {
                     i = tmp.indexOf("\"sn\":", i);
-                    if(-1 != i) {
-                        i+=5;
-                        String sn = tmp.substring(i, tmp.indexOf("\"", i)-1);
-                        tmp.replace(sn, String(sn) + ",\"note\":\"" + String(atoll(sn.c_str()),  HEX) + "\"");
+                    if (-1 != i) {
+                        i += 5;
+                        String sn = tmp.substring(i, tmp.indexOf("\"", i) - 1);
+                        tmp.replace(sn, String(sn) + ",\"note\":\"" + String(atoll(sn.c_str()), HEX) + "\"");
                     }
                 }
                 response = request->beginResponse(200, F("application/json; charset=utf-8"), tmp);
             }
 
-            String filename = ah::getDateTimeStrFile(gTimezone.toLocal(mApp->getTimestamp()));
-            filename += "_v" + String(mApp->getVersion());
+            String filename = ah::getDateTimeStrFile(Timer.getTimestamp() + ah::getTimeOffset(Timer.getTimestamp()));
+            filename += "_v" + String(VERSION_STRING);
 
             response->addHeader("Content-Type", "application/octet-stream");
             response->addHeader("Content-Description", "File Transfer");
@@ -352,177 +368,399 @@ class RestApi {
             fp.close();
         }
 
-        #if defined(ESP32)
-        void getCoreDump(AsyncWebServerRequest *request) {
-            const esp_partition_t *partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, "coredump");
+    #if defined(ESP32)
+        void getCoreDump(AsyncWebServerRequest* request) {
+            const esp_partition_t* partition =
+                esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, "coredump");
             if (partition != NULL) {
                 size_t size = partition->size;
 
-                AsyncWebServerResponse *response = request->beginResponse("application/octet-stream", size, [size, partition](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
-                    if((index + maxLen) > size)
-                        maxLen = size - index;
+                AsyncWebServerResponse* response =
+                    request->beginResponse("application/octet-stream", size,
+                                           [size, partition](uint8_t* buffer, size_t maxLen, size_t index) -> size_t {
+                                               if ((index + maxLen) > size)
+                                                   maxLen = size - index;
 
-                    if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
-                        DPRINTLN(DBG_ERROR, F("can't read partition"));
+                                               if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
+                                                   Log.error(DebugPrint::Function::System, "can't read partition");
 
-                    return maxLen;
-                });
+                                               return maxLen;
+                                           });
 
-                String filename = ah::getDateTimeStrFile(gTimezone.toLocal(mApp->getTimestamp()));
-                filename += "_v" + String(mApp->getVersion());
+                String filename =
+                    ah::getDateTimeStrFile(Timer.getTimestamp() + ah::getTimeOffset(Timer.getTimestamp()));
+                filename += "_v" + String(VERSION_STRING);
                 filename += "_" + String(ENV_NAME);
 
                 response->addHeader("Content-Description", "File Transfer");
                 response->addHeader("Content-Disposition", "attachment; filename=" + filename + "_coredump.bin");
                 request->send(response);
             } else {
-                AsyncWebServerResponse *response = request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
+                AsyncWebServerResponse* response =
+                    request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
                 request->send(response);
             }
         }
-        #endif
+    #endif
 
-        void getGeneric(AsyncWebServerRequest *request, JsonObject obj) {
-            mApp->resetLockTimeout();
-            obj[F("wifi_rssi")]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
-            obj[F("ts_uptime")]   = mApp->getUptime();
-            obj[F("ts_now")]      = mApp->getTimestamp();
-            obj[F("version")]     = String(mApp->getVersion());
-            obj[F("modules")]     = String(mApp->getVersionModules());
-            obj[F("build")]       = String(AUTO_GIT_HASH);
-            obj[F("env")]         = String(ENV_NAME);
-            obj[F("host")]        = mConfig->sys.deviceName;
-            obj[F("menu_prot")]   = mApp->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
-            obj[F("menu_mask")]   = (uint16_t)(mConfig->sys.protectionMask );
-            obj[F("menu_protEn")] = (bool) (mConfig->sys.adminPwd[0] != '\0');
-            obj[F("cst_lnk")]     = String(mConfig->plugin.customLink);
-            obj[F("cst_lnk_txt")] = String(mConfig->plugin.customLinkText);
-            obj[F("region")]      = mConfig->sys.region;
-            obj[F("timezone")]    = mConfig->sys.timezone;
+    #if defined(ENABLE_OTA_READBACK)
+        void getOtaPartion(AsyncWebServerRequest* request, uint8_t parNum) {
+            esp_partition_subtype_t type =
+                (parNum == 0) ? ESP_PARTITION_SUBTYPE_APP_OTA_0 : ESP_PARTITION_SUBTYPE_APP_OTA_1;
+            String label                     = (parNum == 0) ? "app0" : "app1";
+            const esp_partition_t* partition = esp_partition_find_first(ESP_PARTITION_TYPE_APP, type, label.c_str());
+            if (partition != NULL) {
+                size_t size = partition->size;
 
-        #if defined(ESP32)
-            obj[F("esp_type")]    = F("ESP32");
-        #else
-            obj[F("esp_type")]    = F("ESP8266");
-        #endif
-        }
+                AsyncWebServerResponse* response =
+                    request->beginResponse("application/octet-stream", size,
+                                           [size, partition](uint8_t* buffer, size_t maxLen, size_t index) -> size_t {
+                                               if ((index + maxLen) > size)
+                                                   maxLen = size - index;
 
-        void getSysInfo(AsyncWebServerRequest *request, JsonObject obj) {
-            obj[F("device_name")]  = mConfig->sys.deviceName;
-            obj[F("dark_mode")]    = (bool)mConfig->sys.darkMode;
-            obj[F("sched_reboot")] = (bool)mConfig->sys.schedReboot;
+                                               if (ESP_OK != esp_partition_read(partition, index, buffer, maxLen))
+                                                   Log.error(DebugPrint::Function::System, "can't read partition");
 
-            obj[F("pwd_set")]      = (strlen(mConfig->sys.adminPwd) > 0);
-            obj[F("prot_mask")]    = mConfig->sys.protectionMask;
+                                               return maxLen;
+                                           });
 
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            getChipInfo(obj.createNestedObject(F("chip")));
-            getRadioNrf(obj.createNestedObject(F("radioNrf")));
-            getMqttInfo(obj.createNestedObject(F("mqtt")));
-            getNetworkInfo(obj.createNestedObject(F("network")));
-            getMemoryInfo(obj.createNestedObject(F("memory")));
-            #if defined(ESP32)
-            getRadioCmtInfo(obj.createNestedObject(F("radioCmt")));
-            #endif
-
-            /*uint8_t max;
-            mApp->getSchedulerInfo(&max);
-            obj[F("schMax")] = max;*/
-        }
-
-        void getHtmlSystem(AsyncWebServerRequest *request, JsonObject obj) {
-            getSysInfo(request, obj.createNestedObject(F("system")));
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            #if defined(ESP32)
-            char tmp[300];
-            snprintf(tmp, 300, "<a href=\"/factory\" class=\"btn\">%s</a><br/><br/><a href=\"/reboot\" class=\"btn\">%s</a><br/><br/><a href=\"/coredump\" class=\"btn\">%s</a>", FACTORY_RESET, BTN_REBOOT, BTN_COREDUMP);
-            #else
-            char tmp[200];
-            snprintf(tmp, 200, "<a href=\"/factory\" class=\"btn\">%s</a><br/><br/><a href=\"/reboot\" class=\"btn\">%s</a>", FACTORY_RESET, BTN_REBOOT);
-            #endif
-            obj[F("html")] = String(tmp);
-        }
-
-        void getHtmlLogout(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = 3;
-            obj[F("refresh_url")] = "/";
-            obj[F("html")] = F("successfully logged out");
-        }
-
-        void getHtmlReboot(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            #if defined(ETHERNET)
-            obj[F("refresh")] = (mConfig->sys.eth.enabled) ? 5 : 20;
-            #else
-            obj[F("refresh")] = 20;
-            #endif
-            obj[F("refresh_url")] = "/";
-            obj[F("html")] = F("rebooting ...");
-        }
-
-        void getHtmlSave(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("pending")] = (bool)mApp->getSavePending();
-            obj[F("success")] = (bool)mApp->getLastSaveSucceed();
-            obj[F("reboot")] = (bool)mApp->getShouldReboot();
-            #if defined(ETHERNET)
-            obj[F("reload")] = (mConfig->sys.eth.enabled) ? 5 : 20;
-            #else
-            obj[F("reload")] = 20;
-            #endif
-        }
-
-        void getHtmlErase(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("html")] = F("Erase settings (not WiFi)? <a class=\"btn\" href=\"/erasetrue\">yes</a> <a class=\"btn\" href=\"/\">no</a>");
-        }
-
-        void getHtmlEraseTrue(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            mApp->eraseSettings(false);
-            mApp->setRebootFlag();
-            obj[F("html")] = F("Erase settings: success");
-            #if defined(ETHERNET) && defined(CONFIG_IDF_TARGET_ESP32S3)
-            obj[F("reload")] = (mConfig->sys.eth.enabled) ? 5 : 20;
-            #else
-            obj[F("reload")] = 20;
-            #endif
-        }
-
-        void getHtmlFactory(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            char tmp[200];
-            snprintf(tmp, 200, "%s <a class=\"btn\" href=\"/factorytrue\">%s</a> <a class=\"btn\" href=\"/\">%s</a>", FACTORY_RESET, BTN_YES, BTN_NO);
-            obj[F("html")] = tmp;
-        }
-
-        void getHtmlFactoryTrue(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            mApp->eraseSettings(true);
-            mApp->setRebootFlag();
-            obj[F("html")] = F("Factory reset: success");
-            #if defined(ETHERNET)
-            obj[F("reload")] = (mConfig->sys.eth.enabled) ? 5 : 20;
-            #else
-            obj[F("reload")] = 20;
-            #endif
-        }
-
-        void getReboot(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = 10;
-            obj[F("refresh_url")] = "/";
-            obj[F("html")] = F("reboot. Autoreload after 10 seconds");
-        }
-
-        void getIvStatistis(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
+                response->addHeader("Content-Description", "File Transfer");
+                response->addHeader("Content-Disposition", "attachment; filename=" + label + ".bin");
+                request->send(response);
+            } else {
+                AsyncWebServerResponse* response =
+                    request->beginResponse(200, F("application/json; charset=utf-8"), "{}");
+                request->send(response);
             }
-            obj[F("name")]           = String(iv->config->name);
+        }
+    #endif
+
+        void getGeneric(AsyncWebServerRequest* request, JsonObject obj, const char* ip = nullptr) {
+    #if defined(ETHERNET)
+            obj[F("wired")] = this->app->isWiredConnection();
+    #else
+            obj[F("wired")] = false;
+    #endif
+
+            const uint32_t utc = Timer.getTimestamp();
+            obj["wifi_rssi"]   = (WiFi.status() != WL_CONNECTED) ? 0 : WiFi.RSSI();
+            obj["ts_uptime"]   = Timer.getUptime();
+            obj["ts_now"]      = utc;
+            obj["ts_offs"]     = ah::getTimeOffset(utc);
+            obj["version"]     = String(VERSION_STRING);
+            obj["lang"]        = mConfig->sys.language;
+            obj["build"]       = String(AUTO_GIT_HASH);
+            obj["env"]         = String(ENV_NAME);
+            obj["host"]        = mConfig->sys.deviceName;
+            if (nullptr != request)
+                obj["menu_prot"] = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+            else if (nullptr != ip)
+                obj["menu_prot"] = this->app->isProtected(ip, "", true);
+            obj["menu_mask"]     = (uint16_t)(mConfig->sys.protectionMask);
+            obj["menu_protEn"]   = mConfig->sys.adminPwd.length() > 0;
+            obj["cst_lnk"]       = mConfig->web.customLink;
+            obj["cst_lnk_txt"]   = mConfig->web.customLinkText;
+            obj["dark"]          = themeIsDark(request, mConfig->sys.darkMode);
+            obj["region"]        = mConfig->sys.region;
+            obj["online_update"] = mConfig->sys.onlineUpdate;
+            addRadioQuality(obj, this->sys);
+            obj["radio_nrf_enabled"] = (bool)mConfig->nrf.enabled;
+    #if defined(ESP32)
+            obj["radio_cmt_enabled"] = (bool)mConfig->cmt.enabled;
+    #else
+            obj["radio_cmt_enabled"] = false;
+    #endif
+
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+            obj["pm"] = (bool)mConfig->powermeter.enabled;
+    #endif
+    #if defined(ENABLE_PLUGIN_BATTERY)
+            obj["bat"] = (bool)mConfig->battery.enabled;
+    #endif
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+            obj["ze"] = (bool)mConfig->zeroExport.enabled;
+    #endif
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+            obj["con"] = (bool)mConfig->consumer.enabled;
+    #endif
+    #if defined(ENABLE_PLUGIN_FORECAST)
+            obj["fo"] = (bool)mConfig->forecast.enabled;
+    #endif
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+            obj["cf"] = (bool)mConfig->cashflow.enabled;
+    #endif
+    #if defined(ENABLE_PLUGIN_HISTORY)
+            obj["hist"] = true;
+    #endif
+        }
+
+        void getLoadAverages(JsonObject obj) { this->app->getLoadAverages(obj); }
+
+        void getSysInfo(AsyncWebServerRequest* request, JsonObject obj) {
+            const auto [sunrise, sunset] = this->app->getSunriseSunSet();
+            obj[F("device_name")]        = mConfig->sys.deviceName;
+            obj[F("ts_sunrise")]         = sunrise;
+            obj[F("ts_sunset")]          = sunset;
+            obj[F("ts_offsSr")]          = mConfig->sun.offsetSecMorning;
+            obj[F("ts_offsSs")]          = mConfig->sun.offsetSecEvening;
+
+            bool disableNightCommunication = true;
+            this->sys->loopThroughInverters([this, &disableNightCommunication](Inverter* iv) {
+                if (!iv->disableNightCommunication)
+                    disableNightCommunication = false;
+            });
+
+            obj[F("disNightComm")] = disableNightCommunication;
+
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
+            getLoadAverages(obj[F("loadavg")].to<JsonObject>());
+            getChipInfo(obj[F("chip")].to<JsonObject>());
+    #if defined(ESP32)
+            const uint8_t spi2Devices = SpiPatcher::registeredDevices(SPI2_HOST);
+            if (spi2Devices)
+                obj[F("spi2")] = spi2Devices;
+        #if (SOC_SPI_PERIPH_NUM > 2)
+            const uint8_t spi3Devices = SpiPatcher::registeredDevices(SPI3_HOST);
+            if (spi3Devices)
+                obj[F("spi3")] = spi3Devices;
+        #endif
+    #endif
+            getRadioNrf(obj[F("radioNrf")].to<JsonObject>());
+            getMqttInfo(obj[F("mqtt")].to<JsonObject>());
+            getNetworkInfo(obj[F("network")].to<JsonObject>());
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+            getSyslogInfo(obj[F("syslog")].to<JsonObject>());
+    #endif
+            getMemoryInfo(obj[F("memory")].to<JsonObject>());
+    #if defined(ESP32)
+            getRadioCmtInfo(obj[F("radioCmt")].to<JsonObject>());
+    #endif
+
+    #if defined(ENABLE_COMPONENT_TIMER)
+            this->app->getComponentTimings(obj);
+    #endif
+            this->app->getTimerList(obj);
+        }
+
+        void getSerial(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj["generic"].to<JsonObject>());
+            Log.moduleList(obj);
+            obj["mask"]  = Log.getFunctionFilterMask();
+            obj["level"] = static_cast<uint8_t>(Log.getLogLevel());
+        }
+
+        void getUpdate(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj["generic"].to<JsonObject>());
+
+            JsonArray invArr = obj["inverter"].to<JsonArray>();
+            this->sys->loopThroughInverters([this, invArr](Inverter* iv) {
+                JsonObject ivObj = invArr.add<JsonObject>();
+                ivObj["id"]      = iv->getIndex();
+                ivObj["enabled"] = (bool)iv->enable;
+                ivObj["name"]    = iv->name;
+    #if defined(ENABLE_IV_FIRMWARE_UPDATE)
+                const auto generation  = iv->getGeneration();
+                const auto radio       = iv->getRadioType();
+                const bool nrf         = generation == AhoyLib::Generation::HM;
+                const bool cmt         = radio == Radio::Type::CMT;
+                ivObj["serial"]        = String(iv->info.serial.u64, HEX);
+                ivObj["generation"]    = generation == AhoyLib::Generation::HM    ? "HM"
+                                         : generation == AhoyLib::Generation::HMS ? "HMS"
+                                         : generation == AhoyLib::Generation::HMT ? "HMT"
+                                         : generation == AhoyLib::Generation::MI  ? "MI"
+                                         : generation == AhoyLib::Generation::MIT ? "MIT"
+                                                                                  : "UNKNOWN";
+                ivObj["radio"]         = radio == Radio::Type::NRF   ? "NRF24"
+                                         : radio == Radio::Type::CMT ? "CMT2300A"
+                                                                     : "UNKNOWN";
+                ivObj["fw_selectable"] = nrf || cmt;
+                ivObj["fw_support"]    = nrf ? "hm_nrf" : (cmt ? "hms_hmt_cmt" : "unsupported");
+    #endif
+            });
+        }
+
+        bool getIvPowerLimitAck(JsonObject obj, uint8_t id) {
+            Inverter* iv = this->sys->findInverterById(id);
+            if (NULL == iv)
+                return false;
+
+            obj["ack"] = iv->stats.activePowerLimit.second;
+            return true;
+        }
+
+        void getInverterList(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
+
+            obj[F("ts_ref")] = Timer.getTimestamp();
+            JsonArray invArr = obj[F("inverter")].to<JsonArray>();
+
+            bool prot = this->app->isProtected(request->client()->remoteIP().toString().c_str(), "", true);
+
+            this->sys->loopThroughInverters([this, invArr, prot](Inverter* iv) {
+                JsonObject obj2        = invArr.add<JsonObject>();
+                obj2[F("id")]          = iv->getIndex();
+                obj2[F("enabled")]     = (bool)iv->enable;
+                obj2[F("name")]        = iv->name;
+                obj2[F("serial")]      = (prot) ? "-" : String(iv->info.serial.u64, HEX);
+                obj2[F("version")]     = String(iv->info.firmwareVersion);
+                obj2[F("channels")]    = iv->info.numCh;
+                obj2[F("freq")]        = iv->getCmtFrequencyIndex();
+                obj2[F("disnightcom")] = (bool)iv->disableNightCommunication;
+                obj2[F("encryption")]  = (bool)iv->encryptionEnabled;
+                obj2[F("generation")]  = (uint8_t)iv->info.generation;
+                obj2[F("max_pwr")]     = iv->info.powerCapacity;
+                // FIXME: max power not avail!
+                if (0xff == iv->getPowerLevel()) {
+                    if ((AhoyLib::Generation::HMT == iv->info.generation) ||
+                        (AhoyLib::Generation::HMS == iv->info.generation) ||
+                        (AhoyLib::Generation::MIT == iv->info.generation))
+                        obj2[F("pa")] = 10; // 0dBm
+                    else
+                        obj2[F("pa")] = 1; // low
+                } else
+                    obj2[F("pa")] = iv->getPowerLevel();
+
+                for (uint8_t j = 0; j < iv->info.numCh; j++) {
+                    obj2[F("ch_yield_cor")][j] = (double)iv->yieldTotalCorrection[j];
+                    obj2[F("ch_name")][j]      = iv->channelName[j];
+                    obj2[F("ch_max_pwr")][j]   = iv->channelMaxPower[j];
+                }
+            });
+
+            JsonObject fields = obj["fields"].to<JsonObject>();
+            for (auto& e : AhoyLib::inverterFields) {
+                fields[String(static_cast<uint8_t>(e.id))] = e.name;
+            }
+            JsonObject categories = obj["categories"].to<JsonObject>();
+            for (auto& e : AhoyLib::inverterCategories) {
+                categories[String(static_cast<uint8_t>(e.id))] = e.name;
+            }
+        }
+
+        bool getGridProfile(JsonObject obj, uint8_t id) {
+            Inverter* iv = this->sys->findInverterById(id);
+            if (NULL == iv)
+                return false;
+
+            obj[F("name")] = iv->name;
+            obj[F("grid")] = iv->getGridProfile();
+            return true;
+        }
+
+        bool resetInverterStats(JsonObject obj, uint8_t id) {
+            Inverter* iv = this->sys->findInverterById(id);
+            if (NULL == iv)
+                return false;
+
+            iv->resetRadioStatistics();
+            return true;
+        }
+
+        bool getInverter(JsonObject obj, uint8_t id) {
+            Inverter* iv = this->sys->findInverterById(id);
+            if (NULL == iv)
+                return false;
+
+            obj["id"] = id;
+
+            dataClass.getInverter(
+                id, [this, obj](std::map<DataManagement::SubscriptionTopic, DataManagement::DataPoint>&& data) {
+                    for (auto& [topic, point] : data) {
+                        const char* cat = AhoyLib::ParserHelper::categoryToChar(
+                            static_cast<AhoyLib::InverterCategory>(topic.subCategory));
+                        const char* field =
+                            AhoyLib::ParserHelper::fieldToChar(static_cast<AhoyLib::InverterField>(topic.field));
+
+                        String idCat(cat);
+                        JsonObject objFld;
+                        if (obj[idCat].is<JsonObject>())
+                            objFld = obj[idCat].as<JsonObject>();
+                        else
+                            objFld = obj[idCat].to<JsonObject>();
+
+                        objFld[String(field)] = round(point.value * 1000) / 1000.0;
+                    }
+                });
+            return true;
+        }
+
+        bool getIvAlarms(JsonObject obj, uint8_t id) {
+            Inverter* iv = this->sys->findInverterById(id);
+            if (NULL == iv) {
+                return false;
+            }
+
+            obj[F("iv_id")]   = id;
+            obj[F("iv_name")] = iv->name;
+            // FIXME: the index is not the alarm count!
+            obj[F("cnt")] = iv->alarmLastProcessedIndex;
+
+            JsonArray alarm = obj[F("alarm")].to<JsonArray>();
+
+            // find oldest alarm
+            uint8_t offset       = 0;
+            uint32_t oldestStart = 0xffffffff;
+            for (uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                if ((iv->lastAlarm[i].start != 0) && (iv->lastAlarm[i].start < oldestStart)) {
+                    offset      = i;
+                    oldestStart = iv->lastAlarm[i].start;
+                }
+            }
+
+            uint8_t arrIdx = 0;
+            for (uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                uint8_t pos = (i + offset) % Inverter::MaxAlarmNum;
+                if ((iv->lastAlarm[pos].start == 0) && (iv->lastAlarm[pos].end == 0))
+                    continue;
+
+                alarm[arrIdx][F("id")]     = iv->lastAlarm[pos].id;
+                alarm[arrIdx][F("code")]   = iv->lastAlarm[pos].code;
+                alarm[arrIdx][F("seqIdx")] = iv->lastAlarm[pos].seqIdx;
+                alarm[arrIdx][F("str")]    = AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration());
+                alarm[arrIdx][F("start")]  = iv->lastAlarm[pos].start;
+                alarm[arrIdx][F("end")]    = iv->lastAlarm[pos].end;
+                arrIdx++;
+            }
+
+            return true;
+        }
+
+        bool getIvInfo(JsonObject obj, uint8_t id) {
+            Inverter* iv = this->sys->findInverterById(id);
+            if (NULL == iv)
+                return false;
+
+            obj[F("id")]        = id;
+            obj[F("part_num")]  = iv->info.partNumber;
+            obj[F("hw_ver")]    = iv->info.hardwareVersion;
+            obj[F("prod_cw")]   = iv->info.prodKw;
+            obj[F("prod_year")] = iv->info.prodYear;
+
+            char buf[20];
+            uint32_t val;
+
+            val = iv->info.firmwareBuild[1];
+            snprintf(buf, sizeof(buf), "-%02d-%02d", (val / 100), (val % 100));
+            obj[F("fw_date")] = String(iv->info.firmwareBuild[0]) + String(buf);
+            val               = iv->info.firmwareBuild[2];
+            snprintf(buf, sizeof(buf), "%02d:%02d", (val / 100), (val % 100));
+            obj[F("fw_time")] = String(buf);
+            val               = iv->info.firmwareVersion;
+            snprintf(buf, sizeof(buf), "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
+            obj[F("fw_ver")]   = String(buf);
+            obj[F("boot_ver")] = iv->info.bootloaderVersion;
+
+            val = iv->info.radioHardwareVersion;
+            snprintf(buf, sizeof(buf), "%u.%u.%u.%u", static_cast<unsigned>((val >> 24) & 0xff),
+                     static_cast<unsigned>((val >> 16) & 0xff), static_cast<unsigned>((val >> 8) & 0xff),
+                     static_cast<unsigned>(val & 0xff));
+            obj["rfhwver"] = String(buf);
+            val            = iv->info.radioFirmwareVersion;
+            snprintf(buf, sizeof(buf), "%u.%u.%u.%u", static_cast<unsigned>((val >> 24) & 0xff),
+                     static_cast<unsigned>((val >> 16) & 0xff), static_cast<unsigned>((val >> 8) & 0xff),
+                     static_cast<unsigned>(val & 0xff));
+            obj["rffwver"] = String(buf);
+
             obj[F("rx_success")]     = iv->radioStatistics.rxSuccess;
             obj[F("rx_fail")]        = iv->radioStatistics.rxFail;
             obj[F("rx_fail_answer")] = iv->radioStatistics.rxFailNoAnswer;
@@ -533,341 +771,271 @@ class RestApi {
             obj[F("ivSent")]         = iv->radioStatistics.ivSent;
             obj[F("dtuLoss")]        = iv->radioStatistics.dtuLoss;
             obj[F("dtuSent")]        = iv->radioStatistics.dtuSent;
+            obj[F("iv_rssi")]        = iv->info.rssi;
+
+            return true;
         }
 
-        void getIvPowerLimitAck(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
-            obj["ack"] = (bool)iv->powerLimitAck;
+    #if defined(ENABLE_PLUGIN_POWERMETER)
+        void getPowermeter(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
+
+            obj[F("ts")] = Timer.getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->powermeter.enabled;
+
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
+
+            this->dependencies.powermeter->forEachCfg([cfgArr](PowermeterCfg& cfg) {
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")]    = cfg.name;
+                return true;
+            });
         }
+    #endif
 
-        void getInverterList(JsonObject obj) {
-            JsonArray invArr = obj.createNestedArray(F("inverter"));
+    #if defined(ENABLE_PLUGIN_CONSUMER)
+        void getConsumer(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
-            Inverter<> *iv;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
-                if(NULL == iv)
-                    continue;
+            obj[F("ts")] = Timer.getTimestamp();
 
-                JsonObject obj2 = invArr.createNestedObject();
-                obj2[F("enabled")]  = (bool)iv->config->enabled;
-                obj2[F("id")]       = i;
-                obj2[F("name")]     = String(iv->config->name);
-                obj2[F("serial")]   = String(iv->config->serial.u64, HEX);
-                obj2[F("channels")] = iv->channels;
-                obj2[F("freq")]     = iv->config->frequency;
-                obj2[F("disnightcom")] = (bool)iv->config->disNightCom;
-                if(0xff == iv->config->powerLevel) {
-                    if((IV_HMT == iv->ivGen) || (IV_HMS == iv->ivGen))
-                        obj2[F("pa")] = 30; // 20dBm
-                    else
-                        obj2[F("pa")] = 1; // low
-                } else
-                    obj2[F("pa")] = iv->config->powerLevel;
+            obj[F("enabled")] = this->mConfig->consumer.enabled;
 
-                for(uint8_t j = 0; j < iv->channels; j ++) {
-                    obj2[F("ch_yield_cor")][j] = (double)iv->config->yieldCor[j];
-                    obj2[F("ch_name")][j]      = iv->config->chName[j];
-                    obj2[F("ch_max_pwr")][j]   = iv->config->chMaxPwr[j];
-                }
-            }
-            obj[F("interval")]          = String(mConfig->inst.sendInterval);
-            obj[F("max_num_inverters")] = MAX_NUM_INVERTERS;
-            obj[F("rstMid")]            = (bool)mConfig->inst.rstValsAtMidNight;
-            obj[F("rstNotAvail")]       = (bool)mConfig->inst.rstValsNotAvail;
-            obj[F("rstComStop")]        = (bool)mConfig->inst.rstValsCommStop;
-            obj[F("rstComStart")]       = (bool)mConfig->inst.rstValsCommStart;
-            obj[F("strtWthtTm")]        = (bool)mConfig->inst.startWithoutTime;
-            obj[F("rdGrid")]            = (bool)mConfig->inst.readGrid;
-            obj[F("rstMaxMid")]         = (bool)mConfig->inst.rstIncludeMaxVals;
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
+
+            this->con->forEachCfg([cfgArr](ConsumerCfg& cfg) {
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")]    = cfg.name;
+                return true;
+            });
         }
+    #endif
 
-        void getInverter(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
+    #if defined(ENABLE_PLUGIN_ZEROEXPORT)
+        void getZeroExport(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-            obj[F("id")]               = id;
-            obj[F("enabled")]          = (bool)iv->config->enabled;
-            obj[F("name")]             = String(iv->config->name);
-            obj[F("serial")]           = String(iv->config->serial.u64, HEX);
-            obj[F("version")]          = String(iv->getFwVersion());
-            obj[F("power_limit_read")] = ah::round1(iv->getChannelFieldValue(CH0, FLD_ACT_ACTIVE_PWR_LIMIT, iv->getRecordStruct(SystemConfigPara)));
-            obj[F("power_limit_ack")]  = iv->powerLimitAck;
-            obj[F("max_pwr")]          = iv->getMaxPower();
-            obj[F("ts_last_success")]  = rec->ts;
-            obj[F("generation")]       = iv->ivGen;
-            obj[F("status")]           = (uint8_t)iv->getStatus();
-            obj[F("alarm_cnt")]        = iv->alarmCnt;
-            obj[F("rssi")]             = iv->rssi;
-            obj[F("ts_max_ac_pwr")]    = iv->tsMaxAcPower;
-            obj[F("ts_max_temp")]      = iv->tsMaxTemperature;
+            obj[F("ts")] = Timer.getTimestamp();
 
-            JsonArray ch = obj.createNestedArray("ch");
+            obj[F("enabled")] = this->mConfig->zeroExport.enabled;
 
-            // AC
-            uint8_t pos;
-            obj[F("ch_name")][0] = "AC";
-            JsonArray ch0 = ch.createNestedArray();
-            if(IV_HMT == iv->ivGen) {
-                for (uint8_t fld = 0; fld < sizeof(acListHmt); fld++) {
-                    pos = (iv->getPosByChFld(CH0, acListHmt[fld], rec));
-                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            } else  {
-                for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-                    pos = (iv->getPosByChFld(CH0, acList[fld], rec));
-                    ch0[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            }
+            JsonArray grpArr = obj[F("groups")].to<JsonArray>();
 
-            // DC
-            for(uint8_t j = 0; j < iv->channels; j ++) {
-                obj[F("ch_name")][j+1] = iv->config->chName[j];
-                obj[F("ch_max_pwr")][j+1] = iv->config->chMaxPwr[j];
-                JsonArray cur = ch.createNestedArray();
-                for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-                    pos = (iv->getPosByChFld((j+1), dcList[fld], rec));
-                    cur[fld] = (0xff != pos) ? ah::round3(iv->getValue(pos, rec)) : 0.0;
-                }
-            }
+            this->dependencies.zeroExport->forEachCfg([grpArr](ZeroExport_Cfg& grp) {
+                JsonObject grpObj    = grpArr.add<JsonObject>();
+                grpObj[F("enabled")] = grp.enabled;
+                grpObj[F("name")]    = grp.name;
+
+                JsonArray ivArr = grpObj[F("inverters")].to<JsonArray>();
+                grp.loopThroughInverters([ivArr](ZeroExport_Cfg_Inverter* iv) {
+                    JsonObject ivObj    = ivArr.add<JsonObject>();
+                    ivObj[F("enabled")] = iv->enabled;
+
+                    return true;
+                });
+
+                return true;
+            });
         }
+    #endif
 
-        void getGridProfile(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                return;
-            }
+    #if defined(ENABLE_PLUGIN_BATTERY)
+        void getBattery(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
-            obj[F("name")] = String(iv->config->name);
-            obj[F("grid")] = iv->getGridProfile();
+            obj[F("ts")] = Timer.getTimestamp();
+
+            obj[F("enabled")] = this->mConfig->battery.enabled;
+
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
+
+            this->dependencies.battery->forEachCfg([cfgArr](BatteryCfg& cfg) {
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")]    = cfg.name;
+                return true;
+            });
         }
+    #endif
 
-        void getIvAlarms(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
+    #if defined(ENABLE_PLUGIN_FORECAST)
+        void getForecast(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
-            record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
+            obj[F("ts")] = Timer.getTimestamp();
 
-            obj[F("iv_id")]   = id;
-            obj[F("iv_name")] = String(iv->config->name);
-            obj[F("cnt")]     = iv->alarmCnt;
-            obj[F("last_id")] = iv->getChannelFieldValue(CH0, FLD_EVT, rec);
+            obj[F("enabled")] = this->mConfig->forecast.enabled;
 
-            JsonArray alarm = obj.createNestedArray(F("alarm"));
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            // find oldest alarm
-            uint8_t offset = 0;
-            uint32_t oldestStart = 0xffffffff;
-            for(uint8_t i = 0; i < Inverter<>::MaxAlarmNum; i++) {
-                if((iv->lastAlarm[i].start != 0) && (iv->lastAlarm[i].start < oldestStart)) {
-                    offset = i;
-                    oldestStart = iv->lastAlarm[i].start;
-                }
-            }
-
-            for(uint8_t i = 0; i < Inverter<>::MaxAlarmNum; i++) {
-                uint8_t pos = (i + offset) % Inverter<>::MaxAlarmNum;
-                alarm[pos][F("code")]  = iv->lastAlarm[pos].code;
-                alarm[pos][F("str")]   = iv->getAlarmStr(iv->lastAlarm[pos].code);
-                alarm[pos][F("start")] = iv->lastAlarm[pos].start;
-                alarm[pos][F("end")]   = iv->lastAlarm[pos].end;
-            }
+            this->dependencies.forecast->forEachCfg([cfgArr](Forecast_Cfg& cfg) {
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")]    = cfg.name;
+                return true;
+            });
         }
+    #endif
 
-        void getIvVersion(JsonObject obj, uint8_t id) {
-            Inverter<> *iv = mSys->getInverterByPos(id);
-            if(NULL == iv) {
-                obj[F("error")] = F(INV_NOT_FOUND);
-                return;
-            }
+    #if defined(ENABLE_PLUGIN_CASHFLOW)
+        void getCashflow(AsyncWebServerRequest* request, JsonObject obj) {
+            getGeneric(request, obj[F("generic")].to<JsonObject>());
 
-            record_t<> *rec = iv->getRecordStruct(InverterDevInform_Simple);
+            obj[F("ts")] = Timer.getTimestamp();
 
-            obj[F("id")]         = id;
-            obj[F("name")]       = String(iv->config->name);
-            obj[F("serial")]     = String(iv->config->serial.u64, HEX);
-            obj[F("generation")] = iv->ivGen;
-            obj[F("max_pwr")]    = iv->getMaxPower();
-            obj[F("part_num")]   = iv->getChannelFieldValueInt(CH0, FLD_PART_NUM, rec);
-            obj[F("hw_ver")]     = iv->getChannelFieldValueInt(CH0, FLD_HW_VERSION, rec);
-            obj[F("prod_cw")]    = ((iv->config->serial.b[3] & 0x0f) * 10 + (((iv->config->serial.b[2] >> 4) & 0x0f)));
-            obj[F("prod_year")]  = ((iv->config->serial.b[3] >> 4) & 0x0f) + 2014;
+            obj[F("enabled")] = this->mConfig->cashflow.enabled;
 
+            JsonArray cfgArr = obj[F("cfgs")].to<JsonArray>();
 
-            rec = iv->getRecordStruct(InverterDevInform_All);
-            char buf[10];
-            uint16_t val;
-
-            val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_MONTH_DAY, rec);
-            snprintf(buf, 10, "-%02d-%02d", (val / 100), (val % 100));
-            obj[F("fw_date")]    = String(iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_YEAR, rec)) + String(buf);
-            val = iv->getChannelFieldValueInt(CH0, FLD_FW_BUILD_HOUR_MINUTE, rec);
-            snprintf(buf, 10, "%02d:%02d", (val / 100), (val % 100));
-            obj[F("fw_time")]    = String(buf);
-            val = iv->getChannelFieldValueInt(CH0, FLD_FW_VERSION, rec);
-            snprintf(buf, 10, "%d.%02d.%02d", (val / 10000), ((val % 10000) / 100), (val % 100));
-            obj[F("fw_ver")]     = String(buf);
-            obj[F("boot_ver")]   = iv->getChannelFieldValueInt(CH0, FLD_BOOTLOADER_VER, rec);
+            this->cf->forEachCfg([cfgArr](CashflowCfg& cfg) {
+                JsonObject cfgObj    = cfgArr.add<JsonObject>();
+                cfgObj[F("enabled")] = cfg.enabled;
+                cfgObj[F("name")]    = cfg.name;
+                return true;
+            });
         }
+    #endif
 
-        void getMqtt(JsonObject obj) {
-            obj[F("broker")]     = String(mConfig->mqtt.broker);
-            obj[F("clientId")]   = String(mConfig->mqtt.clientId);
-            obj[F("port")]       = String(mConfig->mqtt.port);
-            obj[F("user")]       = String(mConfig->mqtt.user);
-            obj[F("pwd")]        = (strlen(mConfig->mqtt.pwd) > 0) ? F("{PWD}") : String("");
-            obj[F("topic")]      = String(mConfig->mqtt.topic);
-            obj[F("json")]       = (bool) mConfig->mqtt.json;
-            obj[F("interval")]   = String(mConfig->mqtt.interval);
-            obj[F("retain")]     = (bool)mConfig->mqtt.enableRetain;
-        }
-
-        void getNtp(JsonObject obj) {
-            obj[F("addr")] = String(mConfig->ntp.addr);
-            obj[F("port")] = String(mConfig->ntp.port);
-            obj[F("interval")] = String(mConfig->ntp.interval);
-        }
-
-        void getSun(JsonObject obj) {
-            obj[F("lat")] = mConfig->sun.lat ? String(mConfig->sun.lat, 5) : "";
-            obj[F("lon")] = mConfig->sun.lat ? String(mConfig->sun.lon, 5) : "";
-            obj[F("offsSr")] = mConfig->sun.offsetSecMorning;
-            obj[F("offsSs")] = mConfig->sun.offsetSecEvening;
-        }
-
-        void getPinout(JsonObject obj) {
-            obj[F("cs")]  = mConfig->nrf.pinCs;
-            obj[F("ce")]  = mConfig->nrf.pinCe;
-            obj[F("irq")] = mConfig->nrf.pinIrq;
-            obj[F("sclk")] = mConfig->nrf.pinSclk;
-            obj[F("mosi")] = mConfig->nrf.pinMosi;
-            obj[F("miso")] = mConfig->nrf.pinMiso;
-            obj[F("led0")] = mConfig->led.led[0];
-            obj[F("led1")] = mConfig->led.led[1];
-            obj[F("led2")] = mConfig->led.led[2];
-            obj[F("led_high_active")] = mConfig->led.high_active;
-            obj[F("led_lum")]         = mConfig->led.luminance;
-        }
-
-        #if defined(ESP32)
-        void getRadioCmt(JsonObject obj) {
-            obj[F("sclk")]  = mConfig->cmt.pinSclk;
-            obj[F("sdio")]  = mConfig->cmt.pinSdio;
-            obj[F("csb")]   = mConfig->cmt.pinCsb;
-            obj[F("fcsb")]  = mConfig->cmt.pinFcsb;
-            obj[F("gpio3")] = mConfig->cmt.pinIrq;
-            obj[F("en")]    = (bool) mConfig->cmt.enabled;
-            std::pair<uint16_t, uint16_t> range = mRadioCmt->getFreqRangeMhz();
-            obj[F("freq_min")] = range.first;
-            obj[F("freq_max")] = range.second;
-        }
-
+    #if defined(ESP32)
         void getRadioCmtInfo(JsonObject obj) {
-            obj[F("en")] = (bool) mConfig->cmt.enabled;
-            if(mConfig->cmt.enabled) {
-                obj[F("isconnected")] = mRadioCmt->isChipConnected();
-                obj[F("sn")]          = String(mRadioCmt->getDTUSn(), HEX);
-                obj[F("irqOk")]       = mRadioCmt->mIrqOk;
-            }
+            obj[F("en")] = (bool)mConfig->cmt.enabled;
+            auto cmt     = this->sys->getRadio(Radio::Type::CMT);
+            if (nullptr != cmt) {
+                obj[F("isconnected")] = cmt->isChipConnected();
+                obj[F("sn")]          = String(cmt->getDTUSn(), HEX);
+                obj[F("irqOk")]       = (uint8_t)cmt->getIrqStatus();
+            } else
+                obj[F("isconnected")] = false;
         }
-        #endif
+    #endif
 
-        #if defined(ETHERNET)
-        void getEthernet(JsonObject obj) {
-            obj[F("en")]           = mConfig->sys.eth.enabled;
-            obj[F("cs")]           = mConfig->sys.eth.pinCs;
-            obj[F("sclk")]         = mConfig->sys.eth.pinSclk;
-            obj[F("miso")]         = mConfig->sys.eth.pinMiso;
-            obj[F("mosi")]         = mConfig->sys.eth.pinMosi;
-            obj[F("irq")]          = mConfig->sys.eth.pinIrq;
-            obj[F("reset")]        = mConfig->sys.eth.pinRst;
+    #if defined(ENABLE_PLUGIN_SYSLOG)
+        void getSyslogInfo(JsonObject obj) {
+            char ip[16];
+            snprintf(ip, sizeof(ip), "%u.%u.%u.%u", mConfig->syslog.ip[0], mConfig->syslog.ip[1], mConfig->syslog.ip[2],
+                     mConfig->syslog.ip[3]);
+
+            obj[F("en")]       = mConfig->syslog.enabled;
+            obj[F("ip")]       = ip;
+            obj[F("port")]     = mConfig->syslog.port;
+            obj[F("hostname")] = mConfig->syslog.hostname.empty() ? mConfig->sys.deviceName : mConfig->syslog.hostname;
+            this->app->getSyslogInfos(obj[F("runtime")].to<JsonObject>());
         }
-        #endif
+    #endif
 
         void getNetworkInfo(JsonObject obj) {
-            #if defined(ETHERNET)
-            bool isWired = mApp->isWiredConnection();
-            if(!isWired)
+    #if defined(ETHERNET)
+            bool isWired = this->app->isWiredConnection();
+            if (!isWired) {
                 obj[F("wifi_channel")] = WiFi.channel();
+
+                char bssidStr[18];
+                if (WiFi.isConnected()) {
+                    uint8_t* bssid = WiFi.BSSID();
+                    snprintf(bssidStr, 18, "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3],
+                             bssid[4], bssid[5]);
+                } else
+                    snprintf(bssidStr, 18, "n/a");
+
+                obj[F("bssid")] = String(bssidStr);
+            }
 
             obj[F("wired")] = isWired;
-            #else
-                obj[F("wired")]        = false;
-                obj[F("wifi_channel")] = WiFi.channel();
-            #endif
+    #else
+            obj[F("wired")]        = false;
+            obj[F("wifi_channel")] = WiFi.channel();
+    #endif
 
-            obj[F("ap_pwd")] = mConfig->sys.apPwd;
-            obj[F("ssid")]   = mConfig->sys.stationSsid;
-            obj[F("hidd")]   = mConfig->sys.isHidden;
-            obj[F("mac")]    = mApp->getMac();
-            obj[F("ip")]     = mApp->getIp();
+            obj["ap_pwd"] = mConfig->wifi.apPwd;
+            obj["ssid"]   = mConfig->wifi.stationSsid;
+            obj["hidd"]   = mConfig->wifi.isHidden;
+            obj["mac"]    = this->app->getMac();
+            obj["ip"]     = this->app->getIp();
+
+    #if defined(ETHERNET)
+            if (isWired) {
+                obj["netmask"] = ETH.subnetMask().toString();
+                obj["gateway"] = ETH.gatewayIP().toString();
+                obj["dns"]     = ETH.dnsIP().toString();
+            } else
+    #endif
+            {
+                obj["netmask"] = WiFi.subnetMask().toString();
+                obj["gateway"] = WiFi.gatewayIP().toString();
+                obj["dns"]     = WiFi.dnsIP().toString();
+            }
+
+            obj["con_cnt"] = this->app->getWifiConnectCount();
+
+    #if defined(ENABLE_PLUGIN_WIREGUARD)
+            this->app->getWireGuardInfos(obj["wg"].to<JsonObject>());
+    #endif
         }
 
         void getChipInfo(JsonObject obj) {
-            obj[F("cpu_freq")]     = ESP.getCpuFreqMHz();
-            obj[F("sdk")]          = ESP.getSdkVersion();
+            obj[F("cpu_freq")] = ESP.getCpuFreqMHz();
+            obj[F("sdk")]      = ESP.getSdkVersion();
 
-            #if defined(ESP32)
-                obj[F("temp_sensor_c")] = ah::readTemperature();
-                obj[F("revision")] = ESP.getChipRevision();
-                obj[F("model")]    = ESP.getChipModel();
-                obj[F("cores")]    = ESP.getChipCores();
+    #if defined(ESP32)
+            obj[F("temp_sensor_c")] = ah::readTemperature();
+            obj[F("revision")]      = ESP.getChipRevision();
+            obj[F("model")]         = ESP.getChipModel();
+            obj[F("cores")]         = ESP.getChipCores();
 
-                switch (esp_reset_reason()) {
-                    default:
-                        [[fallthrough]];
-                    case ESP_RST_UNKNOWN:
-                        obj[F("reboot_reason")] = F("Unknown");
-                        break;
-                    case ESP_RST_POWERON:
-                        obj[F("reboot_reason")] = F("Power on");
-                        break;
-                    case ESP_RST_EXT:
-                        obj[F("reboot_reason")] = F("External");
-                        break;
-                    case ESP_RST_SW:
-                        obj[F("reboot_reason")] = F("Software");
-                        break;
-                    case ESP_RST_PANIC:
-                        obj[F("reboot_reason")] = F("Panic");
-                        break;
-                    case ESP_RST_INT_WDT:
-                        obj[F("reboot_reason")] = F("Interrupt Watchdog");
-                        break;
-                    case ESP_RST_TASK_WDT:
-                        obj[F("reboot_reason")] = F("Task Watchdog");
-                        break;
-                    case ESP_RST_WDT:
-                        obj[F("reboot_reason")] = F("Watchdog");
-                        break;
-                    case ESP_RST_DEEPSLEEP:
-                        obj[F("reboot_reason")] = F("Deepsleep");
-                        break;
-                    case ESP_RST_BROWNOUT:
-                        obj[F("reboot_reason")] = F("Brownout");
-                        break;
-                    case ESP_RST_SDIO:
-                        obj[F("reboot_reason")] = F("SDIO");
-                        break;
-                }
-            #else
-                obj[F("core_version")]  = ESP.getCoreVersion();
-                obj[F("reboot_reason")] = ESP.getResetReason();
-            #endif
+            switch (esp_reset_reason()) {
+                default:
+                    [[fallthrough]];
+                case ESP_RST_UNKNOWN:
+                    obj[F("reboot_reason")] = F("Unknown");
+                    break;
+                case ESP_RST_POWERON:
+                    obj[F("reboot_reason")] = F("Power on");
+                    break;
+                case ESP_RST_EXT:
+                    obj[F("reboot_reason")] = F("External");
+                    break;
+                case ESP_RST_SW:
+                    obj[F("reboot_reason")] = F("Software");
+                    break;
+                case ESP_RST_PANIC:
+                    obj[F("reboot_reason")] = F("Panic");
+                    break;
+                case ESP_RST_INT_WDT:
+                    obj[F("reboot_reason")] = F("Interrupt Watchdog");
+                    break;
+                case ESP_RST_TASK_WDT:
+                    obj[F("reboot_reason")] = F("Task Watchdog");
+                    break;
+                case ESP_RST_WDT:
+                    obj[F("reboot_reason")] = F("Watchdog");
+                    break;
+                case ESP_RST_DEEPSLEEP:
+                    obj[F("reboot_reason")] = F("Deepsleep");
+                    break;
+                case ESP_RST_BROWNOUT:
+                    obj[F("reboot_reason")] = F("Brownout");
+                    break;
+                case ESP_RST_SDIO:
+                    obj[F("reboot_reason")] = F("SDIO");
+                    break;
+            }
+    #else
+            obj[F("core_version")]  = ESP.getCoreVersion();
+            obj[F("reboot_reason")] = ESP.getResetReason();
+    #endif
         }
 
         void getMemoryInfo(JsonObject obj) {
+    #if defined(ENABLE_UTIL_PSRAM)
+            obj[F("psram_total")]        = PSRAM::instance().getTotalPSRAM();
+            obj[F("psram_used")]         = PSRAM::instance().getUsedPSRAM();
+            obj[F("psram_frag")]         = PSRAM::instance().getFragPSRAM();
+            obj[F("psram_max_free_blk")] = PSRAM::instance().getLargestFreeBlockPSRAM();
+    #endif /*ENABLE_UTIL_PSRAM*/
+
             obj[F("heap_frag")]         = mHeapFrag;
             obj[F("heap_max_free_blk")] = mHeapFreeBlk;
             obj[F("heap_free")]         = mHeapFree;
@@ -875,355 +1043,395 @@ class RestApi {
             obj[F("par_size_app0")] = ESP.getFreeSketchSpace();
             obj[F("par_used_app0")] = ESP.getSketchSize();
 
-            #if defined(ESP32)
-                obj[F("heap_total")] = ESP.getHeapSize();
+    #if defined(ESP32)
+            obj[F("heap_total")] = ESP.getHeapSize();
 
-                const esp_partition_t *partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, "coredump");
-                if (partition != NULL)
-                    obj[F("flash_size")] = partition->address + partition->size;
+            const esp_partition_t* partition =
+                esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, "coredump");
+            if (partition != NULL)
+                obj[F("flash_size")] = partition->address + partition->size;
 
-                obj[F("par_size_spiffs")] = LittleFS.totalBytes();
-                obj[F("par_used_spiffs")] = LittleFS.usedBytes();
-            #else
-                obj[F("flash_size")] = ESP.getFlashChipRealSize();
+            obj[F("par_size_spiffs")] = LittleFS.totalBytes();
+            obj[F("par_used_spiffs")] = LittleFS.usedBytes();
+    #else
+            obj[F("flash_size")] = ESP.getFlashChipRealSize();
 
-                FSInfo info;
-                LittleFS.info(info);
-                obj[F("par_used_spiffs")] = info.usedBytes;
-                obj[F("par_size_spiffs")] = info.totalBytes;
-                obj[F("heap_total")] = 24*1014; // FIXME: don't know correct value
-            #endif
+            FSInfo info;
+            LittleFS.info(info);
+            obj[F("par_used_spiffs")] = info.usedBytes;
+            obj[F("par_size_spiffs")] = info.totalBytes;
+            obj[F("heap_total")]      = 24 * 1014; // FIXME: don't know correct value
+    #endif
         }
 
         void getRadioNrf(JsonObject obj) {
-            obj[F("en")] = (bool) mConfig->nrf.enabled;
-            if(mConfig->nrf.enabled) {
-                obj[F("isconnected")] = mRadioNrf->isChipConnected();
-                obj[F("dataRate")]    = mRadioNrf->getDataRate();
-                obj[F("sn")]          = String(mRadioNrf->getDTUSn(), HEX);
-                obj[F("irqOk")]       = mRadioNrf->mIrqOk;
+            obj[F("en")] = (bool)mConfig->nrf.enabled;
+            auto nrf     = this->sys->getRadio(Radio::Type::NRF);
+            if (nullptr != nrf) {
+                obj[F("isconnected")] = nrf->isChipConnected();
+                obj[F("dataRate")]    = nrf->getDataRate();
+                obj[F("sn")]          = String(nrf->getDTUSn(), HEX);
+                obj[F("irqOk")]       = (uint8_t)nrf->getIrqStatus();
+            } else {
+                obj[F("isconnected")] = false;
             }
-        }
-
-        void getSerial(JsonObject obj) {
-            obj[F("show_live_data")] = mConfig->serial.showIv;
-            obj[F("debug")]          = mConfig->serial.debug;
-            obj[F("priv")]           = mConfig->serial.privacyLog;
-            obj[F("wholeTrace")]     = mConfig->serial.printWholeTrace;
-            obj[F("log2mqtt")]       = mConfig->serial.log2mqtt;
-        }
-
-        void getStaticIp(JsonObject obj) {
-            char buf[16];
-            ah::ip2Char(mConfig->sys.ip.ip, buf);      obj[F("ip")]      = String(buf);
-            ah::ip2Char(mConfig->sys.ip.mask, buf);    obj[F("mask")]    = String(buf);
-            ah::ip2Char(mConfig->sys.ip.dns1, buf);    obj[F("dns1")]    = String(buf);
-            ah::ip2Char(mConfig->sys.ip.dns2, buf);    obj[F("dns2")]    = String(buf);
-            ah::ip2Char(mConfig->sys.ip.gateway, buf); obj[F("gateway")] = String(buf);
-        }
-
-        void getDisplay(JsonObject obj) {
-            obj[F("disp_typ")]          = (uint8_t)mConfig->plugin.display.type;
-            obj[F("disp_pwr")]          = (bool)mConfig->plugin.display.pwrSaveAtIvOffline;
-            obj[F("disp_screensaver")]  = (uint8_t)mConfig->plugin.display.screenSaver;
-            obj[F("disp_rot")]          = (uint8_t)mConfig->plugin.display.rot;
-            obj[F("disp_cont")]         = (uint8_t)mConfig->plugin.display.contrast;
-            obj[F("disp_graph_ratio")]  = (uint8_t)mConfig->plugin.display.graph_ratio;
-            obj[F("disp_graph_size")]   = (uint8_t)mConfig->plugin.display.graph_size;
-            obj[F("disp_clk")]          = mConfig->plugin.display.disp_clk;
-            obj[F("disp_data")]         = mConfig->plugin.display.disp_data;
-            obj[F("disp_cs")]           = mConfig->plugin.display.disp_cs;
-            obj[F("disp_dc")]           = mConfig->plugin.display.disp_dc;
-            obj[F("disp_rst")]          = mConfig->plugin.display.disp_reset;
-            obj[F("disp_bsy")]          = mConfig->plugin.display.disp_busy;
-            obj[F("pir_pin")]           = mConfig->plugin.display.pirPin;
         }
 
         void getMqttInfo(JsonObject obj) {
-            obj[F("enabled")]   = (mConfig->mqtt.broker[0] != '\0');
-            obj[F("connected")] = mApp->getMqttIsConnected();
-            obj[F("tx_cnt")]    = mApp->getMqttTxCnt();
-            obj[F("rx_cnt")]    = mApp->getMqttRxCnt();
-            obj[F("interval")]  = mConfig->mqtt.interval;
+    #if defined(ENABLE_MQTT)
+            this->app->getMqttInfos([obj](const bool connected, const uint8_t reason, const uint32_t rxCnt,
+                                          const uint32_t txCnt, const uint32_t failCnt, const uint32_t publishDelay[]) {
+                obj["connected"] = connected;
+                obj["info"]      = reason;
+                obj["tx_cnt"]    = txCnt;
+                obj["rx_cnt"]    = rxCnt;
+                obj["fail_cnt"]  = failCnt;
+                JsonArray arr    = obj["delay"].to<JsonArray>();
+                for (uint8_t i = 0; i < 3; i++)
+                    arr.add(publishDelay[i]);
+            });
+            this->app->getSubscriptionList(obj);
+    #endif
+            obj["en"] = mConfig->mqtt.enabled;
         }
 
-        void getIndex(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("ts_now")]     = mApp->getTimestamp();
-            obj[F("ts_sunrise")] = mApp->getSunrise();
-            obj[F("ts_sunset")]  = mApp->getSunset();
-            obj[F("ts_offsSr")]  = mConfig->sun.offsetSecMorning;
-            obj[F("ts_offsSs")]  = mConfig->sun.offsetSecEvening;
+        void getIp(JsonObject obj) { obj[F("ip")] = this->app->getIp(); }
 
-            JsonArray inv = obj.createNestedArray(F("inverter"));
-            Inverter<> *iv;
-            bool disNightCom = false;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
-                if(NULL == iv)
-                    continue;
+        void getDashboard(JsonObject obj, const char* clientIP) {
+            getGeneric(nullptr, obj[F("generic")].to<JsonObject>(), clientIP);
+            const auto [sunrise, sunset] = this->app->getSunriseSunSet();
+            obj["ts_sunrise"]            = sunrise;
+            obj["ts_sunset"]             = sunset;
+            obj["ts_offsSr"]             = mConfig->sun.offsetSecMorning;
+            obj["ts_offsSs"]             = mConfig->sun.offsetSecEvening;
 
-                record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                JsonObject invObj = inv.createNestedObject();
-                invObj[F("enabled")]         = (bool)iv->config->enabled;
-                invObj[F("id")]              = i;
-                invObj[F("name")]            = String(iv->config->name);
-                invObj[F("cur_pwr")]         = ah::round3(iv->getChannelFieldValue(CH0, FLD_PAC, rec));
-                invObj[F("is_avail")]        = iv->isAvailable();
-                invObj[F("is_producing")]    = iv->isProducing();
-                invObj[F("ts_last_success")] = iv->getLastTs(rec);
-                if(iv->config->disNightCom)
-                    disNightCom = true;
-            }
-            obj[F("disNightComm")] = disNightCom;
+            JsonArray note  = obj[F("notification")].to<JsonArray>();
+            JsonArray ivArr = obj[F("inverter")].to<JsonArray>();
+            this->sys->loopThroughInverters([this, ivArr, note](Inverter* iv) {
+                JsonObject ivObj     = ivArr.add<JsonObject>();
+                ivObj["id"]          = iv->getIndex();
+                ivObj["enabled"]     = (bool)iv->enable;
+                ivObj["name"]        = iv->name;
+                ivObj["serial"]      = String(iv->info.serial.u64, HEX);
+                ivObj["disnightcom"] = (bool)iv->disableNightCommunication;
+                ivObj["encryption"]  = (bool)iv->encryptionEnabled;
 
-            JsonArray warn = obj.createNestedArray(F("warnings"));
-            if(mApp->getRebootRequestState())
-                warn.add(F(REBOOT_ESP_APPLY_CHANGES));
-            if(0 == mApp->getTimestamp())
-                warn.add(F(TIME_NOT_SET));
-            #if !defined(ESP32)
-            if(mApp->getWasInCh12to14())
-                warn.add(F(WAS_IN_CH_12_TO_14));
-            #endif
-        }
-
-        void getSetup(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            getSysInfo(request, obj.createNestedObject(F("system")));
-            //getInverterList(obj.createNestedObject(F("inverter")));
-            getMqtt(obj.createNestedObject(F("mqtt")));
-            getNtp(obj.createNestedObject(F("ntp")));
-            getSun(obj.createNestedObject(F("sun")));
-            getPinout(obj.createNestedObject(F("pinout")));
-            #if defined(ESP32)
-            getRadioCmt(obj.createNestedObject(F("radioCmt")));
-            #endif
-            #if defined(ETHERNET)
-            getEthernet(obj.createNestedObject(F("eth")));
-            #endif
-            getRadioNrf(obj.createNestedObject(F("radioNrf")));
-            getSerial(obj.createNestedObject(F("serial")));
-            getStaticIp(obj.createNestedObject(F("static_ip")));
-            getDisplay(obj.createNestedObject(F("display")));
-        }
-
-        void getNetworks(JsonObject obj) {
-            obj[F("success")] = mApp->getAvailNetworks(obj);
-            obj[F("ip")] = mApp->getIp();
-        }
-
-        void getIp(JsonObject obj) {
-            obj[F("ip")] = mApp->getIp();
-        }
-
-        void getLive(AsyncWebServerRequest *request, JsonObject obj) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = mConfig->inst.sendInterval;
-            obj[F("max_total_pwr")] = ah::round3(mApp->getTotalMaxPower());
-
-            for (uint8_t fld = 0; fld < sizeof(acList); fld++) {
-                obj[F("ch0_fld_units")][fld] = String(units[fieldUnits[acList[fld]]]);
-                obj[F("ch0_fld_names")][fld] = String(fields[acList[fld]]);
-            }
-            for (uint8_t fld = 0; fld < sizeof(dcList); fld++) {
-                obj[F("fld_units")][fld] = String(units[fieldUnits[dcList[fld]]]);
-                obj[F("fld_names")][fld] = String(fields[dcList[fld]]);
-            }
-
-            Inverter<> *iv;
-            for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i ++) {
-                iv = mSys->getInverterByPos(i);
-                bool parse = false;
-                if(NULL != iv)
-                    parse = iv->config->enabled;
-                obj[F("iv")][i] = parse;
-            }
-        }
-
-        #if defined(ENABLE_HISTORY)
-        void getPowerHistory(AsyncWebServerRequest *request, JsonObject obj, HistoryStorageType type) {
-            getGeneric(request, obj.createNestedObject(F("generic")));
-            obj[F("refresh")] = mApp->getHistoryPeriod(static_cast<uint8_t>(type));
-
-            uint16_t max = 0;
-            for (uint16_t fld = 0; fld < HISTORY_DATA_ARR_LENGTH; fld++) {
-                uint16_t value = mApp->getHistoryValue(static_cast<uint8_t>(type), fld);
-                obj[F("value")][fld] = value;
-                if (value > max)
-                    max = value;
-            }
-            obj[F("max")] = max;
-
-            if(HistoryStorageType::POWER_DAY == type) {
-                float yldDay = 0;
-                for (uint8_t i = 0; i < mSys->getNumInverters(); i++) {
-                    Inverter<> *iv = mSys->getInverterByPos(i);
-                    if (iv == NULL)
-                        continue;
-                    record_t<> *rec = iv->getRecordStruct(RealTimeRunData_Debug);
-                    yldDay += iv->getChannelFieldValue(CH0, FLD_YD, rec);
-                }
-                obj[F("yld")] = ah::round3(yldDay / 1000.0);
-            }
-
-            obj[F("lastValueTs")] = mApp->getHistoryLastValueTs(static_cast<uint8_t>(type));
-        }
-        #endif /*ENABLE_HISTORY*/
-
-
-        #if defined(ENABLE_HISTORY_YIELD_PER_DAY)
-        void getYieldDayHistory(AsyncWebServerRequest *request, JsonObject obj) {
-            obj[F("refresh")] = mApp->getHistoryPeriod((uint8_t)HistoryStorageType::YIELD);
-            uint16_t max = 0;
-            for (uint16_t fld = 0; fld < HISTORY_DATA_ARR_LENGTH; fld++) {
-                uint16_t value = mApp->getHistoryValue((uint8_t)HistoryStorageType::YIELD, fld);
-                obj[F("value")][fld] = value;
-                if (value > max)
-                    max = value;
-            }
-            obj[F("max")] = max;
-        }
-        #endif /*ENABLE_HISTORY_YIELD_PER_DAY*/
-
-        bool setCtrl(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
-            if(jsonIn.containsKey(F("auth"))) {
-                if(String(jsonIn[F("auth")]) == String(mConfig->sys.adminPwd)) {
-                    jsonOut[F("token")] = mApp->unlock(clientIP, false);
-                    jsonIn[F("token")] = jsonOut[F("token")];
-                } else {
-                    jsonOut[F("error")] = F("ERR_AUTH");
-                    return false;
-                }
-                if(!jsonIn.containsKey(F("cmd")))
-                    return true;
-            }
-
-            if(isProtected(jsonIn, jsonOut, clientIP))
-                return false;
-
-            Inverter<> *iv = mSys->getInverterByPos(jsonIn[F("id")]);
-            bool accepted = true;
-            if(NULL == iv) {
-                jsonOut[F("error")] = F("ERR_INDEX");
-                return false;
-            }
-            jsonOut[F("id")] = jsonIn[F("id")];
-
-            if(F("power") == jsonIn[F("cmd")])
-                accepted = iv->setDevControlRequest((jsonIn[F("val")] == 1) ? TurnOn : TurnOff);
-            else if(F("restart") == jsonIn[F("cmd")])
-                accepted = iv->setDevControlRequest(Restart);
-            else if(0 == strncmp("limit_", jsonIn[F("cmd")].as<const char*>(), 6)) {
-                iv->powerLimit[0] = static_cast<uint16_t>(jsonIn["val"].as<float>() * 10.0);
-                if(F("limit_persistent_relative") == jsonIn[F("cmd")])
-                    iv->powerLimit[1] = RelativPersistent;
-                else if(F("limit_persistent_absolute") == jsonIn[F("cmd")])
-                    iv->powerLimit[1] = AbsolutPersistent;
-                else if(F("limit_nonpersistent_relative") == jsonIn[F("cmd")])
-                    iv->powerLimit[1] = RelativNonPersistent;
-                else if(F("limit_nonpersistent_absolute") == jsonIn[F("cmd")])
-                    iv->powerLimit[1] = AbsolutNonPersistent;
-
-                accepted = iv->setDevControlRequest(ActivePowerContr);
-            } else if(F("dev") == jsonIn[F("cmd")]) {
-                DPRINTLN(DBG_INFO, F("dev cmd"));
-                iv->setDevCommand(jsonIn[F("val")].as<int>());
-            } else if(F("restart_ahoy") == jsonIn[F("cmd")]) {
-                mApp->setRebootFlag();
-            } else if(F("cmt_search") == jsonIn[F("cmd")]) {
-                if(!mApp->cmtSearch(jsonIn[F("id")], jsonIn[F("to_ch")])) {
-                    jsonOut[F("error")] = F("ERR_INVERTER_NOT_FOUND");
-                    return false;
-                }
-            } else {
-                jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
-                return false;
-            }
-
-            if(!accepted) {
-                jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
-                return false;
-            }
-
-            return true;
-        }
-
-        bool setSetup(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
-            if(isProtected(jsonIn, jsonOut, clientIP))
-                return false;
-
-            if(F("set_time") == jsonIn[F("cmd")])
-                mApp->setTimestamp(jsonIn[F("val")]);
-            else if(F("sync_ntp") == jsonIn[F("cmd")])
-                mApp->setTimestamp(0); // 0: update ntp flag
-            else if(F("serial_utc_offset") == jsonIn[F("cmd")])
-                mTimezoneOffset = jsonIn[F("val")];
-            else if(F("discovery_cfg") == jsonIn[F("cmd")])
-                mApp->setMqttDiscoveryFlag(); // for homeassistant
-            else if(F("save_wifi") == jsonIn[F("cmd")]) {
-                snprintf(mConfig->sys.stationSsid, SSID_LEN, "%s", jsonIn[F("ssid")].as<const char*>());
-                snprintf(mConfig->sys.stationPwd, PWD_LEN, "%s", jsonIn[F("pwd")].as<const char*>());
-                mApp->saveSettings(false); // without reboot
-                mApp->setupStation();
-            }
-            #if defined(ETHERNET)
-            else if(F("save_eth") == jsonIn[F("cmd")]) {
-                mConfig->sys.eth.enabled = jsonIn[F("en")].as<bool>();
-                mConfig->sys.eth.pinCs = jsonIn[F("cs")].as<uint8_t>();
-                mConfig->sys.eth.pinSclk = jsonIn[F("sclk")].as<uint8_t>();
-                mConfig->sys.eth.pinMiso = jsonIn[F("miso")].as<uint8_t>();
-                mConfig->sys.eth.pinMosi = jsonIn[F("mosi")].as<uint8_t>();
-                mConfig->sys.eth.pinIrq = jsonIn[F("irq")].as<uint8_t>();
-                mConfig->sys.eth.pinRst = jsonIn[F("reset")].as<uint8_t>();
-                mApp->saveSettings(true);
-            }
-            #endif
-            else if(F("save_iv") == jsonIn[F("cmd")]) {
-                Inverter<> *iv;
-
-                for(uint8_t i = 0; i < MAX_NUM_INVERTERS; i++) {
-                    iv = mSys->getInverterByPos(i, true);
-                    if(nullptr != iv) {
-                        if((i != jsonIn[F("id")]) && (iv->config->serial.u64 == jsonIn[F("ser")])) {
-                            jsonOut[F("error")] = F("ERR_DUPLICATE_INVERTER");
-                            return false;
-                        }
+                // find newest alarm
+                uint8_t offset       = 0;
+                uint32_t newestAlarm = 0;
+                for (uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                    if ((iv->lastAlarm[i].start != 0) && (iv->lastAlarm[i].start > newestAlarm)) {
+                        offset      = i;
+                        newestAlarm = iv->lastAlarm[i].start;
                     }
                 }
 
-                iv = mSys->getInverterByPos(jsonIn[F("id")], false);
-                iv->config->enabled = jsonIn[F("en")];
-                iv->config->serial.u64 = jsonIn[F("ser")];
-                snprintf(iv->config->name, MAX_NAME_LENGTH, "%s", jsonIn[F("name")].as<const char*>());
+                for (uint8_t i = 0; i < Inverter::MaxAlarmNum; i++) {
+                    uint8_t pos = (i + offset) % Inverter::MaxAlarmNum;
+                    if ((iv->lastAlarm[pos].start == 0) && (iv->lastAlarm[pos].end == 0))
+                        continue;
+                    if (iv->lastAlarm[pos].code == 1) // inverter start
+                        continue;
 
-                for(uint8_t i = 0; i < 6; i++) {
-                    iv->config->chMaxPwr[i] = jsonIn[F("ch")][i][F("pwr")];
-                    iv->config->yieldCor[i] = jsonIn[F("ch")][i][F("yld")];
-                    snprintf(iv->config->chName[i], MAX_NAME_LENGTH, "%s", jsonIn[F("ch")][i][F("name")].as<const char*>());
+                    char info[50];
+                    snprintf(info, 50, "%s (%d)",
+                             AhoyAlarmParser::getAlarmStr(iv->lastAlarm[pos].code, iv->getGeneration()).c_str(),
+                             iv->lastAlarm[pos].code);
+                    JsonObject noteObj = note.add<JsonObject>();
+                    noteObj["type"]    = String("alarm");
+                    noteObj["iv_name"] = iv->name;
+                    noteObj["info"]    = String(info);
+                    noteObj["cnt"]     = iv->alarmLastProcessedIndex;
+                    break;
                 }
+            });
+        }
 
-                mApp->initInverter(jsonIn[F("id")]);
-                iv->config->frequency   = jsonIn[F("freq")];
-                iv->config->powerLevel  = jsonIn[F("pa")];
-                iv->config->disNightCom = jsonIn[F("disnightcom")];
-                mApp->saveSettings(false); // without reboot
-            } else {
-                jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+        bool addGridWriteRequest(Inverter* iv, const std::string profile) {
+            const std::string profileUrl = "http://bin.ahoydtu.de/gridprofile/" + profile;
+            iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Pending);
+
+            const bool queued = this->httpQueue->add(
+                profileUrl.c_str(), "", HttpClientQueue::AcceptType::All,
+                [this, iv, profile](uint32_t queueId, int returnCode, const std::string& payload) {
+                    if (returnCode != 200) {
+                        iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                        return;
+                    }
+
+                    const size_t len = payload.size();
+                    if (len < 1 || len > Inverter::MaxGridArrayLength) {
+                        iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                        return;
+                    }
+
+                    iv->addGridProfile(reinterpret_cast<const uint8_t*>(payload.data()), static_cast<uint8_t>(len));
+                    const bool writeQueued = iv->setGridProfileWriteRequest();
+                    if (!writeQueued)
+                        iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
+                });
+
+            if (!queued) {
+                iv->setGridProfileWriteResult(Inverter::GridProfileWriteResult::Error);
                 return false;
             }
 
             return true;
         }
 
-        bool isProtected(JsonObject jsonIn, JsonObject jsonOut, const char *clientIP) {
-            if(mConfig->sys.adminPwd[0] != '\0') { // check if admin password is set
-                if(strncmp("*", clientIP, 1) != 0) { // no call from MqTT
+        JsonDocument* apiInfo(JsonObject jsonIn, const char* clientIP) {
+            JsonDocument* doc  = new JsonDocument();
+            JsonObject jsonOut = doc->to<JsonObject>();
+
+            bool retval = true;
+
+            if (!jsonIn[F("auth")].isNull()) {
+                if (mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()) == 0) {
+                    jsonOut[F("token")] = this->app->unlock(clientIP, false);
+                    jsonIn[F("token")]  = jsonOut[F("token")];
+                } else {
+                    jsonOut[F("error")] = F("ERR_AUTH");
+                    retval              = false;
+                }
+            }
+
+            if (!jsonIn[F("cmd")].isNull()) {
+                bool prot = false;
+                if (isProtected(jsonIn, jsonOut, clientIP))
+                    prot = true;
+
+                retval = !prot;
+
+                const String cmd = jsonIn["cmd"];
+                if (cmd == "get_networks")
+                    jsonOut[F("scan_ready")] = this->app->getAvailNetworks(jsonOut);
+                else if (cmd == "get_wifi_state") {
+                    jsonOut[F("connected")] =
+                        this->app->isNetworkConnected([jsonOut](String ip) { jsonOut[F("ip")] = ip; });
+                } else if (cmd == "get_dashboard") {
+                    if (prot) {
+                        if ((mConfig->sys.protectionMask & SettingSystem::ProtectionMaskIndex) ==
+                            SettingSystem::ProtectionMaskIndex)
+                            retval = false;
+                    }
+                    getDashboard(jsonOut, clientIP);
+                } else if (cmd == "grid_status") {
+                    Inverter* iv = this->sys->findInverterById(jsonIn["iv"]);
+                    if (nullptr != iv) {
+                        switch (iv->getGridProfileWriteResult()) {
+                            case Inverter::GridProfileWriteResult::Pending:
+                                jsonOut["status"] = "pending";
+                                break;
+                            case Inverter::GridProfileWriteResult::Ok:
+                                jsonOut["status"] = "ok";
+                                break;
+                            default:
+                                [[fallthrough]];
+                            case Inverter::GridProfileWriteResult::Error:
+                                jsonOut["status"] = "error";
+                                break;
+                        }
+                    }
+                }
+            }
+
+            jsonOut["success"] = retval;
+
+            return doc;
+        }
+
+        JsonDocument* apiCtrl(JsonObject jsonIn, const char* clientIP) {
+            JsonDocument* doc  = new JsonDocument();
+            JsonObject jsonOut = doc->to<JsonObject>();
+
+            bool retval = true;
+
+            if (!jsonIn[F("auth")].isNull()) {
+                if (mConfig->sys.adminPwd.compare(jsonIn[F("auth")].as<std::string>()) == 0) {
+                    jsonOut[F("token")] = this->app->unlock(clientIP, false);
+                    jsonIn[F("token")]  = jsonOut[F("token")];
+                } else {
+                    jsonOut[F("error")] = F("ERR_AUTH");
+                    retval              = false;
+                }
+            }
+
+            if (retval && !jsonIn[F("cmd")].isNull() && !isProtected(jsonIn, jsonOut, clientIP)) {
+                const String cmd = jsonIn["cmd"];
+                if (cmd == "scan_networks")
+                    this->app->scanNetworks();
+                else if (cmd == "disable_ap")
+                    this->app->disableAP(jsonIn[F("delay")]);
+                else if (cmd == "restart_ahoy")
+                    this->app->setRebootFlag();
+                else if (cmd == "reset_rtc")
+                    this->app->resetRtcMemory();
+                else if (cmd == "cmt_search") {
+                    Inverter* iv = this->sys->findInverterById(jsonIn["id"]);
+                    if (iv && !iv->cmtSearch.active) {
+                        iv->cmtSearch.start(iv->getRadio()->getChannelRange());
+                    } else {
+                        retval              = false;
+                        jsonOut[F("error")] = F("ERROR_SEARCH");
+                    }
+                }
+    #if defined(ENABLE_PLUGIN_BATTERY)
+                else if (cmd == "bat_state_toggle") {
+                    jsonOut[F("id")] = jsonIn[F("id")];
+                    BatteryCfg* cfg  = this->dependencies.battery->findCfgById((uint8_t)jsonIn[F("id")]);
+                    if (nullptr != cfg) {
+                        cfg->state        = toTristate(jsonIn[F("val")]);
+                        jsonOut[F("val")] = toBool(cfg->state);
+                    }
+                }
+    #endif /*ENABLE_PLUGIN_BATTERY*/
+                else {
+                    Inverter* iv = nullptr;
+                    if (!jsonIn[F("id")].isNull()) {
+                        iv               = this->sys->findInverterById(jsonIn[F("id")]);
+                        jsonOut[F("id")] = jsonIn[F("id")];
+                    }
+
+                    if (nullptr == iv) {
+                        jsonOut[F("error")] = F("ERR_INDEX");
+                        retval              = false;
+                    } else {
+                        HmSubControlCmd devCtrl = HmSubControlCmd::Init;
+                        if (cmd == "power") {
+                            devCtrl = (jsonIn[F("val")] == 1) ? HmSubControlCmd::TurnOn : HmSubControlCmd::TurnOff;
+                        } else if (cmd == "restart") {
+                            devCtrl = HmSubControlCmd::Restart;
+                        } else if (cmd.startsWith("limit_")) {
+                            PowerLimitControlType type;
+                            bool relative = false;
+                            bool validCmd = true;
+
+                            if (cmd == "limit_persistent_relative") {
+                                type     = RelativPersistent;
+                                relative = true;
+                            } else if (cmd == "limit_nonpersistent_relative") {
+                                type     = RelativNonPersistent;
+                                relative = true;
+                            } else if (cmd == "limit_persistent_absolute") {
+                                type = AbsolutPersistent;
+                            } else if (cmd == "limit_nonpersistent_absolute") {
+                                type = AbsolutNonPersistent;
+                            } else {
+                                validCmd = false;
+                            }
+
+                            if (!validCmd) {
+                                jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+                                retval              = false;
+                            } else {
+                                const JsonVariantConst value = jsonIn["val"];
+                                const float limit            = value.as<float>();
+                                const float maxLimit         = relative ? 100.0f : 6553.5f;
+
+                                if (!value.is<float>() || !std::isfinite(limit) || limit < 1.0f || limit > maxLimit) {
+                                    jsonOut[F("error")] = F("ERR_LIMIT_INVALID");
+                                    retval              = false;
+                                } else {
+                                    iv->powerLimitSetPoint = {static_cast<uint16_t>(std::round(limit * 10.0f)), type};
+                                    devCtrl                = HmSubControlCmd::ActivePowerContr;
+                                }
+                            }
+                        } else if (cmd == "dev") {
+                            Log.info(DebugPrint::Function::System, "dev cmd");
+                            iv->setDevCommand(jsonIn[F("val")].as<int>());
+                        } else {
+                            jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+                            retval              = false;
+                        }
+
+                        if (HmSubControlCmd::Init != devCtrl) {
+                            if (!app->setControlRequest(iv, static_cast<uint8_t>(devCtrl))) {
+                                jsonOut[F("error")] = F("ERR_LIMIT_NOT_ACCEPT");
+                                retval              = false;
+                            }
+                        }
+                    }
+                }
+            } else
+                retval = false;
+
+            jsonOut["success"] = retval;
+
+            return doc;
+        }
+
+        JsonDocument* apiSetup(JsonObject jsonIn, const char* clientIP
+    #if defined(AHOY_MULTILINGUAL)
+                               ,
+                               AsyncWebServerRequest* request = nullptr
+    #endif
+        ) {
+            const String cmd  = jsonIn["cmd"];
+            JsonDocument* doc = nullptr;
+
+            if (cmd == F("get_config"))
+                doc = new JsonDocument();
+            else
+                doc = new JsonDocument();
+
+            JsonObject jsonOut = doc->to<JsonObject>();
+            bool retval        = true;
+
+            if (isProtected(jsonIn, jsonOut, clientIP))
+                retval = false;
+            else {
+                if (cmd == F("get_config")) {
+                    jsonIn.clear();
+                    this->app->getConfiguration(jsonOut);
+                    Log.moduleList(jsonOut, "serial_modules");
+                } else if (cmd == F("set_config"))
+                    retval = this->app->setConfiguration(jsonIn);
+                else if (cmd == F("clear_config"))
+                    this->app->eraseSettings();
+                else if (cmd == F("set_time"))
+                    this->app->setTimestamp(jsonIn[F("val")]);
+                else if (cmd == F("sync_ntp"))
+                    this->app->setTimestamp(0); // 0: update ntp flag
+                else if (cmd == F("serial_utc_offset"))
+                    mTimezoneOffset = jsonIn[F("val")];
+    #if defined(ENABLE_MQTT)
+                else if (cmd == F("discovery_cfg"))
+                    this->app->setMqttDiscoveryFlag(); // for homeassistant
+    #endif
+                else if (cmd == F("save_wifi")) {
+                    this->app->setWifiCredentials(jsonIn);
+                } else if (cmd == "set_dtu_pwd") {
+    #if defined(AHOY_MULTILINGUAL)
+                    mConfig->sys.language = jsonIn["lang"].as<std::string>();
+    #endif
+                    retval = this->app->setDtuPassword(jsonIn["pwd"]);
+                } else if (cmd == "set_privacy") {
+                    mConfig->sys.onlineUpdate        = jsonIn["online"];
+                    mConfig->sys.anonymousStatistics = jsonIn["stats"];
+                } else if (cmd == "set_grid") {
+                    std::string profile = jsonIn["profile"];
+                    Inverter* iv        = this->sys->findInverterById(jsonIn["iv"]);
+                    if (nullptr != iv)
+                        retval = addGridWriteRequest(iv, profile);
+                } else {
+                    jsonOut[F("error")] = F("ERR_UNKNOWN_CMD");
+                    retval              = false;
+                }
+            }
+
+            jsonOut["success"] = retval;
+
+            return doc;
+        }
+
+        bool isProtected(JsonObject jsonIn, JsonObject jsonOut, const char* clientIP) {
+            if (mConfig->sys.adminPwd.length() > 0) { // check if admin password is set
+                if (strncmp("*", clientIP, 1) != 0) { // no call from MqTT
                     const char* token = nullptr;
-                    if(jsonIn.containsKey(F("token")))
+                    if (!jsonIn[F("token")].isNull())
                         token = jsonIn["token"];
 
-                    if(!mApp->isProtected(clientIP, token, false))
+                    if (!this->app->isProtected(clientIP, token, false))
                         return false;
 
                     jsonOut[F("error")] = F("ERR_PROTECTED");
@@ -1234,28 +1442,33 @@ class RestApi {
             return false;
         }
 
-    private:
-        constexpr static uint8_t acList[] = {FLD_UAC, FLD_IAC, FLD_PAC, FLD_F, FLD_PF, FLD_T, FLD_YT,
-            FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
-        constexpr static uint8_t acListHmt[] = {FLD_UAC_1N, FLD_IAC_1, FLD_PAC, FLD_F, FLD_PF, FLD_T,
-            FLD_YT, FLD_YD, FLD_PDC, FLD_EFF, FLD_Q, FLD_MP, FLD_MT};
-        constexpr static uint8_t dcList[] = {FLD_UDC, FLD_IDC, FLD_PDC, FLD_YD, FLD_YT, FLD_IRR, FLD_MP};
+        void handlePathWithId(const String& path, const String& prefix, JsonObject jsonOut,
+                              std::function<bool(uint8_t)> handler) {
+            bool retval = false;
+            if (path.startsWith(prefix)) {
+                uint8_t id = static_cast<uint8_t>(path.substring(prefix.length()).toInt());
+                retval     = handler(id);
+            }
+
+            jsonOut["success"] = retval;
+        }
 
     private:
-        IApp *mApp = nullptr;
-        HMSYSTEM *mSys = nullptr;
-        NrfRadio<> *mRadioNrf = nullptr;
-        #if defined(ESP32)
-        CmtRadio<> *mRadioCmt = nullptr;
-        #endif
-        AsyncWebServer *mSrv = nullptr;
-        settings_t *mConfig = nullptr;
+        IApp* app;
+        HmSystem* sys;
+        AsyncWebServer* webServer;
+        Settings* settings;
+        std::shared_ptr<HttpClientQueue> httpQueue;
+        Settings::Config* mConfig;
+        DataManagement::RestApiHelper dataClass;
 
         uint32_t mTimezoneOffset = 0;
         uint32_t mHeapFree = 0, mHeapFreeBlk = 0;
         uint8_t mHeapFrag = 0;
-        uint8_t *mTmpBuf = nullptr;
+        uint8_t* mTmpBuf  = nullptr;
         uint32_t mTmpSize = 0;
+
+        WebDependencies dependencies;
 };
 
-#endif /*__WEB_API_H__*/
+#endif /*__RESTAPI_HPP__*/

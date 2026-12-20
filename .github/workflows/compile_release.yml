@@ -2,10 +2,11 @@ name: Ahoy Release
 
 on:
   push:
-    branches: main
+    branches:
+      - main
     paths-ignore:
-    - '**.md' # Do no build on *.md changes
-    - '**.yaml' # e.g. issue report
+      - '**.md'   # Do not build on *.md changes
+      - '**.yaml' # e.g. issue report
 
 jobs:
   check:
@@ -14,234 +15,262 @@ jobs:
     if: github.repository == 'lumapu/ahoy' && github.ref_name == 'main'
     continue-on-error: false
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-  build-en:
+  lint:
+    name: Check Code Formatting
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Clang-Format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-18
+
+      - name: Check Clang-Format
+        run: |
+          find src -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.hpp" \) -print0 | xargs -0 clang-format-18 --style=file --dry-run -Werror
+
+  unit-test:
+    name: Unit Tests
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Pip
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Install PlatformIO
+        run: |
+          echo "::group::Installing PlatformIO dependencies"
+          python -m pip install setuptools --upgrade pip
+          pip install --upgrade platformio
+          echo "::endgroup::"
+
+      - name: Run Unit Tests
+        run: |
+          set -o pipefail
+          pio test -d src -e ahoytest --json-output-path test_results.json | \
+          sed -E 's/^(.*: Failure\s+\[FAILED\])$/::error::\1/'
+
+      # Runs even if the tests failed, the job still ends red
+      - name: Generate Test Summary
+        if: always()
+        run: python3 scripts/test_summary.py
+
+  build:
     name: Build (EN)
-    needs: check
+    needs: unit-test
     runs-on: ubuntu-latest
     continue-on-error: false
     strategy:
+      fail-fast: true
       matrix:
         variant:
-          - opendtufusion
-          - opendtufusion-16MB
-          - esp8266
-          - esp8266-all
-          - esp8266-minimal
-          - esp8266-prometheus
-          - esp8285
-          - esp32-wroom32
-          - esp32-wroom32-minimal
-          - esp32-wroom32-prometheus
-          - esp32-s2-mini
-          - esp32-c3-mini
+          - esp32_wroom32
+          - esp32_wroom32_factory
+          - fusion_v2_0a
+          - fusion_v2_0a_factory
+          - fusion_v2_0b
+          - fusion_v2_0b_factory
+          - fusion_v2_1
+          - fusion_v2_1_factory
+          - fusion_v2_2a
+          - fusion_v2_2a_factory
+          - fusion_v2_2b
+          - fusion_v2_2b_factory
+          - fusion_v2_3
+          - fusion_v2_3_factory
     steps:
-    - uses: actions/checkout@v4
-    - uses: benjlevesque/short-sha@v3.0
-      id: short-sha
-      with:
-        length: 7
+      - uses: actions/checkout@v7
 
-    - name: Cache Pip
-      uses: actions/cache@v4
-      with:
-        path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
-        restore-keys: |
-          ${{ runner.os }}-pip-
+      - uses: benjlevesque/short-sha@v3.0
+        id: short-sha
+        with:
+          length: 7
 
-    - name: Cache PlatformIO
-      uses: actions/cache@v4
-      with:
-        path: ~/.platformio
-        key: ${{ runner.os }}-${{ hashFiles('**/lockfiles') }}
+      - name: Cache Pip
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
 
-    - name: Setup Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.x"
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
 
-    - name: Install PlatformIO
-      run: |
-        python -m pip install setuptools --upgrade pip
-        pip install --upgrade platformio
+      - name: Cache PlatformIO Build Cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/platformio_cache
+          key: ${{ runner.os }}-pio-cache-${{ matrix.variant }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-pio-cache-${{ matrix.variant }}-
+            ${{ runner.os }}-pio-cache-
 
-    - name: Run PlatformIO
-      run:  pio run -d src -e ${{ matrix.variant }}
+      - name: Install PlatformIO
+        run: |
+          python -m pip install setuptools --upgrade pip
+          pip install --upgrade platformio
 
-    - name: Compress .elf
-      uses: edgarrc/action-7z@v1
-      with:
-        args: 7z a -t7z -mx=9 src/.pio/build/${{ matrix.variant }}/firmware.elf.7z ./src/.pio/build/${{ matrix.variant }}/firmware.elf
+      - name: Run PlatformIO
+        run: pio run -d src -e ${{ matrix.variant }}
+        env:
+          PLATFORMIO_CACHED_DIR: ~/.cache/platformio_cache
 
-    - name: Rename Firmware
-      run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
+      - name: Compress .elf
+        uses: edgarrc/action-7z@v1
+        with:
+          args: 7z a -t7z -mx=9 src/.pio/build/${{ matrix.variant }}/firmware.elf.7z ./src/.pio/build/${{ matrix.variant }}/firmware.elf
 
-    - name: Create Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ matrix.variant }}
-        path: firmware/*
+      - name: Rename Firmware
+        run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
 
-  build-de:
-    name: Build (DE)
-    needs: check
-    runs-on: ubuntu-latest
-    continue-on-error: false
-    strategy:
-      matrix:
-        variant:
-          - opendtufusion-de
-          #- opendtufusion-16MB-de #not needed, only the partions.bin is different and can be used from english build
-          - esp8266-de
-          - esp8266-all-de
-          - esp8266-prometheus-de
-          - esp8285-de
-          - esp32-wroom32-de
-          - esp32-wroom32-prometheus-de
-          - esp32-s2-mini-de
-          - esp32-c3-mini-de
-    steps:
-    - uses: actions/checkout@v4
-    - uses: benjlevesque/short-sha@v3.0
-      id: short-sha
-      with:
-        length: 7
-
-    - name: Cache Pip
-      uses: actions/cache@v4
-      with:
-        path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
-        restore-keys: |
-          ${{ runner.os }}-pip-
-
-    - name: Cache PlatformIO
-      uses: actions/cache@v4
-      with:
-        path: ~/.platformio
-        key: ${{ runner.os }}-${{ hashFiles('**/lockfiles') }}
-
-    - name: Setup Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.x"
-
-    - name: Install PlatformIO
-      run: |
-        python -m pip install setuptools --upgrade pip
-        pip install --upgrade platformio
-
-    - name: Run PlatformIO
-      run:  pio run -d src -e ${{ matrix.variant }}
-
-    - name: Compress .elf
-      uses: edgarrc/action-7z@v1
-      with:
-        args: 7z a -t7z -mx=9 src/.pio/build/${{ matrix.variant }}/firmware.elf.7z ./src/.pio/build/${{ matrix.variant }}/firmware.elf
-
-    - name: Rename Firmware
-      run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
-
-    - name: Create Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ matrix.variant }}
-        path: firmware/*
+      # Only firmware and firmware.elf.7z are kept, helper binaries are excluded
+      - name: Create Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.variant }}
+          path: |
+            firmware/**
+            !firmware/**/ota.bin
+            !firmware/**/partitions.bin
+            !firmware/**/bootloader.bin
+          if-no-files-found: error
 
   release:
     name: Create Release
-    needs: [build-en, build-de]
+    needs: build
     runs-on: ubuntu-latest
     continue-on-error: false
     permissions:
       contents: write
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Get Artifacts
-      uses: actions/download-artifact@v4
-      with:
-        merge-multiple: true
-        path: firmware
+      - uses: actions/checkout@v7
 
-    - name: Get Version from code
-      id: version_name
-      run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
+      - name: Get Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: firmware
 
-    - name: Create tag
-      uses: actions/github-script@v7
-      with:
-        script: |
-          github.rest.git.createRef({
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            ref: 'refs/tags/${{ steps.version_name.outputs.name }}',
-            sha: context.sha
-          })
+      - name: Get Version from code
+        id: version_name
+        run: python scripts/getVersion.py >> $GITHUB_OUTPUT
 
-    - name: Set Version
-      uses: cschleiden/replace-tokens@v1
-      with:
-        files: manual/User_Manual.md
-      env:
-          VERSION: ${{ steps.version_name.outputs.name }}
+      - name: Create tag
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.git.createRef({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: 'refs/tags/${{ steps.version_name.outputs.name }}',
+              sha: context.sha
+            })
 
-    - name: Rename firmware directory
-      run: mv firmware ${{ steps.version_name.outputs.name }}
+      - name: Rename firmware directory
+        run: mv firmware ${{ steps.version_name.outputs.name }}
 
-    - name: Rename firmware directory
-      uses: vimtor/action-zip@v1.2
-      with:
-        files: ${{ steps.version_name.outputs.name }} manual/User_Manual.md manual/Getting_Started.md
-        dest: '${{ steps.version_name.outputs.name }}.zip'
+      - name: Create ZIP
+        uses: vimtor/action-zip@v1.2
+        with:
+          files: ${{ steps.version_name.outputs.name }}
+          dest: '${{ steps.version_name.outputs.name }}.zip'
 
-    - name: Publish Release
-      uses: ncipollo/release-action@v1
-      with:
-        artifactErrorsFailBuild: true
-        skipIfReleaseExists: true
-        bodyFile: src/CHANGES.md
-        artifacts: '${{ steps.version_name.outputs.name }}.zip'
-        tag: ${{ steps.version_name.outputs.name }}
-        name: ${{ steps.version_name.outputs.name }}
-        token: ${{ secrets.GITHUB_TOKEN }}
-
+      - name: Publish Release
+        uses: ncipollo/release-action@v1
+        with:
+          artifactErrorsFailBuild: true
+          skipIfReleaseExists: true
+          bodyFile: src/CHANGES.md
+          artifacts: '${{ steps.version_name.outputs.name }}.zip'
+          tag: ${{ steps.version_name.outputs.name }}
+          name: ${{ steps.version_name.outputs.name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
   deploy:
     name: Deploy Environments to fw.ahoydtu.de
-    needs: [build-en, build-de, release]
+    needs: [build, release]
     runs-on: ubuntu-latest
     continue-on-error: false
     steps:
-    - uses: actions/checkout@v4
-    - name: Get Artifacts
-      uses: actions/download-artifact@v4
-      with:
-        merge-multiple: true
-        path: firmware
+      - uses: actions/checkout@v7
 
-    - name: Get Version from code
-      id: version_name
-      run: python scripts/getVersion.py ${{ matrix.variant }} >> $GITHUB_OUTPUT
+      - name: Get Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: firmware
 
-    - name: Set Version
-      uses: cschleiden/replace-tokens@v1
-      with:
-        files: manual/User_Manual.md
-      env:
-          VERSION: ${{ steps.version_name.outputs.name }}
+      # getVersion.py prints e.g. "name=ahoy_v0.9.0", only "0.9.0" is used as folder name
+      - name: Get Version from code
+        id: version_name
+        run: |
+          set -e
+          name=$(python scripts/getVersion.py | sed -E 's/^name=//')
+          echo "number=${name#ahoy_v}" >> $GITHUB_OUTPUT
 
-    - name: Rename firmware directory
-      run: mv firmware ${{ steps.version_name.outputs.name }}
+      # getVersion.py puts files into firmware/<chip>/, names are <version>_<sha>_<env>.bin
+      # factory images -> factory, regular builds -> firmware, all .elf.7z -> elf
+      # each target folder gets a subfolder with the version number
+      - name: Sort files for deployment
+        env:
+          VERSION: ${{ steps.version_name.outputs.number }}
+        run: |
+          set -e
+          test -n "$VERSION"
+          mkdir -p "deploy/factory/$VERSION" "deploy/firmware/$VERSION" "deploy/elf/$VERSION"
+          find firmware -type f -name '*.elf.7z'      -exec mv {} "deploy/elf/$VERSION/" \;
+          find firmware -type f -name '*_factory.bin' -exec mv {} "deploy/factory/$VERSION/" \;
+          find firmware -type f -name '*_ahoy_*.bin'  -exec mv {} "deploy/firmware/$VERSION/" \;
+          echo "Unsorted files left in firmware/ (must be empty):"
+          find firmware -type f
+          test -z "$(find firmware -type f)"
+          ls -R deploy
 
-    - name: Deploy
-      uses: nogsantos/scp-deploy@master
-      with:
-        src: ${{ steps.version_name.outputs.name }}/
-        host: ${{ secrets.FW_SSH_HOST }}
-        remote: ${{ secrets.FW_SSH_DIR }}/release
-        port: ${{ secrets.FW_SSH_PORT }}
-        user: ${{ secrets.FW_SSH_USER }}
-        key: ${{ secrets.FW_SSH_KEY }}
+      - name: Deploy factory
+        uses: nogsantos/scp-deploy@master
+        with:
+          src: deploy/factory/*
+          host: ${{ secrets.FW_SSH_HOST }}
+          remote: ${{ secrets.FW_SSH_DIR }}/factory
+          port: ${{ secrets.FW_SSH_PORT }}
+          user: ${{ secrets.FW_SSH_USER }}
+          key: ${{ secrets.FW_SSH_KEY }}
+
+      - name: Deploy firmware
+        uses: nogsantos/scp-deploy@master
+        with:
+          src: deploy/firmware/*
+          host: ${{ secrets.FW_SSH_HOST }}
+          remote: ${{ secrets.FW_SSH_DIR }}/firmware
+          port: ${{ secrets.FW_SSH_PORT }}
+          user: ${{ secrets.FW_SSH_USER }}
+          key: ${{ secrets.FW_SSH_KEY }}
+
+      - name: Deploy elf
+        uses: nogsantos/scp-deploy@master
+        with:
+          src: deploy/elf/*
+          host: ${{ secrets.FW_SSH_HOST }}
+          remote: ${{ secrets.FW_SSH_DIR }}/elf
+          port: ${{ secrets.FW_SSH_PORT }}
+          user: ${{ secrets.FW_SSH_USER }}
+          key: ${{ secrets.FW_SSH_KEY }}

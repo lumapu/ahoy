@@ -1,0 +1,141 @@
+NAV_WIZARD:
+  en: Setup Wizard
+  de: Einrichtungsassistent
+  fr: Assistant de configuration
+  nl: Installatiewizard
+NAV_DASHBOARD:
+  en: Dashboard
+  de: '&Uuml;bersicht'
+  fr: Tableau de bord
+  nl: Dashboard
+NAV_LIVE:
+  en: Live
+  de: Daten
+  fr: En direct
+  nl: Livegegevens
+NAV_HISTORY:
+  en: History
+  de: Verlauf
+  fr: Historique
+  nl: Geschiedenis
+NAV_WEBSERIAL:
+  en: Webserial
+  de: Web Konsole
+  fr: console web
+  nl: Webconsole
+NAV_SYSTEM_INFO:
+  en: System Info
+  de: System Info
+  fr: Informations syst&egrave;me
+  nl: Systeeminformatie
+NAV_UPDATE:
+  en: Update
+  de: Update
+  fr: Mise &agrave; jour
+  nl: Update
+NAV_SETTINGS:
+  en: Settings
+  de: Einstellungen
+  fr: Param&egrave;tres
+  nl: Instellingen
+NAV_DOCUMENTATION:
+  en: Documentation
+  de: Dokumentation
+  fr: Documentation
+  nl: Documentatie
+NAV_SAVE:
+  en: save
+  de: speichern
+  fr: sauvegarder
+  nl: opslaan
+NAV_ABOUT:
+  en: About
+  de: '&Uuml;ber'
+  fr: '&agrave; propos'
+  nl: Over
+NAV_POWERMETER:
+  en: Powermeter
+  de: Leistungsmessung
+  fr: compteur d'&eacute;nergie
+  nl: Vermogensmeter
+NAV_BATTERY:
+  en: Battery
+  de: Batterie
+  fr: Batterie
+  nl: Batterij
+NAV_ZEROEXPORT:
+  en: Zero Export
+  de: Leistungsregelung
+  fr: Z&eacute;ro exportation
+  nl: Nul-export
+NAV_CONSUMER:
+  en: Consumer
+  de: Verbraucher
+  fr: Consommateur
+  nl: Verbruiker
+NAV_FORECAST:
+  en: Forecast
+  de: Prognose
+  fr: Pr&eacute;vision
+  nl: Voorspelling
+NAV_CASHFLOW:
+  en: Cashflow
+  de: Cashflow
+  fr: flux de tr&eacute;sorerie
+  nl: Cashflow
+ENABLED:
+  en: Enabled
+  de: Aktiviert
+  fr: Activ&eacute;
+  nl: Ingeschakeld
+DISABLED:
+  en: Disabled
+  de: Deaktiviert
+  fr: D&eacute;sactiv&eacute;
+  nl: Uitgeschakeld
+ERR_AUTH:
+  en: authentication error
+  de: Authentifizierungsfehler
+  fr: erreur d'authentification
+  nl: authenticatie fout
+ERR_INDEX:
+  en: inverter index invalid
+  de: Wechselrichterindex ungültig
+  fr: index de l'onduleur invalide
+  nl: omvormer index niet toegestaan
+ERR_UNKNOWN_CMD:
+  en: unknown cmd
+  de: unbekanntes Kommando
+  fr: commande inconnu
+  nl: onbekend cmd
+ERR_LIMIT_NOT_ACCEPT:
+  en: inverter does not accept dev control request at this moment
+  de: Leistungsbegrenzung / Ansteuerung aktuell nicht m&ouml;glich
+  fr: l'onduleur n'accepte pas la demande de contr&ocirc;le de d&eacute;veloppement
+    pour le moment
+  nl: omvormer accepteert het stuurverzoek op dit moment niet
+ERR_LIMIT_INVALID:
+  en: 'Invalid limit (percent: max. 100%, power: max. 6553.5 W)'
+  de: 'Ung&uuml;ltiges Limit (Prozent: max. 100 %, Leistung: max. 6553,5 W)'
+  fr: 'Limite invalide (pourcentage : max. 100 %, puissance : max. 6553,5 W)'
+  nl: 'Ongeldige limiet (procent: max. 100%, vermogen: max. 6553,5 W)'
+ERR_PROTECTED:
+  en: not logged in, command not possible!
+  de: nicht angemeldet, Kommando nicht m&ouml;glich!
+  fr: non connect&eacute;, commande impossible!
+  nl: niet ingelogd, commando niet mogelijk!
+UI_LANGUAGE:
+  en: Language
+  de: Sprache
+  fr: Langue
+  nl: Taal
+UI_LANGUAGE_AUTO:
+  en: Automatic
+  de: Automatisch
+  fr: Automatique
+  nl: Automatisch
+LANGUAGE_SAVE_FAILED:
+  en: The language could not be saved on the device. An administrator sign-in is required.
+  de: Die Sprache konnte auf dem Gerät nicht gespeichert werden. Eine Anmeldung als Administrator ist erforderlich.
+  fr: La langue n’a pas pu être enregistrée sur l’appareil. Une connexion administrateur est nécessaire.
+  nl: De taal kon niet op het apparaat worden opgeslagen. Aanmelden als beheerder is vereist.

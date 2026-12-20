@@ -1,192 +1,1133 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
 <!doctype html>
-<html>
-    <head>
-        <title>{#NAV_HISTORY}</title>
-        {#HTML_HEADER}
-        <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="format-detection" content="telephone=no">
+<html lang="en">
+<include src="includes/header.html" />
 
-    </head>
-
-    <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <h3>{#TOTAL_POWER}</h3>
-                <div class="chartDiv" id="pwrChart"></div>
-                <h3>{#TOTAL_POWER_DAY}</h3>
-                <div class="chartDiv" id="pwrDayChart"></div>
-                <!--IF_ENABLE_HISTORY_YIELD_PER_DAY-->
-                <h3>{#TOTAL_YIELD_PER_DAY}</h3>
-                <div class="chartDiv" id="ydChart"></div>
-                <!--ENDIF_ENABLE_HISTORY_YIELD_PER_DAY-->
-                <!--IF_ENABLE_HISTORY_LOAD_DATA-->
-                <h4 style="margin-bottom:0px;">Insert data into Yield per day history</h4>
-                <fieldset style="padding: 1px;">
-                    <legend class="des" style="margin-top: 0px;">Insert data (*.json) i.e. from a saved "/api/yieldDayHistory" call
-                    </legend>
-                    <form id="form" method="POST" action="/api/addYDHist" enctype="multipart/form-data"
-                        accept-charset="utf-8">
-                        <input type="button" class="btn my-4" style="padding: 3px;margin: 3px;" value="Insert" onclick="submit()">
-                        <input type="file" name="insert" style="width: 80%;">
-                    </form>
-                </fieldset>
-                <!--ENDIF_ENABLE_HISTORY_LOAD_DATA-->
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content">
+                        <div class="history-card">
+                            <h2>{#GRAPH_POWER}</h2>
+                            <div class="history-chart-body p-2">
+                                <div class="chart-info" id="graphPowerInfoBox"></div>
+                                <div class="chartDiv" id="graphPowerChart"></div>
+                            </div>
+                        </div>
+                        <div class="history-card mt-4">
+                            <h2>{#GRAPH_YIELD}</h2>
+                            <div class="history-chart-body p-2">
+                                <div class="chart-info" id="graphYieldInfoBox"></div>
+                                <div class="chartDiv" id="graphYieldChart"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-        {#HTML_FOOTER}
+    </div>
+    <script type="text/javascript">
+        window.onload = () => {
+            getAjax("/api/setup", null, "POST", JSON.stringify({
+                cmd: "serial_utc_offset",
+                val: new Date().getTimezoneOffset() * -60
+            }));
 
-        <script type="text/javascript">
-            const height = 250
-            var once = true
+            getAjax("/api/generic", (o) => {
+                pageSettings(o, "{#NAV_HISTORY}");
 
-            function calcScale(obj) {
-                let s = {}
-                s.x_mul = 60
-                s.ts_dur = obj.refresh * obj.value.length
-                s.ts_start = obj.lastValueTs - s.ts_dur
-                while(s.x_mul * 10 <= s.ts_dur)
-                    s.x_mul += (s.x_mul == 60) ? 240 : ((s.x_mul < 1800) ? 300 : 1800)
+                initWebSocket({ "type": "history" },
+                    (e) => {
+                        if (e.data.length < 3) return;
+                        parse(JSON.parse(e.data));
+                    }
+                );
+            });
+        }
 
-                s.y_mul = 10
-                while(s.y_mul * 10 <= obj.max)
-                    s.y_mul += (s.y_mul < 100) ? 10 : 100
-                s.y_step = Math.ceil(obj.max / s.y_mul)
-                s.y_max = s.y_mul * s.y_step
-                return s
+        function parse(obj) {
+            if (!obj || !Array.isArray(obj.value)) return;
+
+            obj.value = rotateToLocalTime(obj.value, obj.offsetHours);
+
+            if (obj.type == "graphPower") {
+                obj.debug = false;
+
+                obj.solarMin = 999999999;
+                obj.solarMax = 0;
+
+                obj.power = [];
+                obj.powerMax = 0;
+
+                obj.indexSelected = 0;
+
+                for (let i = 0; i < obj.value.length; i++) {
+                    const data = obj.value[i] || 0;
+                    const lastData = obj.value[((i > 0) ? (i - 1) : (obj.value.length - 1))] || 0;
+
+                    let power = Math.round((data - lastData) * 12);   // 12 = 60 min / 5 min
+                    power = power > 0 ? power : 0;
+                    obj.power[i] = power > 0 ? power : 0;
+                    if (power > obj.powerMax) {
+                        obj.powerMax = power;
+                    }
+                    if ((data > 0) && (data < obj.solarMin)) {
+                        obj.solarMin = data;
+                    }
+                    if (data > obj.solarMax) {
+                        obj.solarMax = data;
+                        obj.indexSelected = i;
+                    }
+                }
+
+                // max
+                obj.max = obj.powerMax;
+                obj.maxUnit = "W";
+
+                // last
+                obj.last = obj.power[((obj.indexSelected > 0) ? (obj.indexSelected - 1) : (obj.power.length - 1))] || 0;
+                obj.lastUnit = "W";
+
+                // yieldDay
+                obj.yieldDay = obj.solarMax - obj.solarMin;
+                obj.yieldDayUnit = "Wh";
+
+                // graph
+                obj.graph = {
+                    x: 0,
+                    y: 0,
+                    widthMax: 700,
+                    height: 325
+                };
+                obj.graph.border = {
+                    top: 25,
+                    left: 50,
+                    right: 50,
+                    bottom: 50
+                };
+
+                // grid
+                obj.graph.grid = {
+                    x: (obj.graph.x + obj.graph.border.left),
+                    y: (obj.graph.y + obj.graph.border.top),
+                    widthMax: (obj.graph.widthMax - obj.graph.border.left - obj.graph.border.right),
+                    height: (obj.graph.height - obj.graph.border.top - obj.graph.border.bottom)
+                };
+                obj.graph.grid.border = {
+                    left: 12,
+                    right: 12,
+                    top: 0,
+                    bottom: 0
+                };
+
+                // data
+                obj.graph.grid.data = {
+                    x: (obj.graph.grid.x + obj.graph.grid.border.left),
+                    y: (obj.graph.grid.y + obj.graph.grid.border.top),
+                    widthMax: (obj.graph.grid.widthMax - obj.graph.grid.border.left - obj.graph.grid.border.right),
+                    height: (obj.graph.grid.height - obj.graph.grid.border.top - obj.graph.grid.border.bottom)
+                };
+
+                // divX
+                obj.graph.grid.data.divX = Math.floor((obj.graph.grid.data.widthMax) / obj.value.length);
+
+                // *.width
+                obj.graph.grid.data.width = obj.value.length * obj.graph.grid.data.divX;
+                obj.graph.grid.width = obj.graph.grid.border.left + obj.graph.grid.data.width + obj.graph.grid.border.right;
+                obj.graph.width = obj.graph.border.left + obj.graph.grid.width + obj.graph.border.right;
+
+                if (obj.debug) console.log(obj);
+
+                document.getElementById("graphPowerInfoBox").replaceChildren(...drawInfoBox(obj))
+
+                let svg = graphPowerSetupSvg("graphPower", obj);
+                document.getElementById("graphPowerChart").replaceChildren(svg);
+
+                return;
             }
 
-            function setupSvg(id, obj) {
-                let scale = calcScale(obj)
-                let n = obj.value.length
-                return mlNs("svg", {class: "container", id: id+"_svg", viewBox: "0 0 "+String(n*2+50)+" "+String(height+20), width: "100%", height: "100%"}, [
-                    mlNs("defs", {}, [
-                        mlNs("linearGradient", {id: "gLine", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
-                            mlNs("stop", {offset: 0, "stop-color": "#006ec0"}),
-                            mlNs("stop", {offset: "80%", "stop-color": "#5050ff"}),
-                            mlNs("stop", {offset: "100%", "stop-color": "gray"})
-                        ]),
-                        mlNs("linearGradient", {id: "gFill", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
-                            mlNs("stop", {offset: 0, "stop-color": "#006ec0"}),
-                            mlNs("stop", {offset: "50%", "stop-color": "#0034c0"}),
-                            mlNs("stop", {offset: "100%", "stop-color": "#e0e0e0"})
-                        ])
-                    ]),
-                    ...gridText(n*2, scale),
-                    mlNs("g", {transform: "translate(30, 5)"}, [
-                        ...grid(n*2, scale),
-                        ...poly(n*2, obj, scale)
-                    ])
+            if (obj.type == "graphYield") {
+                obj.debug = false;
+
+                obj.dataMax = 0
+
+                obj.solar = [];
+                obj.solarMin = 999999999;
+                obj.solarMax = 0;
+
+                obj.solarFc = [];
+                obj.solarFcMax = 0;
+
+                obj.cons = [];
+                obj.consMax = 0;
+
+                obj.consFc = [];
+                obj.consFcMax = 0;
+
+                obj.indexSelected = 0;
+
+                for (let i = 0; i < obj.value.length; i++) {
+                    const data = obj.value[i] || {};
+                    const lastData = obj.value[((i > 0) ? (i - 1) : (obj.value.length - 1))] || {};
+
+                    const solar = Math.round(((data.solar || 0) - (lastData.solar || 0)));
+                    obj.solar[i] = solar > 0 ? solar : 0;
+                    if (solar > 0) obj.drawSolar = true;
+                    if (solar > obj.dataMax) {
+                        obj.dataMax = solar;
+                    }
+                    if ((solar > 0) && (solar < obj.solarMin)) {
+                        obj.solarMin = solar;
+                    }
+                    if (solar > obj.solarMax) {
+                        obj.solarMax = solar;
+                        obj.indexSelected = i;
+                    }
+
+                    const solarFc = Math.round(((data.solarFc || 0) - (lastData.solarFc || 0)));
+                    obj.solarFc[i] = solarFc > 0 ? solarFc : 0;
+                    if (solarFc > 0) obj.drawSolarFc = true;
+                    if (solarFc > obj.dataMax) {
+                        obj.dataMax = solarFc;
+                    }
+
+                    const cons = Math.round(((data.cons || 0) - (lastData.cons || 0)));
+                    obj.cons[i] = cons > 0 ? cons : 0;
+                    if (cons > 0) obj.drawCons = true;
+                    if (cons > obj.dataMax) {
+                        obj.dataMax = cons;
+                    }
+
+                    const consFc = Math.round(((data.consFc || 0) - (lastData.consFc || 0)));
+                    obj.consFc[i] = consFc > 0 ? consFc : 0;
+                    if (consFc > 0) obj.drawConsFc = true;
+                    if (consFc > obj.dataMax) {
+                        obj.dataMax = consFc;
+                    }
+                }
+
+                // max
+                obj.max = obj.solarMax;
+                obj.maxUnit = "Wh";
+
+                // last
+                obj.last = obj.solar[((obj.indexSelected > 0) ? (obj.indexSelected - 1) : (obj.solar.length - 1))] || 0;
+                obj.lastUnit = "Wh";
+
+                // yieldDay
+                obj.yieldDay = obj.solarMax - obj.solarMin;
+                obj.yieldDayUnit = "Wh";
+
+                // graph
+                obj.graph = {
+                    x: 0,
+                    y: 0,
+                    widthMax: 700,
+                    height: 325
+                };
+                obj.graph.border = {
+                    top: 25,
+                    left: 50,
+                    right: 50,
+                    bottom: 50
+                };
+
+                // grid
+                obj.graph.grid = {
+                    x: (obj.graph.x + obj.graph.border.left),
+                    y: (obj.graph.y + obj.graph.border.top),
+                    widthMax: (obj.graph.widthMax - obj.graph.border.left - obj.graph.border.right),
+                    height: (obj.graph.height - obj.graph.border.top - obj.graph.border.bottom)
+                };
+                obj.graph.grid.border = {
+                    left: 24,
+                    right: 0,
+                    top: 0,
+                    bottom: 0
+                };
+
+                // data
+                obj.graph.grid.data = {
+                    x: (obj.graph.grid.x + obj.graph.grid.border.left),
+                    y: (obj.graph.grid.y + obj.graph.grid.border.top),
+                    widthMax: (obj.graph.grid.widthMax - obj.graph.grid.border.left - obj.graph.grid.border.right),
+                    height: (obj.graph.grid.height - obj.graph.grid.border.top - obj.graph.grid.border.bottom)
+                };
+
+                // divX
+                obj.graph.grid.data.divX = Math.floor((obj.graph.grid.data.widthMax) / obj.value.length);
+
+                // *.width
+                obj.graph.grid.data.width = obj.value.length * obj.graph.grid.data.divX;
+                obj.graph.grid.width = obj.graph.grid.border.left + obj.graph.grid.data.width + obj.graph.grid.border.right;
+                obj.graph.width = obj.graph.border.left + obj.graph.grid.width + obj.graph.border.right;
+
+                if (obj.debug) console.log(obj);
+
+                document.getElementById("graphYieldInfoBox").replaceChildren(...drawInfoBox(obj))
+
+                let svg = graphYieldSetupSvg("graphYield", obj);
+                document.getElementById("graphYieldChart").replaceChildren(svg);
+
+                return;
+            }
+        }
+
+        function rotateToLocalTime(utcArr, offsetHours) {
+            const entriesPerHour = utcArr.length / 24;
+            const shiftExact = offsetHours * entriesPerHour;
+            const shift = ((Math.round(shiftExact) % utcArr.length) + utcArr.length) % utcArr.length;
+
+            return [...utcArr.slice(shift), ...utcArr.slice(0, shift)];
+        }
+
+        function formatValue(value, unit) {
+            let units = [];
+            switch (unit) {
+                case "%":
+                    units = ["%"];
+                    break;
+                case "W":
+                    units = ["W", "kW", "MW"];
+                    break;
+                case "Wh":
+                    units = ["Wh", "kWh", "MWh"];
+                    break;
+                default:
+                    // units = ["", "", ""];
+                    break;
+            }
+            let indexUnit = 0;
+            while (value >= 1000 && indexUnit < units.length - 1) {
+                value /= 1000;
+                indexUnit++;
+            }
+            let decimals = value >= 100 ? 0 : value >= 10 ? 1 : 2;
+
+            return ({
+                val: parseFloat(value.toFixed(decimals)),
+                unit: (units[indexUnit] || "")
+            });
+        }
+
+        function drawInfoBox(obj) {
+            const maxFormated = formatValue(obj.max, obj.maxUnit);
+            const lastFormated = formatValue(obj.last, obj.lastUnit);
+            const yieldDayFormated = formatValue(obj.yieldDay, obj.yieldDayUnit);
+            let lastDataStr = "---";
+            if (obj.lastValueTs && obj.lastValueTs > 100000) {
+                const time = new Date(obj.lastValueTs * 1000);
+                lastDataStr = ("0" + time.getHours()).slice(-2) + ":" + ("0" + time.getMinutes()).slice(-2) + ":" + ("0" + time.getSeconds()).slice(-2);
+            }
+
+            return [
+                ml("div", { class: "chart-info-item" }, [
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(maxFormated.val) + " " + String(maxFormated.unit)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_MAX}")
+                ]),
+                ml("div", { class: "chart-info-item" }, [
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(lastFormated.val) + " " + String(lastFormated.unit)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_LAST}")
+                ]),
+                ml("div", { class: "chart-info-item" }, [
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(yieldDayFormated.val) + " " + String(yieldDayFormated.unit)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_YIELD}")
+                ]),
+                ml("div", { class: "chart-info-item" }, [
+                    ml("div", { class: "fs-6 fs-sm-7" }, String(lastDataStr)),
+                    ml("div", { class: "fs-9" }, "{#GRAPH_INFOBOX_DATE}")
                 ])
+            ];
+        }
+        // not used?
+        function formatFixedDayTimeFromX(x, x2) {
+            let ratio = (x - 30) / x2;
+            if (ratio < 0) ratio = 0;
+            if (ratio > 1) ratio = 1;
+
+            let totalMinutes = Math.round(ratio * 1440);
+            if (totalMinutes > 1440) totalMinutes = 1440;
+
+            let hh = Math.floor(totalMinutes / 60);
+            let mm = totalMinutes % 60;
+
+            let hhStr = (hh === 24) ? "24" : ("0" + hh).slice(-2);
+            return hhStr + ":" + ("0" + mm).slice(-2);
+        }
+
+        function graphCalcScale(obj) {
+            let s = {};
+
+            // X Zeitstempel
+            let startOfDay = new Date();
+            startOfDay.setHours(0, 0, 0, 0);
+            s.ts_start = Math.floor(startOfDay.getTime() / 1000);
+
+            // X Schrittweite
+            s.x_mul = 3600;
+
+            // X Bereich
+            s.ts_dur = 86400;
+
+            // Y Schrittweite
+            s.y_mul = 10;
+            while (s.y_mul * 10 <= obj.max) {
+                s.y_mul += (s.y_mul < 100) ? 10 : 100;
             }
 
-            function gridText(x2, scale) {
-                let g = []
-                let div = height / scale.y_max
-                for(let i = 0; i <= scale.y_max; i += scale.y_mul) {
-                    g.push(mlNs("text", {x: 0, y: height-(i*div)+9}, String(i)))
+            // Y Max
+            s.y_step = Math.ceil(obj.max / s.y_mul);
+            s.y_max = s.y_mul * s.y_step;
+            s.y_max = Math.ceil(s.y_max * 1.1);
+            if (s.y_max < 100) s.y_max = 100;
+            console.log(s.y_max);
+            return s;
+        }
+
+        function drawGrid(obj, scale) {
+            let g = [];
+
+            // X-Achse
+            g.push(mlNs("line", {
+                x1: obj.graph.grid.x,
+                y1: obj.graph.grid.y + obj.graph.grid.height,
+                x2: obj.graph.grid.x + obj.graph.grid.width,
+                y2: obj.graph.grid.y + obj.graph.grid.height,
+                "stroke-width": 2,
+                stroke: "#aaa"
+            }));
+
+            // X-Skala
+            for (let indexX = 0; indexX < 24; indexX++) {
+                let divX = indexX / 24 * obj.graph.grid.data.width;
+                // X-Gitternetzlinie senkrecht
+                g.push(mlNs("line", {
+                    x1: obj.graph.grid.x + obj.graph.grid.border.left + divX,
+                    y1: obj.graph.grid.y,
+                    x2: obj.graph.grid.x + obj.graph.grid.border.left + divX,
+                    y2: obj.graph.grid.y + obj.graph.grid.height,
+                    "stroke-width": 0.5,
+                    "stroke-dasharray": "1,3",
+                    stroke: "#aaa"
+                }));
+                // X-Skala
+                g.push(mlNs("line", {
+                    x1: obj.graph.grid.x + obj.graph.grid.border.left + divX,
+                    y1: obj.graph.grid.y + obj.graph.grid.height - 3,
+                    x2: obj.graph.grid.x + obj.graph.grid.border.left + divX,
+                    y2: obj.graph.grid.y + obj.graph.grid.height + 3,
+                    "stroke-width": 2,
+                    stroke: "#aaa"
+                }));
+            }
+
+            // Y-Achse Links
+            g.push(mlNs("line", {
+                x1: obj.graph.grid.x,
+                y1: obj.graph.grid.y,
+                x2: obj.graph.grid.x,
+                y2: obj.graph.grid.y + obj.graph.grid.height,
+                "stroke-width": 2,
+                stroke: "#aaa"
+            }));
+            // Y-Pfeil Links
+            g.push(mlNs("polygon", {
+                points: String(obj.graph.grid.x) + "," + String(obj.graph.grid.y - 3) + " " + String(obj.graph.grid.x + 3) + "," + String(obj.graph.grid.y + 3) + " " + String(obj.graph.grid.x - 3) + "," + String(obj.graph.grid.y + 3),
+                fill: "#aaa"
+            }));
+
+            // Y-Skala Links
+            let divYleft = obj.graph.grid.height / scale.y_max;
+            for (let iYleft = 0; iYleft <= scale.y_max; iYleft += scale.y_mul) {
+                // Y-Gitternetzlinie Links waagerecht
+                g.push(mlNs("line", {
+                    x1: obj.graph.grid.x,
+                    y1: obj.graph.grid.y + obj.graph.grid.height - iYleft * divYleft,
+                    x2: obj.graph.grid.x + obj.graph.grid.width,
+                    y2: obj.graph.grid.y + obj.graph.grid.height - iYleft * divYleft,
+                    "stroke-width": 0.5,
+                    "stroke-dasharray": "1,3",
+                    stroke: "#aaa"
+                }));
+                // Y-Skala Links
+                g.push(mlNs("line", {
+                    x1: obj.graph.grid.x - 3,
+                    y1: obj.graph.grid.y + obj.graph.grid.height - iYleft * divYleft,
+                    x2: obj.graph.grid.x + 3,
+                    y2: obj.graph.grid.y + obj.graph.grid.height - iYleft * divYleft,
+                    "stroke-width": 2,
+                    stroke: "#aaa"
+                }));
+            }
+
+            // Y-Achse Rechts
+            g.push(mlNs("line", {
+                x1: obj.graph.grid.x + obj.graph.grid.width,
+                y1: obj.graph.grid.y,
+                x2: obj.graph.grid.x + obj.graph.grid.width,
+                y2: obj.graph.grid.y + obj.graph.grid.height,
+                "stroke-width": 2,
+                stroke: "#aaa"
+            }));
+            // Y-Pfeil Rechts
+            g.push(mlNs("polygon", {
+                points: String(obj.graph.grid.x + obj.graph.grid.width) + "," + String(obj.graph.grid.y - 3) + " " + String(obj.graph.grid.x + obj.graph.grid.width + 3) + "," + String(obj.graph.grid.y + 3) + " " + String(obj.graph.grid.x + obj.graph.grid.width - 3) + "," + String(obj.graph.grid.y + 3),
+                fill: "#aaa"
+            }));
+            // Y-Skala Rechts
+            let divYright = obj.graph.grid.height / scale.y_max;
+            for (let iYright = 0; iYright <= scale.y_max; iYright += scale.y_mul) {
+                // // Gitternetzlinie Rechts
+                // g.push(mlNs("line", {
+                //     x1: obj.graph.grid.x,
+                //     y1: obj.graph.grid.y + obj.graph.grid.height - iYright * divYright,
+                //     x2: obj.graph.grid.x + obj.graph.grid.width,
+                //     y2: obj.graph.grid.y + obj.graph.grid.height - iYright * divYright,
+                //     "stroke-width": 0.5,
+                //     "stroke-dasharray": "1,3",
+                //     stroke: "#aaa"
+                // }));
+                // Skala Rechts
+                g.push(mlNs("line", {
+                    x1: obj.graph.grid.x + obj.graph.grid.width - 3,
+                    y1: obj.graph.grid.y + obj.graph.grid.height - iYright * divYright,
+                    x2: obj.graph.grid.x + obj.graph.grid.width + 3,
+                    y2: obj.graph.grid.y + obj.graph.grid.height - iYright * divYright,
+                    "stroke-width": 2,
+                    stroke: "#aaa"
+                }));
+            }
+
+            // Now
+            g.push(mlNs("rect", {
+                x: (obj.graph.grid.data.x + (obj.indexSelected * obj.graph.grid.data.divX) - (obj.graph.grid.data.divX / 2)),
+                y: obj.graph.grid.data.y,
+                width: obj.graph.grid.data.divX,
+                height: obj.graph.grid.data.height,
+                fill: "rgba(238, 238, 238, 0.3)"
+                // fill: "rgb(238, 238, 238)"
+            }));
+            g.push(mlNs("text", {
+                x: (obj.graph.grid.data.x + (obj.indexSelected * obj.graph.grid.data.divX)),
+                y: obj.graph.y + 15,
+                // "font-size": 6,
+                "text-anchor": "middle"
+            }, String("{#GRAPH_NOW}")));
+
+            return g;
+        }
+
+        function drawTimeline(obj, scale) {
+            let t = [];
+
+            const offsetSeconds = new Date().getTimezoneOffset() * -60;
+            const localLastValueTs = obj.lastValueTs + offsetSeconds;
+            const x = obj.graph.grid.data.width * (localLastValueTs % 86400) / 86400;
+            t.push(mlNs("line", {
+                x1: obj.graph.grid.data.x + x,
+                y1: obj.graph.grid.y,
+                x2: obj.graph.grid.data.x + x,
+                y2: obj.graph.grid.y + obj.graph.grid.height,
+                "stroke-width": 1,
+                "stroke-dasharray": "1,3",
+                stroke: "red"
+            }));
+
+            return t;
+        }
+
+        function drawGridText(obj, scale, unitLeft, unitRight) {
+            let g = [];
+
+            // X-Achse
+            for (let iX = 0; iX <= 24; iX += 3) {
+                let xPos = obj.graph.grid.data.width * iX / 24;
+                let label = (iX === 24) ? "24:00" : ("0" + iX).slice(-2) + ":00";
+                if ((iX >= 24) && (obj.graph.grid.border.right < 12)) break;
+                g.push(mlNs("text", {
+                    x: obj.graph.grid.data.x + xPos,
+                    y: obj.graph.grid.y + obj.graph.grid.height + 20,
+                    // "font-size": 6,
+                    "text-anchor": "middle"
+                }, label));
+            }
+
+            // Y-Achse
+            let formated = {};
+
+            // Y-Achse links
+            let divYleft = obj.graph.grid.height / scale.y_max;
+            for (let iYleft = 0; iYleft <= scale.y_max; iYleft += scale.y_mul) {
+                formated = formatValue(iYleft, unitLeft);
+                g.push(mlNs("text", {
+                    x: obj.graph.x + 5,
+                    y: obj.graph.grid.y + obj.graph.grid.height - (iYleft * divYleft) + 3,
+                    // "font-size": 6,
+                    "text-anchor": "right"
+                }, String(formated.val)));
+            }
+            g.push(mlNs("text", {
+                x: obj.graph.grid.x,
+                y: obj.graph.y + 15,
+                // "font-size": 6,
+                "text-anchor": "middle"
+            }, String(formated.unit)));
+
+            // Y-Achse rechts
+            // let divYright = obj.graph.grid.height / scale.y_max;
+            // for (let iYright = 0; iYright <= scale.y_max; iYright += scale.y_mul) {
+            //     formated = formatValue(iYright, unitRight);
+            //     g.push(mlNs("text", {
+            //         x: obj.graph.x + obj.graph.width - obj.graph.border.right + 5,
+            //         y: obj.graph.grid.y + obj.graph.grid.height - (iYright * divYright) + 3,
+            //         // "font-size": 6,
+            //         "text-anchor": "right"
+            //     }, String(formated.val)));
+            // }
+            // g.push(mlNs("text", {
+            //     x: obj.graph.grid.x + obj.graph.grid.width,
+            //     y: obj.graph.y + 15,
+            //     // "font-size": 6,
+            //     "text-anchor": "middle"
+            // }, String(formated.unit)));
+
+            return g;
+        }
+
+        function debug(obj, scale) {
+            let d = [];
+
+            if (obj.debug) {
+
+                d.push(mlNs("rect", {
+                    x: obj.graph.x,
+                    y: obj.graph.y,
+                    width: obj.graph.width,
+                    height: obj.graph.height,
+                    fill: "none",
+                    stroke: "red",
+                    "stroke-width": 1
+                }));
+
+                d.push(mlNs("rect", {
+                    x: obj.graph.grid.x,
+                    y: obj.graph.grid.y,
+                    width: obj.graph.grid.width,
+                    height: obj.graph.grid.height,
+                    fill: "none",
+                    stroke: "green",
+                    "stroke-width": 1
+                }));
+
+                d.push(mlNs("rect", {
+                    x: obj.graph.grid.data.x,
+                    y: obj.graph.grid.data.y,
+                    width: obj.graph.grid.data.width,
+                    height: obj.graph.grid.data.height,
+                    fill: "none",
+                    stroke: "blue",
+                    "stroke-width": 1
+                }));
+
+            }
+
+            return d;
+        }
+
+        function graphPowerSetupSvg(id, obj) {
+            let scale = graphCalcScale(obj)
+
+            return mlNs("svg", {
+                class: "container", id: id + "_svg", viewBox: String(obj.graph.x) + " " + String(obj.graph.y) + " " + String(obj.graph.width) + " " + String(obj.graph.height), width: "100%", height: "100%", "data-id": id, onmousemove: function (e) {
+                    // Aktuelle Mausposition (Bildschirmauflösung)
+                    const monitorMausPoint = this.createSVGPoint();
+                    monitorMausPoint.x = e.clientX;
+                    monitorMausPoint.y = e.clientY;
+                    // Aktuelle Mausposition umgerechnet in SVG-Koordinaten
+                    const svgMausPoint = monitorMausPoint.matrixTransform(this.getScreenCTM().inverse());
+
+                    // X-Begrenzung
+                    if (svgMausPoint.x < obj.graph.grid.data.x)
+                        svgMausPoint.x = obj.graph.grid.data.x;
+                    if (svgMausPoint.x > (obj.graph.grid.data.x + obj.graph.grid.data.width))
+                        svgMausPoint.x = (obj.graph.grid.data.x + obj.graph.grid.data.width);
+
+                    obj.graph.grid.data.indexX = Math.round((svgMausPoint.x - obj.graph.grid.data.x) / obj.graph.grid.data.divX);
+                    if (obj.graph.grid.data.indexX >= obj.value.length) obj.graph.grid.data.indexX = obj.value.length - 1;
+
+                    const value = obj.power[obj.graph.grid.data.indexX] || 0;
+
+                    const displayX = obj.graph.grid.data.x + (obj.graph.grid.data.indexX * obj.graph.grid.data.divX);
+                    let displayY = obj.graph.grid.data.y + obj.graph.grid.data.height - (Math.round(value / scale.y_max * obj.graph.grid.data.height));
+                    if (displayY < obj.graph.grid.data.y)
+                        displayY = obj.graph.grid.data.y;
+                    if (displayY > (obj.graph.grid.data.y + obj.graph.grid.data.height))
+                        displayY = obj.graph.grid.data.y + obj.graph.grid.data.height;
+
+                    // drawPoint
+                    const ptr = document.getElementById(this.dataset.id + "_ptr");
+                    ptr.setAttribute('cx', displayX);
+                    ptr.setAttribute('cy', displayY);
+
+                    // drawPoint Info
+                    const minutes = Math.round(obj.graph.grid.data.indexX * 1440 / obj.power.length);
+                    const hh = Math.floor(minutes / 60);
+                    const mm = minutes % 60;
+                    const val = document.getElementById(id + "_val");
+                    val.textContent = `${("0" + hh).slice(-2)}:${("0" + mm).slice(-2)} / ${value} W`;
+                    val.setAttribute('x', displayX - 25);
+                    val.setAttribute('y', (displayY < 16 ? displayY + 11 : displayY - 5));
                 }
-                div = x2 / scale.ts_dur
-                for(let i = 0; i < scale.ts_dur; i++) {
-                    if((i + scale.ts_start) % scale.x_mul == 0) {
-                        let d = new Date((scale.ts_start + i) * 1000)
-                        g.push(mlNs("text", {x: (i*div)+17, y: height+20}, ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2)))
+            }, [
+                mlNs("defs", {}, [
+                    // Farbverlauf gLine blau lila grau
+                    mlNs("linearGradient", { id: "gLine", x1: 0, y1: 0, x2: 0, y2: "100%" }, [
+                        mlNs("stop", { offset: 0, "stop-color": "#006ec0" }),
+                        mlNs("stop", { offset: "80%", "stop-color": "#5050ff" }),
+                        mlNs("stop", { offset: "100%", "stop-color": "gray" })
+                    ]),
+                    // Farbverlauf gFill blau dunkelblau hellgrau
+                    mlNs("linearGradient", { id: "gFill", x1: 0, y1: 0, x2: 0, y2: "100%" }, [
+                        mlNs("stop", { offset: 0, "stop-color": "#006ec0" }),
+                        mlNs("stop", { offset: "50%", "stop-color": "#0034c0" }),
+                        mlNs("stop", { offset: "100%", "stop-color": "#e0e0e0" })
+                    ])
+                ]),
+                // Beschriftung der Achsen
+                ...drawGridText(obj, scale, "W", ""),
+                // Datenkurve
+                ...graphPowerPoly(obj, scale),
+                // Gitternetz
+                ...drawGrid(obj, scale),
+                // Zeitlinie
+                ...drawTimeline(obj, scale),
+                // Roter Punkt der der Maus folgt
+                mlNs("circle", { id: id + "_ptr", cx: 0, cy: 0, r: 3, fill: "red" }),
+                // Tooltoip mit Zeitstempel und Wert
+                mlNs("text", { id: id + "_val", x: 50, y: 20, fill: "black" }),
+                // debug
+                ...debug(obj, scale)
+            ])
+        }
+
+        function graphPowerPoly(obj, scale) {
+            let elm = [];
+
+            let pts = "";
+            let i = 0;
+            let first = -1;
+            let last = -1;
+
+            let div = scale.y_max / obj.graph.grid.data.height;
+            if (div == 0) div = 1;
+
+            for (let indexX = 0; indexX < obj.value.length; indexX++) {
+                const val = obj.power[indexX];
+
+                let x = obj.graph.grid.data.x + indexX * obj.graph.grid.data.divX;
+                if (x > obj.graph.grid.data.x + obj.graph.grid.data.width)
+                    x = obj.graph.grid.data.x + obj.graph.grid.data.width;
+
+                let y = obj.graph.grid.data.y + obj.graph.grid.data.height - (Math.round(val / div));
+                if (y > (obj.graph.grid.data.y + obj.graph.grid.data.height))
+                    y = obj.graph.grid.data.y + obj.graph.grid.data.height;
+
+                pts += " " + String(x) + "," + String(y);
+                if (first < 0) first = x;
+                last = x;
+            }
+
+            let pts2 = pts + " " + String(last) + "," + String(obj.graph.grid.data.y + obj.graph.grid.data.height) + " " + String(first) + "," + String(obj.graph.grid.data.y + obj.graph.grid.data.height)
+
+            elm.push(
+                mlNs("polyline", {
+                    stroke: "url(#gLine)",
+                    fill: "none",
+                    points: pts
+                })
+            );
+            elm.push(
+                mlNs("polyline", {
+                    stroke: "none",
+                    fill: "url(#gFill)",
+                    points: pts2
+                })
+            );
+
+            return elm;
+        }
+        // reserved future use?
+        function smoothValues(values, radius = 2) {
+
+            let out = [];
+
+            for (let i = 0; i < values.length; i++) {
+
+                let sum = 0;
+                let count = 0;
+
+                for (let j = -radius; j <= radius; j++) {
+
+                    const idx = i + j;
+
+                    if (idx >= 0 && idx < values.length) {
+                        sum += values[idx];
+                        count++;
                     }
                 }
-                return g
+
+                out.push(sum / count);
             }
 
-            function grid(x2, scale) {
-                let g = []
-                let div = height / scale.y_max
-                for(let i = 0; i <= scale.y_max; i += scale.y_mul) {
-                    g.push(mlNs("line", {x1: 0, x2: x2, y1: height-i*div, y2: height-i*div, "stroke-width": 1, "stroke-dasharray": "1,3", stroke: "#aaa"}))
+            return out;
+        }
+        // reserved future use?
+        function graphPowerPolyx(x2, obj, scale) {
+
+            // Werte glätten
+            const filtered = smoothValues(obj.value, 2);
+
+            let points = [];
+
+            let div = scale.y_max / gridHeight;
+            if (div === 0) div = 1;
+
+            // Punkte erzeugen
+            for (let j = 0; j < filtered.length; j++) {
+
+                const valNow = filtered[j];
+
+                const valLast =
+                    filtered[(j > 0) ? (j - 1) : (filtered.length - 1)];
+
+                // Leistung berechnen
+                const val =
+                    (valNow - valLast) * 3600 /
+                    (86400 / filtered.length);
+
+                let x = gridBorderLeft + (j * 2);
+
+                if (x > x2) x = x2;
+
+                let y = gridHeight - val / div;
+
+                // Begrenzen
+                if (y > gridHeight) y = gridHeight;
+                if (y < 0) y = 0;
+
+                points.push({ x, y });
+            }
+
+            // Zu wenige Punkte
+            if (points.length < 2) {
+                return [];
+            }
+
+            // -------------------------------------------------
+            // Smooth quadratic midpoint spline
+            // -------------------------------------------------
+
+            let d = `M ${points[0].x},${points[0].y}`;
+
+            for (let i = 1; i < points.length - 1; i++) {
+
+                const xc =
+                    (points[i].x + points[i + 1].x) / 2;
+
+                const yc =
+                    (points[i].y + points[i + 1].y) / 2;
+
+                d +=
+                    ` Q ${points[i].x},${points[i].y} ${xc},${yc}`;
+            }
+
+            // Letzten Punkt verbinden
+            const last = points.length - 1;
+
+            d +=
+                ` Q ${points[last - 1].x},${points[last - 1].y} ` +
+                `${points[last].x},${points[last].y}`;
+
+            // SVG Element erzeugen
+            let elm = [
+                mlNs("path", {
+                    d: d,
+                    stroke: "url(#gLine)",
+                    fill: "none",
+                    "stroke-width": 2,
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round",
+                    "vector-effect": "non-scaling-stroke"
+                })
+            ];
+
+            return elm;
+        }
+
+        function graphYieldSetupSvg(id, obj) {
+            const scale = graphCalcScale(obj)
+
+            return mlNs("svg", {
+                class: "container", id: id + "_svg", viewBox: String(obj.graph.x) + " " + String(obj.graph.y) + " " + String(obj.graph.width) + " " + String(obj.graph.height), width: "100%", height: "100%", "data-id": id, onmousemove: function (e) {
+                    // Aktuelle Mausposition (Bildschirmauflösung)
+                    const monitorMausPoint = this.createSVGPoint();
+                    monitorMausPoint.x = e.clientX;
+                    monitorMausPoint.y = e.clientY;
+                    // Aktuelle Mausposition umgerechnet in SVG-Koordinaten
+                    const svgMausPoint = monitorMausPoint.matrixTransform(this.getScreenCTM().inverse());
+
+                    // X-Begrenzung
+                    if (svgMausPoint.x < obj.graph.grid.data.x)
+                        svgMausPoint.x = obj.graph.grid.data.x;
+                    if (svgMausPoint.x > (obj.graph.grid.data.x + obj.graph.grid.data.width))
+                        svgMausPoint.x = (obj.graph.grid.data.x + obj.graph.grid.data.width);
+
+                    obj.graph.grid.data.indexX = Math.round((svgMausPoint.x - obj.graph.grid.data.x) / obj.graph.grid.data.divX);
+                    if (obj.graph.grid.data.indexX >= obj.value.length) obj.graph.grid.data.indexX = obj.value.length - 1;
+
+                    const value = Math.max((obj.solar[obj.graph.grid.data.indexX] || 0), 0);
+
+                    const displayX = obj.graph.grid.data.x + (obj.graph.grid.data.indexX * obj.graph.grid.data.divX);
+                    const displayY = obj.graph.grid.y + obj.graph.grid.height - Math.round(value / scale.y_max * obj.graph.grid.height);
+
+                    // drawPoint
+                    const ptr = document.getElementById(this.dataset.id + "_ptr");
+                    ptr.setAttribute('cx', displayX);
+                    ptr.setAttribute('cy', displayY);
+
+                    // drawPoint Info
+                    const val = document.getElementById(id + "_val");
+                    val.textContent = `${("0" + obj.graph.grid.data.indexX).slice(-2)}:00 - ${("0" + obj.graph.grid.data.indexX).slice(-2)}:59 / ${value} Wh`;
+                    val.setAttribute('x', (displayX - 25));
+                    val.setAttribute('y', (displayY < 16 ? displayY + 11 : displayY - 5));
                 }
-                div = x2 / scale.ts_dur
-                for(let i = 0; i <= scale.ts_dur; i++) {
-                    if((i + scale.ts_start) % scale.x_mul == 0) {
-                        g.push(mlNs("line", {x1: (i*div), x2: (i*div), y1: 0, y2: height, "stroke-width": 1, "stroke-dasharray": "1,3", stroke: "#aaa"}))
+            }, [
+                mlNs("defs", {}, [
+                    // mlNs("linearGradient", {id: "gFillYieldHour", x1: 0, y1: 0, x2: 0, y2: "100%"}, [
+                    //     mlNs("stop", {offset: 0, "stop-color": "#FFD700"}),
+                    //     mlNs("stop", {offset: "50%", "stop-color": "#FFA500"}),
+                    //     mlNs("stop", {offset: "100%", "stop-color": "#e0e0e0"})
+                    // ]),
+                ]),
+                // Beschriftung der Achsen
+                ...drawGridText(obj, scale, "Wh", "%"),
+                // Datenkurve
+                ...graphYieldPoly(obj, scale),
+                // Gitternetz
+                ...drawGrid(obj, scale),
+                // Zeitlinie
+                ...drawTimeline(obj, scale),
+                // Legende
+                ...graphLegend(obj, scale),
+                // Roter Punkt der der Maus folgt
+                mlNs("circle", { id: id + "_ptr", cx: 0, cy: 0, r: 3, fill: "red" }),
+                // Tooltoip mit Zeitstempel und Wert
+                mlNs("text", { id: id + "_val", x: 50, y: 20, fill: "black" }),
+                // debug
+                ...debug(obj, scale)
+            ])
+        }
+
+        function graphYieldPoly(obj, scale) {
+            let bars = [];
+
+            let div = scale.y_max / obj.graph.grid.data.height;
+            if (div == 0) div = 1;
+
+            for (let indexX = 0; indexX < obj.value.length; indexX++) {
+                const x = obj.graph.grid.data.x + (obj.graph.grid.data.width / obj.value.length * indexX);
+                const xBarLeft = x - (obj.graph.grid.data.divX / 2) + 2;
+                const xBarRight = x + 1;
+                const widthBar = (obj.graph.grid.data.divX - 4);
+                const widthBarLeft = (widthBar - 2) / 2;
+                const widthBarRight = (widthBar - 2) / 2;
+
+                const value = obj.value[indexX] || {}
+                const valueLast = obj.value[(indexX > 0) ? indexX - 1 : (obj.value.length - 1)] || {}
+
+                let barX = 0;
+                let barY = 0;
+                let barWitdh = 0;
+                let barHeight = 0;
+
+                // Verbrauchtsprognose
+                if (obj.drawConsFc) {
+                    const heightBarConsFc = Math.max(((value.consFc || 0) - (valueLast.consFc || 0)) / div, 0.5);
+                    if (obj.drawSolarFc) {
+                        barX = xBarLeft;
+                        barWidth = widthBarLeft;
+                    } else {
+                        barX = xBarLeft;
+                        barWidth = widthBar;
                     }
+                    bars.push(mlNs("rect", {
+                        x: barX,
+                        y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarConsFc),
+                        width: barWidth,
+                        height: heightBarConsFc,
+                        fill: "rgba(250, 114, 111, 0.3)",
+                        stroke: "rgb(250, 114, 111)",
+                        "stroke-width": 0.5
+                    }));
                 }
-                return g
-            }
 
-            function poly(x2, obj, scale) {
-                let pts = ""
-                let i = 0, first = -1, last = -1, lastVal = 0
-                let div = scale.y_max / height
-                if(div == 0)
-                    div = 1
-                for (val of obj.value) {
-                    if(val > 0) {
-                        lastVal = val
-                        pts += " " + String(i) + "," + String(height - val / div)
-                        if(first < 0)
-                            first = i
-                        last = i
+                // Solarprognose
+                if (obj.drawSolarFc) {
+                    const heightBarSolarFc = Math.max(((value.solarFc || 0) - (valueLast.solarFc || 0)) / div, 0.5);
+                    if (obj.drawConsFc) {
+                        barX = xBarRight;
+                        barWidth = widthBarRight;
+                    } else {
+                        barX = xBarLeft;
+                        barWidth = widthBar;
                     }
-                    i += 2
+                    bars.push(mlNs("rect", {
+                        x: barX,
+                        y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarSolarFc),
+                        width: barWidth,
+                        height: heightBarSolarFc,
+                        fill: "rgba(247, 171, 62, 0.3)",
+                        stroke: "rgb(247, 171, 62)",
+                        "stroke-width": 0.5
+                    }));
                 }
-                let pts2 = pts + " " + String(last) + "," + String(height)
-                pts2 += " " + String(first) + "," + String(height)
-                elm = [
-                    mlNs("polyline", {stroke: "url(#gLine)", fill: "none", points: pts}),
-                    mlNs("polyline", {stroke: "none", fill: "url(#gFill)", points: pts2}),
-                    mlNs("text", {x: i*.8, y: 10}, "{#MAXIMUM}: " + String(obj.max) + "W"),
-                    mlNs("text", {x: i*.8, y: 25}, "{#LAST_VALUE}: " + String(lastVal) + "W")
-                ]
 
-                if(undefined !== obj.yld)
-                    elm.push(mlNs("text", {x: i*.8, y: 40}, "{#YIELD_DAY}: " + String(obj.yld) + "kWh"))
+                // Verbrauch
+                if (obj.drawCons) {
+                    const heightBarCons = Math.max(((value.cons || 0) - (valueLast.cons || 0)) / div, 0.5);
+                    if (obj.drawSolar) {
+                        barX = xBarLeft;
+                        barWidth = widthBarLeft;
+                    } else {
+                        barX = xBarLeft;
+                        barWidth = widthBar;
+                    }
+                    bars.push(mlNs("rect", {
+                        x: barX,
+                        y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarCons),
+                        width: barWidth,
+                        height: heightBarCons,
+                        fill: "rgb(250, 114, 111)"
+                    }));
+                }
 
-                return elm;
+                // Solar
+                if (obj.drawSolar) {
+                    const heightBarSolar = Math.max(((value.solar || 0) - (valueLast.solar || 0)) / div, 0.5);
+                    if (obj.drawCons) {
+                        barX = xBarRight;
+                        barWidth = widthBarRight;
+                    } else {
+                        barX = xBarLeft;
+                        barWidth = widthBar;
+                    }
+                    bars.push(mlNs("rect", {
+                        x: barX,
+                        y: (obj.graph.grid.data.y + obj.graph.grid.data.height - heightBarSolar),
+                        width: barWidth,
+                        height: heightBarSolar,
+                        fill: "rgb(247, 171, 62)"
+                    }));
+                }
+
+                // Batterie
+
+                // ZE
             }
 
+            return bars;
+        }
 
-            function parsePowerHistory(obj){
-                if(once) {
-                    once = false
-                    parseNav(obj.generic)
-                    parseESP(obj.generic)
-                    parseRssi(obj.generic)
-                    parseTitle(obj.generic)
-                    window.setInterval("getAjax('/api/powerHistory', parsePowerHistory)", obj.refresh * 1000)
-                    setTimeout(() => {
-                        window.setInterval("getAjax('/api/powerHistoryDay', parsePowerHistoryDay)", obj.refresh * 1000)
-                    }, 200)
-                    /*IF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                    setTimeout(() => {
-                        window.setInterval("getAjax('/api/yieldDayHistory', parseYieldDayHistory)", obj.refresh * 1000)
-                    }, 400)
-                    /*ENDIF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                }
-                if (null != obj) {
-                    let svg = setupSvg("ph", obj);
-                    document.getElementById("pwrChart").replaceChildren(svg);
-                    setTimeout(() => { getAjax("/api/powerHistoryDay", parsePowerHistoryDay) }, 50);
-                }
-            }
+        function graphLegend(obj, scale) {
+            let legend = [];
 
-            function parsePowerHistoryDay(obj) {
-                if (null != obj) {
-                    let svg = setupSvg("phDay", obj);
-                    document.getElementById("pwrDayChart").replaceChildren(svg);
-                    /*IF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                    setTimeout(() => { getAjax("/api/yieldDayHistory", parseYieldDayHistory) }, 50);
-                    /*ENDIF_ENABLE_HISTORY_YIELD_PER_DAY*/
-                }
-            }
+            // if (obj.drawConsFc) {
+            legend.push(mlNs("rect", {
+                x: obj.graph.x + obj.graph.border.left + 5,
+                y: (obj.graph.y + obj.graph.height - 20),
+                width: 10,
+                height: 10,
+                fill: "rgba(250, 114, 111, 0.3)",
+                stroke: "rgb(250, 114, 111)",
+                "stroke-width": 0.5
+            }));
+            legend.push(mlNs("text", {
+                x: obj.graph.x + obj.graph.border.left + 25,
+                y: (obj.graph.y + obj.graph.height - 12),
+                // "font-size": 6,
+                "text-anchor": "right"
+            }, "{#GRAPH_YIELD_LEGEND_CONS_FC}"));
+            // }
 
-            /*IF_ENABLE_HISTORY_YIELD_PER_DAY*/
-            function parseYieldDayHistory(obj) {
-                if (null != obj) {
-                    let svg = setupSvg("phDay", obj);
-                    document.getElementById("pwrDayChart").replaceChildren(svg);
-                }
-            }
-            /*ENDIF_ENABLE_HISTORY_YIELD_PER_DAY*/
+            // if (obj.drawSolarFc) {
+            legend.push(mlNs("rect", {
+                x: obj.graph.x + obj.graph.border.left + 155,
+                y: (obj.graph.y + obj.graph.height - 20),
+                width: 10,
+                height: 10,
+                fill: "rgba(247, 171, 62, 0.3)",
+                stroke: "rgb(247, 171, 62)",
+                "stroke-width": 0.5
+            }));
+            legend.push(mlNs("text", {
+                x: obj.graph.x + obj.graph.border.left + 175,
+                y: (obj.graph.y + obj.graph.height - 12),
+                // "font-size": 6,
+                "text-anchor": "right"
+            }, "{#GRAPH_YIELD_LEGEND_SOLAR_FC}"));
+            // }
 
-            getAjax("/api/powerHistory", parsePowerHistory);
-        </script>
-    </body>
+            // if (obj.drawCons) {
+            legend.push(mlNs("rect", {
+                x: obj.graph.x + obj.graph.border.left + 305,
+                y: (obj.graph.y + obj.graph.height - 20),
+                width: 10,
+                height: 10,
+                fill: "rgb(250, 114, 111)"
+            }));
+            legend.push(mlNs("text", {
+                x: obj.graph.x + obj.graph.border.left + 325,
+                y: (obj.graph.y + obj.graph.height - 12),
+                // "font-size": 6,
+                "text-anchor": "right"
+            }, "{#GRAPH_YIELD_LEGEND_CONS}"));
+            // }
+
+            // if (obj.drawSolar) {
+            legend.push(mlNs("rect", {
+                x: obj.graph.x + obj.graph.border.left + 455,
+                y: (obj.graph.y + obj.graph.height - 20),
+                width: 10,
+                height: 10,
+                fill: "rgb(247, 171, 62)"
+            }));
+            legend.push(mlNs("text", {
+                x: obj.graph.x + obj.graph.border.left + 475,
+                y: (obj.graph.y + obj.graph.height - 12),
+                // "font-size": 6,
+                "text-anchor": "right"
+            }, "{#GRAPH_YIELD_LEGEND_SOLAR}"));
+            // }
+
+            return legend;
+        }
+
+    </script>
+</body>
+
 </html>

@@ -1,0 +1,35 @@
+//-----------------------------------------------------------------------------
+// Ahoy, https://ahoydtu.de
+// Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+//-----------------------------------------------------------------------------
+
+Variablen:
+
+graphHeight = 250           Höhe der Grafik
+
+scale
+    x_mul = 3600
+    ts_start
+    ts_dur = 86400
+    y_mul = 10
+    y_step
+    y_max = y_mul * y_step;
+
+pt
+    x = e.clientX
+    y = e.clientY
+
+
+
+svg power
+    breite = 256 * 2 + 50 = 562
+    höhe = 250 + 20 = 270
+    Gitternetz
+        Rand links = 30
+        Rand oben = 5
+        Rand unten = 20 ?
+
+
+svg yield
+    breite = 24 * 21 + 50 = 554
+    höhe = 250 + 20 = 270

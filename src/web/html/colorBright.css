@@ -1,38 +1,35 @@
+/*Ahoy, https://ahoydtu.deCreative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed*/
 :root {
-    --bg: #fff;
-    --fg: #000;
-    --fg2: #fff;
-
-    --info: #00d;
-    --warn: #f70;
-    --success: #090;
-
-    --input-bg: #eee;
-    --table-border: #ccc;
-
-    --nav-bg: #333;
-    --primary: #006ec0;
-    --primary-disabled: #ccc;
-    --primary-hover: #044e86;
-    --secondary: #0072c8;
-    --nav-active: #555;
-    --footer-bg: #282828;
-    --modal-bg: #fff;
-
-    --invalid-bg: #f99;
-
-    --total-head-title: #8e5903;
-    --total-bg: #b06e04;
-    --iv-head-title: #1c6800;
-    --iv-head-bg: #32b004;
-    --iv-dis-title: #888;
-    --iv-dis: #999;
-    --ch-head-title: #003c80;
-    --ch-head-bg: #006ec0;
-    --ts-head: #333;
-    --ts-bg: #555;
-
-    --chart-cont: #fbfbfb;
-    --chart-bg: #f9f9f9;
-    --chart-text: #000000;
+  --bg:#fff;
+  --bg2:#eef1f5;
+  --head-iv:#1b8a4b;
+  --head-total:#dfbd39;
+  --head-total-fg:#1c2530;
+  --head-off:#7a8696;
+  --num-iv:#1c2530;
+  --num-total:#1c2530;
+  --num-off:#7a8696;
+  --ch-bg:#e8f2fc;
+  --ch-border:#c9def2;
+  --card:#f6f8fb;
+  --fg:#1c2530;
+  --fg2:#eef1f5;
+  --fg3:#6b7788;
+  --info:#0a6bc8;
+  --warn:#e8890c;
+  --success:#1f9d55;
+  --error:#d64545;
+  --input-bg:#f1f4f8;
+  --border:#e1e6ee;
+  --table-border:#e1e6ee;
+  --switch-off:#bcc5d1;
+  --nav-bg:#1f2630;
+  --nav-active:#3a4452;
+  --primary:#006ec0;
+  --primary-hover:#0a5a9e;
+  --modal-bg:#fff;
+  --invalid-bg:#fbd5d5;
+  --chart-text:#000000;
+  --title: #00467a;
+  --indicator: #0a5a9e;
 }

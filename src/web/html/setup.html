@@ -1,1372 +1,1131 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
 <!doctype html>
 <html lang="en">
-    <head>
-        <title>{#SETTINGS}</title>
-        {#HTML_HEADER}
-    </head>
-    <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <form method="post" action="/save" id="settings">
-                    <button type="button" class="s_collapsible mt-4">{#SYSTEM_CONFIG}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-2">
-                            <legend class="des">{#SYSTEM_CONFIG}</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3">{#DEVICE_NAME}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="device"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#REBOOT_AT_MIDNIGHT}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="schedReboot"/></div>
-                            </div>
-                            <div class="row mb-5">
-                                <div class="col-8 col-sm-3">{#DARK_MODE}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="darkMode"/></div>
-                                <div class="col-12">{#DARK_MODE_NOTE}</div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#REGION}</div>
-                                <div class="col-4 col-sm-9" id="region"></div>
-                            </div>
-                            <div class="row mb-5">
-                                <div class="col-8 col-sm-3">{#TIMEZONE}</div>
-                                <div class="col-4 col-sm-9" id="timezone"></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#CUSTOM_LINK}</div>
-                                <div class="col-4 col-sm-9"><input type="text" name="cstLnk"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#CUSTOM_LINK_TEXT}</div>
-                                <div class="col-4 col-sm-9"><input type="text" name="cstLnkTxt"/></div>
-                            </div>
-                        </fieldset>
-                        <fieldset class="mb-4" id="serialCb">
-                            <legend class="des">{#SERIAL_CONSOLE}</legend>
-                        </fieldset>
-                    </div>
+<include src="includes/header.html" />
 
-                    <button type="button" class="s_collapsible">{#NETWORK}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-2">
-                            <legend class="des">WiFi</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#AP_PWD}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ap_pwd" minlength="8" /></div>
-                            </div>
-                            <div class="row mb-2 mb-sm-3">
-                                <div class="col-12 col-sm-3 my-2">SSID</div>
-                                <div class="col-12 col-sm-9">
-                                    <input type="text" name="ssid"/><br/>
-                                    <a href="/wizard">{#SCAN_WIFI}</a>
-                                </div>
-                            </div>
-                            <div class="row mb-2 mb-sm-3">
-                                <div class="col-12 col-sm-3">{#SSID_HIDDEN}</div>
-                                <div class="col-12 col-sm-9"><input type="checkbox" name="hidd"/></div>
-                            </div>
-                            <div class="row mb-2 mb-sm-3">
-                                <div class="col-12 col-sm-3 my-2">{#PASSWORD}</div>
-                                <div class="col-12 col-sm-9"><input type="password" name="pwd" value="{PWD}"/></div>
-                            </div>
-                        </fieldset>
-                        <fieldset class="mb-4">
-                            <legend class="des">{#STATIC_IP}</legend>
-                            <p>
-                                {#NETWORK_HINT_BLANK}
-                            </p>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#IP_ADDRESS}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipAddr" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#SUBMASK}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipMask" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">DNS 1</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipDns1" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">DNS 2</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipDns2" maxlength="15" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Gateway</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ipGateway" maxlength="15" /></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#PROTECTION}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des mx-2">{#PROTECTION}</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 mb-2 mt-2">{#ADMIN_PASSWORD}</div>
-                                <div class="col-12 col-sm-9"><input type="password" name="adminpwd" value="{PWD}"/></div>
-                            </div>
-                            <p>{#PROTECTION_NOTE}</p>
-                            <div id="prot_mask"></div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#INVERTER}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                        <legend class="des">{#INVERTER}</legend>
-                            <div id="inverter"></div>
-                            <div class="row mb-3">
-                                <div class="col-8 my-2">{#INTERVAL} [s]</div>
-                                <div class="col-4"><input type="number" name="invInterval" title="Invalid input"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 mb-2">{#INV_RESET_MIDNIGHT}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstMid"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 mb-2">{#INV_RESET_SUNRISE}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstComStart"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 mb-2">{#INV_RESET_SUNSET}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstComStop"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_RESET_NOT_AVAIL}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstNotAvail"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_RESET_MAX_VALUES}</div>
-                                <div class="col-4"><input type="checkbox" name="invRstMaxMid"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_START_WITHOUT_TIME}</div>
-                                <div class="col-4"><input type="checkbox" name="strtWthtTm"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8">{#INV_READ_GRID_PROFILE}</div>
-                                <div class="col-4"><input type="checkbox" name="rdGrid"/></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">NTP Server</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">NTP Server</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">NTP Server / IP</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="ntpAddr"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">NTP Port</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="ntpPort"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#NTP_INTERVAL}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="ntpIntvl"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#NTP_SET_SYS_TIME}</div>
-                                <div class="col-12 col-sm-9">
-                                    <input type="button" name="ntpBtn" id="ntpBtn" class="btn" value="{#BTN_FROM_BROWSER}" onclick="setTime()"/>
-                                    <input type="button" name="ntpSync" id="ntpSync" class="btn" value="{#BTN_SYNC_NTP}" onclick="syncTime()"/><br/>
-                                    <span id="apiResultNtp"></span>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#NTP_SYS_TIME}</div>
-                                <div class="col-12 col-sm-9 my-2"><span id="date"></span></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#SUNRISE_SUNSET}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">{#SUNRISE_SUNSET}</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#LATITUDE}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="sunLat" step="any"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#LONGITUDE}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="sunLon" step="any"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#OFFSET_SUNRISE}</div>
-                                <div class="col-12 col-sm-9"><select name="sunOffsSr"></select></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#OFFSET_SUNSET}</div>
-                                <div class="col-12 col-sm-9"><select name="sunOffsSs"></select></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">MQTT</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">MQTT</legend>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Broker / Server IP</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttAddr"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Port</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="mqttPort"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Client Id (optional)</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttClientId"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#MQTT_USER}</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttUser"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#MQTT_PASSWORD}</div>
-                                <div class="col-12 col-sm-9"><input type="password" name="mqttPwd"/></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Topic</div>
-                                <div class="col-12 col-sm-9"><input type="text" name="mqttTopic" pattern="[\-\+A-Za-z0-9\.\/#\$%&=_]+" title="Invalid input" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#MQTT_JSON}</div>
-                                <div class="col-12 col-sm-9"><input type="checkbox" name="mqttJson" /></div>
-                            </div>
-                            <p class="des">{#MQTT_NOTE}</p>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">{#INTERVAL}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="mqttInterval" title="Invalid input" /></div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-12 col-sm-3 my-2">Discovery Config (homeassistant)</div>
-                                <div class="col-12 col-sm-9">
-                                    <input type="button" name="mqttDiscovery" id="mqttDiscovery" class="btn" value="{#BTN_SEND}" onclick="sendDiscoveryConfig()"/>
-                                    <span id="apiResultMqtt"></span>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#RETAIN}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="retain"/></div>
-                            </div>
-                        </fieldset>
-                    </div>
-
-                    <button type="button" class="s_collapsible">{#PINOUT_CONFIG}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">{#PINOUT_CONFIG}</legend>
-                            <p class="des">Status LEDs</p>
-                            <div id="pinout"></div>
-
-                            <p class="des">{#RADIO} (NRF24L01+)</p>
-                            <div id="rf24"></div>
-                            <!--IF_ESP32-->
-                            <p class="des">{#RADIO} (CMT2300A)</p>
-                            <div id="cmt"></div>
-                            <!--ENDIF_ESP32-->
-                            <!--IF_ETHERNET-->
-                            <p class="des">Ethernet</p>
-                            <div id="eth"></div>
-                            <!--ENDIF_ETHERNET-->
-                        </fieldset>
-                    </div>
-                    <!--IF_PLUGIN_DISPLAY-->
-                    <button type="button" class="s_collapsible">{#DISPLAY_CONFIG}</button>
-                    <div class="s_content">
-                        <fieldset class="mb-4">
-                            <legend class="des">{#DISPLAY_CONFIG}</legend>
-                            <div id="dispType"></div>
-                            <div id="dispRot"></div>
-                            <div class="row mb-3">
-                                <div class="col-8 col-sm-3">{#DISP_OFF_INV}</div>
-                                <div class="col-4 col-sm-9"><input type="checkbox" name="disp_pwr"/></div>
-                            </div>
-                            <div id="screenSaver"></div>
-                            <div class="row mb-3" id="luminanceOption">
-                                <div class="col-12 col-sm-3 my-2">{#DISP_LUMINANCE}</div>
-                                <div class="col-12 col-sm-9"><input type="number" name="disp_cont" min="0" max="255"></div>
-                            </div>
-                            <p class="des">{#DISP_PINOUT}</p>
-                            <div id="dispPins"></div>
-                            <div id="pirPin"></div>
-                            <div id="graphOptions">
-                                <p class="des">{#GRAPH_OPTIONS}</p>
-                                <div class="row mb-3">
-                                    <div class="col-12 col-sm-3 my-2">{#GRAPH_SHOW_RATIO}</div>
-                                    <div class="col-12 col-sm-9"><input type="number" name="disp_graph_ratio" min="0" max="100"></div>
-                                </div>
-                                <div id="graphSize"></div>
-                            </div>
-                        </fieldset>
-                    </div>
-                    <!--ENDIF_PLUGIN_DISPLAY-->
-
-                    <div class="row mb-4 mt-4">
-                        <div class="col-8 col-sm-3">{#BTN_REBOOT_SUCCESSFUL_SAVE}</div>
-                        <div class="col-4 col-sm-9">
-                            <input type="checkbox" name="reboot" checked />
-                            <input type="submit" value="{#BTN_SAVE}" class="btn right"/>
-                        </div>
-                    </div>
-                </form>
-                <div class="hr mb-3 mt-3"></div>
-                <div class="mb-4 mt-4">
-                    <a class="btn" href="/erase">{#BTN_ERASE}</a>
-                    <fieldset class="mb-4">
-                        <legend class="des">{#IM_EXPORT}</legend>
-                        <div class="row mb-4 mt-4">
-                            <div class="col-12 col-sm-3">{#IMPORT}</div>
-                            <div class="col-12 col-sm-9">
-                                <form id="form" method="POST" action="/upload" enctype="multipart/form-data" accept-charset="utf-8">
-                                    <div class="row">
-                                        <div class="col-12 col-sm-8 my-2"><input type="file" id="importFileInput" name="upload"></div>
-                                        <div class="col-12 col-sm-4 my-2"><input type="button" id="importButton" class="btn" value="Import" onclick="hide()"></div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                        <div class="row mb-4 mt-4">
-                            <div class="col-12 col-sm-3 my-2">{#EXPORT}</div>
-                            <div class="col-12 col-sm-9">
-                                <a class="btn" href="/get_setup" target="_blank">{#BTN_EXPORT}</a><span> {#EXPORT_NOTE}</span>
-                            </div>
-                        </div>
-                    </fieldset>
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
+                    <ul>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
+                    <span id="msg-unsaved" hidden>{#UNSAVED_CHANGES}</span>
                 </div>
             </div>
         </div>
-        {#HTML_FOOTER}
-        <script type="text/javascript">
-            var maxInv = 0;
-            var ts = 0;
+    </div>
+    <script type="text/javascript">
+        var main
+        var settings
+        var changes = []
+        var submenu = []
+        var subSelOpt = []
+        var curPage = "dtu"
+        let socket
 
-            /*IF_ESP8266*/
-            var esp8266pins = [
-                [255, "{#PIN_OFF}"],
-                [0, "D3 (GPIO0)"],
-                [1, "TX (GPIO1)"],
-                [2, "D4 (GPIO2)"],
-                [3, "RX (GPIO3)"],
-                [4, "D2 (GPIO4, SDA)"],
-                [5, "D1 (GPIO5, SCL)"],
-                [6, "GPIO6"],
-                [7, "GPIO7"],
-                [8, "GPIO8"],
-                [9, "GPIO9"],
-                [10, "GPIO10"],
-                [11, "GPIO11"],
-                [12, "D6 (GPIO12)"],
-                [13, "D7 (GPIO13)"],
-                [14, "D5 (GPIO14)"],
-                [15, "D8 (GPIO15)"],
-                [16, "D0 (GPIO16 - {#PIN_NO_IRQ})"]
-            ];
-            /*ENDIF_ESP8266*/
+        include("includes/setup_pins_definitions.js")
 
+        const timezone = []
+
+        window.onload = () => {
+            main = document.getElementById("content")
+
+            getAjax("/api/generic", (o) => {
+                pageSettings(o, "{#NAV_SETTINGS}")
+
+                getJSON("/zones.json").then(async data => {
+                    let cnt = 0
+                    for (const [posix, ianaNames] of Object.entries(data)) {
+                        for (const iana of ianaNames) {
+                            const posixstr = cnt.toString().padStart(3, '0') + "_" + posix
+                            timezone.push([posixstr, iana])
+                            cnt++
+                        }
+                    }
+
+                    timezone.sort((a, b) => a[1].localeCompare(b[1]))
+
+                    const i18nReady = await window.ahoyI18nReady?.()
+                    build()
+                    document.querySelectorAll('a').forEach(link => {
+                        link.addEventListener('click', (e) => {
+                            if (changes.length > 0) {
+                                const msg = document.getElementById("msg-unsaved").textContent
+                                const userConfirmed = confirm(decode(msg))
+                                if (!userConfirmed)
+                                    e.preventDefault()
+                            }
+                        })
+                    })
+                })
+            })
+        }
+
+        function getProtect() {
+            var a = ["Index", "{#NAV_LIVE}", "{#NAV_WEBSERIAL}", "{#NAV_SETTINGS}", "Update", "System", "{#NAV_HISTORY}"];
+            var lst = []
+            for (var i = 0; i < 7; i++) {
+                let chk = ((settings.sys.prot_mask & (1 << i)) == (1 << i))
+                lst.push(ml("div", { class: "row my-3" }, [
+                    ml("div", { class: "col-4" }, a[i]),
+                    ml("div", { class: "col-8" }, checkbox("prot" + i, "", chk))
+                ]))
+            }
+
+            var html = ml("div", {}, [
+                ...lst,
+                ml("div", { class: "row my-3", style: "justify-content: space-between" }, [
+                    ml("div", {}),
+                    ml("input", {
+                        type: "button", value: "save", onclick: () => {
+                            let msk = 0
+
+                            for (var i = 0; i < 7; i++) {
+                                if (document.getElementById("prot" + i).checked)
+                                    msk |= (1 << i)
+                            }
+                            settings.sys.prot_mask = msk
+                            markChanged("sys")
+                            document.getElementById("prot_mask").value = msk
+                            modalClose()
+                        }
+                    })
+                ])
+            ])
+
+            modal("{#PROTECTION}", html)
+        }
+
+        function getSerialModule(arr) {
+            var lst = []
+            for (i = 0; i < arr.length; i++) {
+                let chk = ((settings.serial.module_mask & (1 << i)) == (1 << i))
+                lst.push(ml("div", { class: "row my-3" }, [
+                    ml("div", { class: "col-4" }, arr[i]),
+                    ml("div", { class: "col-8" }, checkbox("sermod" + i, "", chk))
+                ]))
+            }
+
+            const html = ml("div", {}, [
+                ...lst,
+                ml("div", { class: "row my-3", style: "justify-content: space-between" }, [
+                    ml("div", {}),
+                    ml("input", {
+                        type: "button", value: "save", onclick: () => {
+                            let msk = 0
+
+                            for (var i = 0; i < arr.length; i++) {
+                                if (document.getElementById("sermod" + i).checked)
+                                    msk |= (1 << i)
+                            }
+                            settings.serial.module_mask = msk
+                            markChanged("serial")
+                            document.getElementById("module_mask").value = msk
+                            modalClose()
+                        }
+                    })
+                ])
+            ])
+
+            modal("{#PROTECTION}", html)
+        }
+
+        function getPins() {
             /*IF_ESP32*/
-            var esp32pins = [
-                [255, "{#PIN_OFF}"],
-                [0,  "GPIO0"],
-                [1,  "TX (GPIO1)"],
-                [2,  "GPIO2 (LED)"],
-                [3,  "RX (GPIO3)"],
-                [4,  "GPIO4"],
-                [5,  "GPIO5"],
-                [12, "GPIO12 (HSPI MISO)"],
-                [13, "GPIO13 (HSPI MOSI)"],
-                [14, "GPIO14 (HSPI SCLK)"],
-                [15, "GPIO15"],
-                [16, "GPIO16"],
-                [17, "GPIO17"],
-                [18, "GPIO18 (VSPI SCLK)"],
-                [19, "GPIO19 (VSPI MISO)"],
-                [21, "GPIO21 (SDA)"],
-                [22, "GPIO22 (SCL)"],
-                [23, "GPIO23 (VSPI MOSI)"],
-                [25, "GPIO25"],
-                [26, "GPIO26"],
-                [27, "GPIO27"],
-                [32, "GPIO32"],
-                [33, "GPIO33"],
-                [34, "GPIO34 ({#PIN_INPUT_ONLY})"],
-                [35, "GPIO35 ({#PIN_INPUT_ONLY})"],
-                [36, "VP (GPIO36, {#PIN_INPUT_ONLY})"],
-                [39, "VN (GPIO39, {#PIN_INPUT_ONLY})"]
-            ];
+            var pins = esp32pins
             /*IF_ESP32-S2*/
-            var esp32sXpins = [
-                [255, "off / default"],
-                [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
-                [1,  "GPIO1"],
-                [2,  "GPIO2"],
-                [3,  "GPIO3"],
-                [4,  "GPIO4"],
-                [5,  "GPIO5"],
-                [6,  "GPIO6"],
-                [7,  "GPIO7"],
-                [8,  "GPIO8"],
-                [9,  "GPIO9"],
-                [10, "GPIO10"],
-                [11, "GPIO11"],
-                [12, "GPIO12"],
-                [13, "GPIO13"],
-                [14, "GPIO14"],
-                [15, "GPIO15"],
-                [16, "GPIO16"],
-                [17, "GPIO17"],
-                [18, "GPIO18"],
-                [19, "GPIO19 ({#PIN_DONT_USE} - USB-)"],
-                [20, "GPIO20 ({#PIN_DONT_USE} - USB+)"],
-                [21, "GPIO21"],
-                [26, "GPIO26 (PSRAM - {#PIN_NOT_AVAIL})"],
-                [27, "GPIO27 (FLASH - {#PIN_NOT_AVAIL})"],
-                [28, "GPIO28 (FLASH - {#PIN_NOT_AVAIL})"],
-                [29, "GPIO29 (FLASH - {#PIN_NOT_AVAIL})"],
-                [30, "GPIO30 (FLASH - {#PIN_NOT_AVAIL})"],
-                [31, "GPIO31 (FLASH - {#PIN_NOT_AVAIL})"],
-                [32, "GPIO32 (FLASH - {#PIN_NOT_AVAIL})"],
-                [33, "GPIO33 (not exposed on S3-WROOM modules)"],
-                [34, "GPIO34 (not exposed on S3-WROOM modules)"],
-                [35, "GPIO35"],
-                [36, "GPIO36"],
-                [37, "GPIO37"],
-                [38, "GPIO38"],
-                [39, "GPIO39"],
-                [40, "GPIO40"],
-                [41, "GPIO41"],
-                [42, "GPIO42"],
-                [43, "GPIO43"],
-                [44, "GPIO44"],
-                [45, "GPIO45 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [46, "GPIO46 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [47, "GPIO47"],
-                [48, "GPIO48"],
-            ];
+            pins = esp32sXpins
             /*ENDIF_ESP32-S2*/
             /*IF_ESP32-S3*/
-            var esp32sXpins = [
-                [255, "off / default"],
-                [0,  "GPIO0 ({#PIN_DONT_USE} - BOOT)"],
-                [1,  "GPIO1"],
-                [2,  "GPIO2"],
-                [3,  "GPIO3"],
-                [4,  "GPIO4 (CMT CSB)"],
-                [5,  "GPIO5 (CMT SDIO)"],
-                [6,  "GPIO6 (CMT SCLK)"],
-                [7,  "GPIO7"],
-                [8,  "GPIO8 (CMT GPIO3)"],
-                [9,  "GPIO9 (DATA display)"],
-                [10, "GPIO10 (SCK display)"],
-                [11, "GPIO11 (CS display)"],
-                [12, "GPIO12 (DC display)"],
-                [13, "GPIO13 (RST display)"],
-                [14, "GPIO14 (BUSY display)"],
-                [15, "GPIO15"],
-                [16, "GPIO16"],
-                [17, "GPIO17"],
-                [18, "GPIO18"],
-                [19, "GPIO19 ({#PIN_DONT_USE} - USB-)"],
-                [20, "GPIO20 ({#PIN_DONT_USE} - USB+)"],
-                [21, "GPIO21 (CMT FCSB)"],
-                [26, "GPIO26 (PSRAM - {#PIN_NOT_AVAIL})"],
-                [27, "GPIO27 (FLASH - {#PIN_NOT_AVAIL})"],
-                [28, "GPIO28 (FLASH - {#PIN_NOT_AVAIL})"],
-                [29, "GPIO29 (FLASH - {#PIN_NOT_AVAIL})"],
-                [30, "GPIO30 (FLASH - {#PIN_NOT_AVAIL})"],
-                [31, "GPIO31 (FLASH - {#PIN_NOT_AVAIL})"],
-                [32, "GPIO32 (FLASH - {#PIN_NOT_AVAIL})"],
-                [33, "GPIO33 (not exposed on S3-WROOM modules)"],
-                [34, "GPIO34 (not exposed on S3-WROOM modules)"],
-                [35, "GPIO35 (MOSI NRF24)"],
-                [36, "GPIO36 (SCK NRF24)"],
-                [37, "GPIO37 (CSN NRF24)"],
-                [38, "GPIO38 (CE NRF24)"],
-                [39, "GPIO39 (SCK ETH)"],
-                [40, "GPIO40 (MOSI ETH)"],
-                [41, "GPIO41 (MISO ETH)"],
-                [42, "GPIO42 (CS ETH)"],
-                [43, "GPIO43 (RST ETH)"],
-                [44, "GPIO44 (INT ETH)"],
-                [45, "GPIO45 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [46, "GPIO46 ({#PIN_DONT_USE} - STRAPPING PIN)"],
-                [47, "GPIO47 (IRQ NRF24)"],
-                [48, "GPIO48 (MISO NRF24)"],
-            ];
+            pins = esp32sXpins
             /*ENDIF_ESP32-S3*/
             /*IF_ESP32-C3*/
-            var esp32c3pins = [
-                [255, "off / default"],
-                [0,  "GPIO0"],
-                [1,  "GPIO1"],
-                [2,  "GPIO2"],
-                [3,  "GPIO3"],
-                [4,  "GPIO4"],
-                [5,  "GPIO5"],
-                [6,  "GPIO6"],
-                [7,  "GPIO7"],
-                [8,  "GPIO8"],
-                [9,  "GPIO9"],
-                [10, "GPIO10"],
-                [11, "GPIO11"],
-                [12, "GPIO12 (PSRAM/FLASH)"],
-                [13, "GPIO13 (PSRAM/FLASH)"],
-                [14, "GPIO14 (PSRAM/FLASH)"],
-                [15, "GPIO15 (PSRAM/FLASH)"],
-                [16, "GPIO16 (PSRAM/FLASH)"],
-                [17, "GPIO17 (PSRAM/FLASH)"],
-                [18, "GPIO18 ({#PIN_DONT_USE} - USB-)"],
-                [19, "GPIO19 ({#PIN_DONT_USE} - USB+)"],
-                [20, "GPIO20 (RX)"],
-                [21, "GPIO21 (TX)"],
-            ];
+            pins = esp32c3pins
             /*ENDIF_ESP32-C3*/
             /*ENDIF_ESP32*/
-            var nrfPa = [
-                [0, "MIN ({#PIN_RECOMMENDED})"],
-                [1, "LOW"],
-                [2, "HIGH"],
-                [3, "MAX ({#PIN_EXPERIMENTAL})"]
-            ];
-            var esp32cmtPa = [];
-            var esp32cmtFreq = [];
+
+            return pins
+        }
+
+        // Compact caption variant of the existing global tooltip (no new icon/handler).
+        function inverterInfoLabel(text, help) {
+            const caption = ml("span", {}, text)
+            const group = attachFieldInfo(caption, help)
+            if (group !== caption) group.classList.add("iv-help-label")
+            return group
+        }
+
+        function divRow(item0, item1) {
+            return ml("div", { class: "row mb-3" }, [
+                ml("div", { class: "col-3 a-c" }, item0),
+                ml("div", { class: "col-9" }, item1)
+            ])
+        }
+
+        include("includes/setup_cfglist.js")
+
+        include("includes/setup_inverter.js")
+
+        function build() {
+            main.replaceChildren(ml("div", { class: "row my-5", style: "justify-content: center" }, ml("div", { class: "dots" })))
+
+            /*IF_AHOY_MULTILINGUAL*/
+            const languages = [["de", "Deutsch"], ["en", "English"], ["fr", "Fran&ccedil;ais"], ["nl", "Nederlands"]]
+            /*ENDIF_AHOY_MULTILINGUAL*/
+            const region = [
+                [0, "{#EUROPE} (860 - 870 MHz)"],
+                [1, "{#USA_INDONESIA} (905 - 925 MHz)"],
+                [2, "{#BRAZIL} (915 - 928 MHz)"]
+            ]
+
+            var hours = []
+            for (i = 0; i < 24; i++) {
+                hours.push([i, (i < 10) ? "0" + i : "" + i]);
+            }
+
+            var mintues = []
+            for (i = 0; i < 60; i++) {
+                mintues.push([i, (i < 10) ? "0" + i : "" + i]);
+            }
+
+            var offs = []
+            for (i = -60; i <= 60; i++)
+                offs.push([i, i + " {#NTP_MINUTES}"])
+
+            /*IF_ENABLE_UTIL_I2C*/
+            const i2c_freqs = [
+                [0, "Standard"],
+                [100000, "100 kHz"],
+                [400000, "400 kHz"],
+            ]
+            /*ENDIF_ENABLE_UTIL_I2C*/
+
+            /*IF_ENABLE_UTIL_STORE*/
+            const store_modes = [
+                [0, "-"],
+                [1, "EEPROM"],
+                [2, "File"]
+            ]
+
+            const store_sizes = [
+                [4096, "4 kByte"]
+            ]
+
+            const store_i2cAddresss = [
+                [0x57, "0x57 - AT24C32 - 256 kBit = 4 kByte"]
+            ]
+            /*ENDIF_ENABLE_UTIL_STORE*/
+
+            /*IF_ENABLE_PLUGIN_DISPLAY*/
+            var displays = [
+                [0, "{#DISP_NONE}"],
+                [2, "SH1106 128x64 I2C (1.3\" OLED)"],
+                [1, "SSD1306 128x64 I2C (0.96\" OLED)"],
+                [7, "SSD1309 128x64 I2C (2.42\" OLED)"]
+            ]
+            /*IF_ESP32*/
+            displays.push([8, "SSD1309 128x64 SPI (2.42\" OLED)"]);
+            /*IF_ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+            displays.push([10, "Waveshare 200x200 (1.54\" ePaper)"]);
+            /*ENDIF_ENABLE_PLUGIN_DISPLAY_TYPE_SPI_EPAPER_154*/
+            /*IF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370*/
+            displays.push([9, "Waveshare 480x280 (3.7\" ePaper)"]);
+            /*ENDIF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_370*/
+            /*IF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579*/
+            displays.push([12, "Waveshare 792x272 (5.79\" ePaper)"]);
+            /*ENDIF_ENABLE_PLUGIN_DISPLAY_TYPE_EPAPER_579*/
+            /*ENDIF_ESP32*/
 
             /*IF_ESP32*/
-            var freqFmt = new Intl.NumberFormat('en-US', {
-                minimumIntegerDigits: 3,
-                minimumFractionDigits: 2
-            });
-            for(var i = 0; i < 31; i++) {
-                esp32cmtPa.push([i, String(i-10) + " dBm"]);
-            }
+            var rotation = [[0, "0&deg;"], [1, "90&deg;"], [2, "180&deg;"], [3, "270&deg;"]]
+            /*ELSE*/
+            var rotation = [[0, "0&deg;"], [2, "180&deg;"]]
             /*ENDIF_ESP32*/
-            var led_high_active = [
-                [0, "{#PIN_LOW_ACTIVE}"],
-                [1, "{#PIN_HIGH_ACTIVE}"],
-            ];
 
-            window.onload = function() {
-                for(it of document.getElementsByClassName("s_collapsible")) {
-                    it.addEventListener("click", function() {
-                        this.classList.toggle("active");
-                        var content = this.nextElementSibling;
-                        content.style.display = (content.style.display === "block") ? "none" : "block";
-                    });
+            const screensaver = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]]
+            var displayHours = Array.from({length: 48}, (_, i) => [i * 30, String(Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00")])
+            var graph = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]]
+            /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
+
+            submenu = []
+            subSelOpt = []
+            changes = []
+
+            getAjax("/api/setup", (o) => {
+                if (!o.success) {
+                    if (o.error == "ERR_PROTECTED")
+                        window.location.replace("/login")
+                    return
                 }
 
-                document.getElementById("settings").addEventListener("submit", function() {
-                    var inputs = document.querySelectorAll("input[type='number']");
-                    for (var i = 0; i < inputs.length; i++) {
-                        if (inputs[i].value.indexOf(",") != -1)
-                            inputs[i].value = inputs[i].value.replace(",", ".");
-                    }
-                });
-            }
+                settings = { ...o }
+                o.sys.pwd = ""
+                o.wifi.pwd = ""
+                o.wifi.ap_pwd = ""
+                o.mqtt.pwd = ""
+                o.wg.interface_private_key = ""
+                o.wg.peer_public_key = ""
+                // o.ze.cfgs.pm_pass = "" // TODO for all valid entries!
+                settings.imex = {}
+                settings.imex.inclPasswords = 0
 
-            function apiCbWifi(obj) {
-                var e = document.getElementById("networks");
-                selDelAllOpt(e);
-                if(obj["success"])
-                    e.appendChild(opt("-1", "{#NETWORK_SCANNING}"))
-                else
-                    e.appendChild(opt("-1", "{#ERROR} " + obj["error"]));
-            }
+                const dispSelClass = ["col-4 col-sm-12 a-c hide", "col-8 col-sm-12 my-2 indicator hide"]
+                const cbClass = ["col-4 col-md-11 my-3", "col-8 col-md-1 my-3 indicator"]
 
-            function apiCbNtp(obj) {
-                var e = document.getElementById("apiResultNtp");
-                if(obj["success"])
-                    e.innerHTML = "{#NTP_COMMAND_EXE}";
-                else
-                    e.innerHTML = "{#ERROR} " + obj["error"];
-            }
+                main.replaceChildren(
+                    ml("div", { class: "row", id: "settings_sel" }),
+                    ml("div", { class: "row settings" }, [
+                        ml("div", { class: "col-3 col-sm-12", id: "submenu" }),
+                        ml("div", { class: "col-9 col-sm-12 settings-content" }, [
+                            ml("div", { id: "save", class: "hide" }, [
+                                ml("div", { class: "settings-btn tooltip", data: "{#BTN_RESET_CHANGES}", onclick: () => { build() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconUndo))),
+                                ml("div", { class: "settings-btn tooltip", data: "{#BTN_SAVE}", onclick: () => { saveConfig() } }, mlNs("svg", { viewBox: "0 0 16 16", width: 24, height: 24 }, getSvgPathes(iconSave)))
+                            ]),
+                            grp("{#DTU}", "dtu", [
+                                ["{#INTERVAL} [s]", ml("input", { id: "dtu_intvl", type: "number", min: 1, step: 1, value: o.dtu.intvl })],
+                                ["{#INV_RESET_HOUR}", select("", o.dtu.resetTimeHour, hours, { id: "resetTimeHour" })],
+                                ["{#INV_RESET_MINUTE}", select("", o.dtu.resetTimeMinute, mintues, { id: "resetTimeMinute" })],
+                                ["{#INV_READ_GRID_PROFILE}", checkbox("rdGrid", "", o.dtu.rdGrid), ...cbClass],
+                                ["{#ALARM_FILTER_ENABLED}", checkbox("alarmFilterEnabled", "", o.dtu.alarmFilterEnabled), ...cbClass],
+                                ["{#ALARM_FILTER_CODES}", ml("input", { type: "text", id: "alarmFilterCodes", maxlength: 95, value: (o.dtu.alarmFilterCodes || []).join(","), placeholder: "223" })],
+                                [ml("h2", {}, "{#INVERTER}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getInverters(), "col-12 a-c", "col-12 mt-2"]
+                            ]),
+                            grp("System", "sys", [
+                                /*IF_AHOY_MULTILINGUAL*/
+                                ["{#WEB_INTERFACE_LANGUAGE}", select("lang", o.sys.lang, languages)],
+                                /*ENDIF_AHOY_MULTILINGUAL*/
+                                ["{#DEVICE_NAME}", ml("input", { type: "text", id: "sys_name", value: o.sys.name })],
+                                ["{#ADMIN_PASSWORD}", inputPwd({ id: "sys_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.sys.pwd })],
+                                ["{#DELETE_PASSWORD}", checkbox("del_pwd", "", false), ...cbClass],
+                                ["{#PROTECTION}", [
+                                    ml("input", { type: "button", value: "{#BTN_PROTECTION}", onclick: () => { getProtect() } }),
+                                    ml("input", { type: "hidden", id: "prot_mask", value: o.sys.prot_mask })
+                                ]],
+                                ["{#DARK_MODE}", checkbox("dark", "", o.sys.dark), ...cbClass],
+                                ["{#REBOOT_AT_MIDNIGHT}", checkbox("reb", "", o.sys.reb), ...cbClass],
+                                ["{#REGION}", select("region", o.sys.region, region)],
+                                ["{#TIMEZONE}", select("timezone", o.sys.timezone, timezone)],
+                                ["{#ONLINE_UPDATE}", checkbox("online_update", "", o.sys.online_update), ...cbClass],
+                                ["{#ANONYMOUS_STATISTICS}", checkbox("anonymous_stats", "", o.sys.anonymous_stats), ...cbClass]
+                            ]),
+                            grp("WiFi", "wifi", [
+                                ["SSID", ml("input", { type: "text", id: "ssid", value: o.wifi.ssid })],
+                                ["{#PASSWORD}", inputPwd({ id: "wifi_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.wifi.pwd })],
+                                ["{#SSID_HIDDEN}", checkbox("hidden", "", o.wifi.hidden), ...cbClass],
+                                ["{#AP_PWD}", inputPwd({ id: "wifi_ap_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.wifi.ap_pwd })]
+                            ]),
+                            /*IF_ESP32*/
+                            grp("Ethernet", "eth", [
+                                ["{#ETH_ENABLE}", checkbox("eth_en", "", o.eth.en), ...cbClass],
+                                ["Chip select (CS)", select("eth_cs", o.eth.cs, getPins())],
+                                ["Interrupt (IRQ)", select("eth_irq", o.eth.irq, getPins())],
+                                ["SCLK", select("eth_sclk", o.eth.sclk, getPins())],
+                                ["MOSI", select("eth_mosi", o.eth.mosi, getPins())],
+                                ["MISO", select("eth_miso", o.eth.miso, getPins())],
+                                ["Reset", select("eth_rst", o.eth.rst, getPins())]
+                            ]),
+                            /*ENDIF_ESP32*/
+                            grp("{#STATIC_IP}", "ip", [
+                                ["{#IP_ADDRESS}", ml("input", { type: "text", id: "ip", value: o.ip.ip })],
+                                ["{#SUBMASK}", ml("input", { type: "text", id: "mask", value: o.ip.mask })],
+                                ["DNS 1", ml("input", { type: "text", id: "dns1", value: o.ip.dns1 })],
+                                ["DNS 2", ml("input", { type: "text", id: "dns2", value: o.ip.dns2 })],
+                                ["Gateway", ml("input", { type: "text", id: "gtwy", value: o.ip.gtwy })]
+                            ]),
+                            grp("NTP Server", "ntp", [
+                                ["NTP server", ml("input", { type: "text", id: "addr", value: o.ntp.addr })],
+                                ["Port", ml("input", { type: "text", id: "port", value: o.ntp.port })],
+                                ["{#NTP_INTERVAL}", ml("input", { type: "text", id: "ntp_intvl", value: o.ntp.intvl })]
+                            ]),
+                            grp("Mqtt", "mqtt", [
+                                ["{#MQTT_ENABLE}", checkbox("mqtt_en", "", o.mqtt.en), ...cbClass],
+                                ["Broker IP address", ml("input", { type: "text", id: "broker", value: o.mqtt.broker })],
+                                ["Port", ml("input", { type: "number", id: "mqtt_port", value: o.mqtt.port })],
+                                ["Client Id (optional)", ml("input", { type: "text", id: "clientId", value: o.mqtt.clientId })],
+                                ["User (optional)", ml("input", { type: "text", id: "mqtt_user", value: o.mqtt.user })],
+                                ["Password (optional)", inputPwd({ id: "mqtt_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.mqtt.pwd })],
+                                ["Topic", ml("input", { type: "text", id: "topic", value: o.mqtt.topic })],
+                                ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), ...cbClass],
+                                ["Discovery Config (homeassistant)", ml("input", {
+                                    type: "button", value: "{#BTN_SEND}", onclick: function () {
+                                        getAjax("/api/setup", (o) => { if (o.success) modalStatus("{#SUCCESSFUL_EXECUTED}") }, "POST", JSON.stringify({ cmd: "discovery_cfg", token: "*" }))
+                                    }
+                                })],
+                                ["{#RETAIN}", checkbox("retain", "", o.mqtt.retain), ...cbClass]
+                            ]),
+                            grp("{#RADIO} NRF24", "nrf", [
+                                ["{#NRF24_ENABLE}", checkbox("nrf_en", "", o.nrf.en), ...cbClass],
+                                ["Chip select (CS)", select("nrf_cs", o.nrf.cs, getPins())],
+                                ["Chip enable (CE)", select("nrf_ce", o.nrf.ce, getPins())],
+                                ["Interrupt (IRQ)", select("nrf_irq", o.nrf.irq, getPins())],
+                                ["SCLK", select("nrf_sclk", o.nrf.sclk, getPins())],
+                                ["MOSI", select("nrf_mosi", o.nrf.mosi, getPins())],
+                                ["MISO", select("nrf_miso", o.nrf.miso, getPins())]
+                            ]),
+                            /*IF_ESP32*/
+                            grp("{#RADIO} CMT2300A", "cmt", [
+                                ["{#CMT_ENABLE}", checkbox("cmt_en", "", o.cmt.en), ...cbClass],
+                                ["Chip select (CSB)", select("cmt_csb", o.cmt.csb, getPins())],
+                                ["Chip select (FCSB)", select("cmt_fcsb", o.cmt.fcsb, getPins())],
+                                ["SCLK", select("cmt_clk", o.cmt.clk, getPins())],
+                                ["SDIO", select("cmt_dio", o.cmt.dio, getPins())],
+                                ["Interrupt (GPIO3)", select("cmt_irq", o.cmt.irq, getPins())]
+                            ]),
+                            /*ENDIF_ESP32*/
+                            grp("{#SUNRISE_SUNSET}", "sun", [
+                                ["{#LATITUDE}", ml("input", { id: "lat", type: "number", step: "any", value: Math.round(o.sun.lat * 100000) / 100000 })],
+                                ["{#LONGITUDE}", ml("input", { id: "lon", type: "number", step: "any", value: Math.round(o.sun.lon * 100000) / 100000 })],
+                                ["{#OFFSET_SUNRISE}", select("offs", o.sun.offs, offs)],
+                                ["{#OFFSET_SUNSET}", select("offsEve", o.sun.offsEve, offs)]
+                            ]),
+                            /*IF_ENABLE_UTIL_I2C*/
+                            grp("{#I2C}", "i2c", [
+                                ["{#I2C_ENABLE}", checkbox("i2c_en", "", o.i2c.en), ...cbClass, undefined, "{#I2C_HELP_ENABLE}"],
+                                ["{#I2C_PIN_SCL}", select("i2c_pinSCL", o.i2c.pinSCL, getPins()), undefined, undefined, undefined, "{#I2C_HELP_SCL}"],
+                                ["{#I2C_PIN_SDA}", select("i2c_pinSDA", o.i2c.pinSDA, getPins()), undefined, undefined, undefined, "{#I2C_HELP_SDA}"],
+                                ["{#I2C_FREQ}", select("i2c_freq", o.i2c.freq, i2c_freqs), undefined, undefined, undefined, "{#I2C_HELP_FREQ}"],
+                                ["", ml("div", { id: "i2c_status_box", class: "row hide", style: "border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin: 8px 0" }, [
+                                    ml("div", { class: "col-4 col-sm-12 a-c hide i2c-oled" }, "{#I2C_DISPLAY_STATUS}"),
+                                    ml("div", { id: "i2c_display_status", class: "col-8 col-sm-12 my-2 hide i2c-oled" }, ""),
+                                    /*IF_ENABLE_UTIL_RTC*/
+                                    ml("div", { class: "col-4 col-sm-12 a-c hide i2c-rtc" }, "{#I2C_RTC_STATUS}"),
+                                    ml("div", { id: "i2c_rtc_status", class: "col-8 col-sm-12 my-2 hide i2c-rtc" }, ""),
+                                    /*ENDIF_ENABLE_UTIL_RTC*/
+                                ]), "", "col-12", false],
 
-            function apiCbNtp2(obj) {
-                var e = document.getElementById("apiResultNtp");
-                var date = new Date(obj["ts_now"] * 1000);
-                e.innerHTML = "{#NTP_SYNCED_AT}: " + toIsoDateStr(date) + ", {#NTP_DIFF}: " + (ts - obj["ts_now"]) + "ms";
-            }
+                                // /*IF_ENABLE_UTIL_RTC*/
+                                // ["{#I2C_RTC_ENABLE}", checkbox("i2c_rtc_en", "", o.i2c_rtc.en), ...cbClass],
+                                // /*ENDIF_ENABLE_UTIL_RTC*/
+                                // /*IF_ENABLE_UTIL_STORE*/
+                                // ["{#I2C_STORE_ENABLE}", checkbox("i2c_store_en", "", o.i2c_store.en), ...cbClass],
+                                // ["{#I2C_STORE_MODE}", select("i2c_store_mode", o.i2c_store.mode, getMode())],
+                                // ["{#I2C_STORE_SIZE}", select("i2c_store_size", o.i2c_store.size, getSize())],
+                                // ["{#I2C_STORE_ADDRESS}", select("i2c_store_address", o.i2c_store.size, getAddr())],
+                                // ["{#I2C_STORE_FILENAME}", ml("input", {type: "text", id: "i2c_store_filename", value: o.i2c_store.file_name})],
+                                // /*ENDIF_ENABLE_UTIL_STORE*/
+                            ]),
+                            /*ENDIF_ENABLE_UTIL_I2C*/
+                            /*IF_ENABLE_UTIL_STORE*/
+                            grp("{#STORE}", "store", [
+                                ["{#STORE_ENABLE}", checkbox("store_en", "", o.store.en), ...cbClass],
+                                ["{#STORE_MODE}", select("store_mode", o.store.mode, store_modes)],
+                                ["{#STORE_SIZE}", select("store_size", o.store.size, store_sizes)],
+                                ["{#STORE_I2C_ADDRESS}", select("store_i2cAddress", o.store.i2cAddress, store_i2cAddresss)],
+                            ]),
+                            /*ENDIF_ENABLE_UTIL_STORE*/
+                            /*IF_ENABLE_PLUGIN_DISPLAY*/
+                            grp("{#DISPLAY_CONFIG}", "disp", [
+                                ["{#DISP_TYPE}", select(null, o.disp.type, displays, { id: "type", onchange: function () { hideDispSettings(this) } })],
+                                /*IF_ENABLE_UTIL_I2C*/
+                                ["{#I2C}", ml("a", { id: "disp_i2c_link", href: "#", onclick: function (ev) { ev.preventDefault(); subMenu("i2c"); let mobile = document.getElementById("mobilesel"); if (mobile) mobile.value = "i2c"; } }, "{#I2C_DISPLAY_LINK}"), "col-4 col-sm-12 a-c", "col-8 col-sm-12 my-2", false],
+                                /*ENDIF_ENABLE_UTIL_I2C*/
+                                ["{#DISP_ROTATION}", select("rotation", o.disp.rotation, rotation)],
+                                ["{#DISP_OFF_INV}", checkbox("pwrSafe", "", o.disp.pwrSafe), ...cbClass],
+                                ["{#DISP_SCREENSAVER}", select(null, o.disp.screenSaver, screensaver, { id: "screenSaver", onchange: function () { hideDispSettings(document.getElementById("type")) } }), ...dispSelClass],
+                                ["{#DISP_TIME_CONTROL}", checkbox("displayTimeControl", "", o.disp.displayTimeControl), ...cbClass, undefined, "{#DISP_TIMER_HELP}", "inline-checkbox-tip"],
+                                ["{#DISP_ON_TIME}", select("displayOnTime", o.disp.displayOnTime, displayHours), ...dispSelClass],
+                                ["{#DISP_OFF_TIME}", select("displayOffTime", o.disp.displayOffTime, displayHours), ...dispSelClass],
+                                ["{#DISP_LUMINANCE} [0-255]", ml("input", { id: "contrast", type: "number", min: 0, max: 255, value: o.disp.contrast }), ...dispSelClass],
+                                ["Clock", select("disp_clock", o.disp.clock, getPins()), ...dispSelClass],
+                                ["Data", select("disp_data", o.disp.data, getPins()), ...dispSelClass],
+                                ["Chip select (CS)", select("disp_cs", o.disp.cs, getPins()), ...dispSelClass],
+                                ["Reset", select("disp_reset", o.disp.reset, getPins()), ...dispSelClass],
+                                ["Busy", select("busy", o.disp.busy, getPins()), ...dispSelClass],
+                                ["DC", select("dc", o.disp.dc, getPins()), ...dispSelClass],
+                                ["PIR Sensor", select("pirPin", o.disp.pirPin, getPins()), ...dispSelClass],
+                                ["{#GRAPH_SHOW_RATIO}", ml("input", { id: "graph_ratio", type: "number", min: 0, max: 255, value: o.disp.graph_ratio }), ...dispSelClass],
+                                ["{#GRAPH_POSITION}", select("graph_size", o.disp.graph_size, graph), ...dispSelClass]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
+                            grp("{#SERIAL_CONSOLE}", "serial", [
+                                ["{#LOG_SERIAL_DEBUG}", checkbox("debug", "", o.serial.debug), ...cbClass],
+                                ["{#LOG_PRIVACY_MODE}", checkbox("prv", "", o.serial.prv), ...cbClass],
+                                ["{#LOG_PRINT_TRACES}", checkbox("trc", "", o.serial.trc), ...cbClass],
+                                ["{#LOG_MODULES_STARTUP}", [
+                                    ml("input", { type: "button", value: "{#BTN_SEL_LOG_MODULES_STARTUP}", onclick: () => { getSerialModule(o.serial_modules) } }),
+                                    ml("input", { type: "hidden", id: "module_mask", value: o.serial.module_mask })
+                                ]],
+                            ]),
+                            /*IF_ENABLE_PLUGIN_SYSLOG*/
+                            grp("{#SYSSERVER}", "syslog", [
+                                ["{#LOG_SYSSERVER}", checkbox("syslog_en", "", o.syslog.en), ...cbClass],
+                                ["{#LOG_SYSSERVER_IP}", ml("input", { type: "text", id: "syslog_ip", value: o.syslog.ip })],
+                                ["{#LOG_SYSSERVER_PORT}", ml("input", { type: "number", id: "syslog_port", value: o.syslog.port, min: 0, max: 65535 })],
+                                ["{#LOG_SYSSERVER_HOSTNAME}", ml("input", { type: "text", id: "syslog_hostname", value: o.syslog.hostname, placeholder: "{#LOG_SYSSERVER_HOSTNAME_HINT}" })]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
+                            grp("Status LEDs", "led", [
+                                ["{#LED_AT_LEAST_ONE_PRODUCING}", select("led_d0", o.led.d0, getPins())],
+                                ["{#LED_MQTT_CONNECTED}", select("led_d1", o.led.d1, getPins())],
+                                ["{#LED_NIGHT_TIME}", select("led_d2", o.led.d2, getPins())],
+                                ["{#LED_POLARITY} {#PIN_HIGH_ACTIVE}", checkbox("act_high", "", o.led.act_high), ...cbClass],
+                                ["{#LED_LUMINANCE} (0-255)", ml("input", { id: "lum", type: "number", min: 0, max: 255, value: o.led.lum })]
+                            ]),
+                            grp("{#MENU}", "web", [
+                                ["{#CUSTOM_LINK}", ml("input", { id: "cst_lnk", type: "text", value: o.web.cst_lnk })],
+                                ["{#CUSTOM_LINK_TEXT}", ml("input", { id: "cst_lnk_txt", type: "text", value: o.web.cst_lnk_txt })]
+                            ]),
+                            /*IF_ENABLE_PLUGIN_POWERMETER*/
+                            grp("{#PM}", "pm", [
+                                ["{#PM_ENABLED}", checkbox("pm_enabled", "", o.pm.enabled), ...cbClass],
+                                ["{#PM_LOG_OVER_WEBSERIAL}", checkbox("pm_log_over_webserial", "", o.pm.log_over_webserial), ...cbClass],
+                                ["{#PM_LOG_OVER_MQTT}", checkbox("pm_log_over_mqtt", "", o.pm.log_over_mqtt), ...cbClass],
+                                ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
+                                ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass],
+                                [ml("h2", {}, "{#PM_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getPowermeterCfgs(), "col-12 a-c", "col-12 mt-2"]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
+                            /*IF_ENABLE_PLUGIN_CONSUMER*/
+                            grp("{#CON}", "con", [
+                                ["{#CON_CFGS}", getConsumerCfgs(), "col-12 a-c", "col-12 my-2"],
+                                ["{#CON_ENABLED}", checkbox("con_enabled", "", o.con.enabled), ...cbClass],
+                                ["{#CON_LOG_OVER_WEBSERIAL}", checkbox("con_log_over_webserial", "", o.con.log_over_webserial), ...cbClass],
+                                ["{#CON_LOG_OVER_MQTT}", checkbox("con_log_over_mqtt", "", o.con.log_over_mqtt), ...cbClass],
+                                ["{#CON_DEBUG}", checkbox("con_debug", "", o.con.debug), ...cbClass]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
+                            /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
+                            grp("{#ZE}", "ze", [
+                                ["{#ZE_ENABLED}", checkbox("ze_enabled", "", o.ze.enabled), ...cbClass],
+                                // ["{#ZE_LOG_OVER_WEBSERIAL}", checkbox("ze_log_over_webserial", "", o.ze.log_over_webserial), ...cbClass],
+                                // ["{#ZE_LOG_OVER_MQTT}", checkbox("ze_log_over_mqtt", "", o.ze.log_over_mqtt), ...cbClass],
+                                ["{#ZE_DEBUG}", checkbox("ze_debug", "", o.ze.debug), ...cbClass],
+                                [ml("h2", {}, "{#ZE_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getZeroexportCfgs(), "col-12 a-c", "col-12 mt-2"]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
+                            /*IF_ENABLE_PLUGIN_BATTERY*/
+                            grp("{#BAT}", "bat", [
+                                ["{#BAT_ENABLED}", checkbox("bat_enabled", "", o.bat.enabled), ...cbClass],
+                                ["{#BAT_LOG_OVER_WEBSERIAL}", checkbox("bat_log_over_webserial", "", o.bat.log_over_webserial), ...cbClass],
+                                ["{#BAT_LOG_OVER_MQTT}", checkbox("bat_log_over_mqtt", "", o.bat.log_over_mqtt), ...cbClass],
+                                ["{#BAT_DEBUG}", checkbox("bat_debug", "", o.bat.debug), ...cbClass],
+                                [ml("h2", {}, "{#BAT_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getBatteryCfgs(), "col-12 a-c", "col-12 mt-2"]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+                            /*IF_ENABLE_PLUGIN_FORECAST*/
+                            grp("{#FO}", "fo", [
+                                ["{#FO_ENABLED}", checkbox("fo_enabled", "", o.fo.enabled), ...cbClass],
+                                [ml("h2", {}, "{#FO_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getForecastCfgs(), "col-12 a-c", "col-12 mt-2"]
+                                //                                    ["{#FO_LOG_OVER_WEBSERIAL}", checkbox("fo_log_over_webserial", "", o.fo.log_over_webserial), ...cbClass],
+                                //                                    ["{#FO_LOG_OVER_MQTT}", checkbox("fo_log_over_mqtt", "", o.fo.log_over_mqtt), ...cbClass],
+                                //                                    ["{#PM_DEBUG}", checkbox("pm_debug", "", o.pm.debug), ...cbClass],
+                                //                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+                            /*IF_ENABLE_PLUGIN_CASHFLOW*/
+                            grp("{#CF}", "cf", [
+                                ["{#CF_ENABLED}", checkbox("cf_enabled", "", o.cf.enabled), ...cbClass],
+                                [ml("h2", {}, "{#CF_CFGS}"), "", "col-12 mt-3 a-c", "hide", false],
+                                [null, getCashflowCfgs(), "col-12 a-c", "col-12 mt-2"]
+                                //                                    ["{#CF_LOG_OVER_WEBSERIAL}", checkbox("cf_log_over_webserial", "", o.cf.log_over_webserial), ...cbClass],
+                                //                                    ["{#CF_LOG_OVER_MQTT}", checkbox("cf_log_over_mqtt", "", o.cf.log_over_mqtt), ...cbClass],
+                                //                                    ["{#CF_DEBUG}", checkbox("cf_debug", "", o.cf.debug), ...cbClass],
+                                //                                    ["{#PM_MQTT_SEND_DATA}", checkbox("pm_mqtt_send_data", "", o.pm.mqttSendData), ...cbClass]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
+                            /*IF_ENABLE_PLUGIN_WIREGUARD*/
+                            grp("{#WG}", "wg", [
+                                ["{#WG_ENABLED}", checkbox("wg_enabled", "", o.wg.enabled), ...cbClass],
+                                [ml("h2", {}, "{#WG_INTERFACE}"), "", "col-11 a-c", "col-1", false],
+                                ["{#WG_INTERFACE_ADDRESS}", ml("input", { type: "text", id: "wg_interface_address", value: o.wg.interface_address })],
+                                ["{#WG_INTERFACE_GATEWAY}", ml("input", { type: "text", id: "wg_interface_gateway", value: o.wg.interface_gateway })],
+                                ["{#WG_INTERFACE_PRIVATE_KEY}", inputPwd({ id: "wg_interface_private_key", placeholder: decode("{#KEY_UNCHANGED}"), value: o.wg.interface_private_key })],
+                                ["{#WG_INTERFACE_DNS}", ml("input", { type: "text", id: "wg_interface_dns", value: o.wg.interface_dns })],
+                                ["{#WG_INTERFACE_MTU}", ml("input", { type: "number", id: "wg_interface_mtu", value: o.wg.interface_mtu, min: 0, max: 65535 })],
+                                [ml("h2", {}, "{#WG_PEER}"), "", "col-11 a-c", "col-1", false],
+                                ["{#WG_PEER_PUBLIC_KEY}", inputPwd({ id: "wg_peer_public_key", placeholder: decode("{#KEY_UNCHANGED}"), value: o.wg.peer_public_key })],
+                                ["{#WG_PEER_ALLOWED_IPS}", ml("input", { type: "text", id: "wg_peer_allowed_ips", value: o.wg.peer_allowed_ips })],
+                                ["{#WG_PEER_ENDPOINT}", ml("input", { type: "text", id: "wg_peer_endpoint", value: o.wg.peer_endpoint })],
+                                ["{#WG_PEER_PERSISTENT_KEEPALIVE}", ml("input", { type: "number", id: "wg_peer_persistent_keepalive", value: o.wg.peer_persistent_keepalive, min: 0, max: 65535 })]
+                            ]),
+                            /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
 
-            function apiCbMqtt(obj) {
-                var e = document.getElementById("apiResultMqtt");
-                if(obj["success"])
-                    e.innerHTML = "{#MQTT_EXE}";
-                else
-                    e.innerHTML = "{#ERROR} " + obj["error"];
-            }
-
-            function setTime() {
-                var date = new Date()
-                var obj = {cmd: "set_time", token: "*", val: parseInt(date.getTime() / 1000)}
-                getAjax("/api/setup", apiCbNtp, "POST", JSON.stringify(obj))
-                setTimeout(function() {getAjax('/api/index', apiCbNtp2)}, 2000)
-            }
-
-            function syncTime() {
-                var obj = {cmd: "sync_ntp", token: "*"}
-                getAjax("/api/setup", apiCbNtp, "POST", JSON.stringify(obj))
-                setTimeout(function() {getAjax('/api/index', apiCbNtp2)}, 2000)
-            }
-
-            function sendDiscoveryConfig() {
-                var obj = {cmd: "discovery_cfg", token: "*"}
-                getAjax("/api/setup", apiCbMqtt, "POST", JSON.stringify(obj));
-            }
-
-            document.addEventListener('DOMContentLoaded', () => {
-                const fileInput = document.querySelector('#importFileInput');
-                const button = document.querySelector('#importButton');
-                button.disabled = true;
-                button.title = "Please select a file first";
-                fileInput.addEventListener('change', () => {
-                    if (fileInput.value) {
-                        button.disabled = false;
-                        button.title = "";
-                    } else {
-                        button.disabled = true;
-                        button.title = "Please select a file first";
-                    }
-                });
-            });
-
-            function hide() {
-                document.getElementById("form").submit();
-                var e = document.getElementById("content");
-                e.replaceChildren(span("{#IMPORT_UPLOAD_STARTED}"));
-            }
-
-            function delIv() {
-                var id = this.id.substring(0, this.id.length-3);
-                document.getElementById(id).remove();
-            }
-
-            function mlCb(id, des, chk=false) {
-                var cb = ml("input", {type: "checkbox", id: id, name: id}, "");
-                if(chk)
-                    cb.checked = true;
-                return ml("div", {class: "row mb-3"}, [
-                    ml("div", {class: "col-8 col-sm-3"}, des),
-                    ml("div", {class: "col-4 col-sm-9"}, cb)
-                ]);
-            }
-
-            function mlE(des, e) {
-                return ml("div", {class: "row mb-3"}, [
-                    ml("div", {class: "col-12 col-sm-3 my-2"}, des),
-                    ml("div", {class: "col-12 col-sm-9"}, e)
-                ]);
-            }
-
-            function getFreeId() {
-                var id = 0;
-                while(id < maxInv) {
-                    if(null == document.getElementById("inv" + id))
-                        return id;
-                    id++;
-                }
-                return null;
-            }
-
-            function ivGlob(obj) {
-                for(var i of [["invInterval", "interval"]])
-                    document.getElementsByName(i[0])[0].value = obj[i[1]];
-                for(var i of ["Mid", "ComStop", "ComStart", "NotAvail", "MaxMid"])
-                    document.getElementsByName("invRst"+i)[0].checked = obj["rst" + i];
-                document.getElementsByName("strtWthtTm")[0].checked = obj["strtWthtTm"];
-                document.getElementsByName("rdGrid")[0].checked = obj["rdGrid"];
-            }
-
-            function parseSys(obj) {
-                document.getElementsByName("device")[0].value = obj.device_name;
-                for(var i of [["ssid", "ssid"], ["ap_pwd", "ap_pwd"]])
-                    document.getElementsByName(i[0])[0].value = obj.network[i[1]];
-                document.getElementsByName("hidd")[0].checked = obj.network.hidd;
-
-                document.getElementsByName("darkMode")[0].checked = obj.dark_mode;
-                document.getElementsByName("schedReboot")[0].checked = obj.sched_reboot;
-                e = document.getElementsByName("adminpwd")[0];
-                if(!obj.pwd_set)
-                    e.value = "";
-                var d = document.getElementById("prot_mask");
-                var a = ["Index", "{#NAV_LIVE}", "{#NAV_WEBSERIAL}", "{#NAV_SETTINGS}", "Update", "System", "{#NAV_HISTORY}"];
-                var el = [];
-                for(var i = 0; i < 7; i++) {
-                    var chk = ((obj.prot_mask & (1 << i)) == (1 << i));
-                    el.push(mlCb("protMask" + i, a[i], chk))
-                }
-                d.append(...el);
-            }
-
-            function parseGeneric(obj) {
-                parseNav(obj)
-                parseESP(obj)
-                parseRssi(obj)
-                parseTitle(obj)
-
-                if(0 != obj.cst_lnk.length) {
-                    document.getElementsByName("cstLnk")[0].value = obj.cst_lnk
-                    document.getElementsByName("cstLnkTxt")[0].value = obj.cst_lnk_txt
-                }
-
-                ts = obj.ts_now;
-                window.setInterval("tick()", 1000);
-
-                var tz = []
-                for(i = 0; i < 24; i += 0.5)
-                    tz.push([i, ((i-12 > 0) ? "+" : "") + String(i-12)]);
-                document.getElementById("timezone").append(sel("timezone", tz, obj.timezone + 12))
-                var region = [[0, "Europe (860 - 870 MHz)"], [1, "USA, Indonesia (905 - 925 MHz)"], [2, "Brazil (915 - 928 MHz)"]]
-                document.getElementById("region").append(sel("region", region, obj.region))
-            }
-
-            function parseStaticIp(obj) {
-                for(var i of [["ipAddr", "ip"], ["ipMask", "mask"], ["ipDns1", "dns1"], ["ipDns2", "dns2"], ["ipGateway", "gateway"]])
-                    if(null != obj[i[1]])
-                        document.getElementsByName(i[0])[0].value = obj[i[1]];
-            }
-
-            function parseIv(obj) {
-                maxInv = obj["max_num_inverters"];
-                var lines = [];
-                lines.push(ml("tr", {}, [
-                    ml("th", {style: "width: 10%; text-align: center;"}, ""),
-                    ml("th", {}, "Name"),
-                    ml("th", {class: "d-none d-sm-cell"}, "Serial"),
-                    ml("th", {style: "width: 10%; text-align: center;"}, "{#INV_EDIT}"),
-                    ml("th", {style: "width: 10%; text-align: center;"}, "{#INV_DELETE}")
-                ]));
-
-                for(let i = 0; i < obj.inverter.length; i++) {
-                    lines.push(ml("tr", {}, [
-                        ml("td", {}, badge(obj.inverter[i].enabled, (obj.inverter[i].enabled) ? "{#ENABLED}" : "{#DISABLED}")),
-                        ml("td", {}, obj.inverter[i].name),
-                        ml("td", {class: "d-none d-sm-cell"}, String(obj.inverter[i].serial)),
-                        ml("td", {style: "text-align: center;", onclick: function() {ivModal(obj.inverter[i]);}}, svg(iconGear, 25, 25, "icon icon-fg pointer")),
-                        ml("td", {style: "text-align: center; ", onclick: function() {ivDel(obj.inverter[i]);}}, svg(iconDel, 25, 25, "icon icon-fg pointer"))
-                    ]));
-                }
-
-                var add = new Object();
-                add.id = obj.inverter.length;
-                add.name = "";
-                add.enabled = true;
-                add.ch_max_pwr = [400,400,400,400,400,400];
-                add.ch_name = [];
-                add.ch_yield_cor = [];
-                add.freq = 12;
-                add.pa = 30;
-
-                var e = document.getElementById("inverter");
-                e.innerHTML = ""; // remove all childs
-                e.append(ml("table", {class: "table"}, ml("tbody", {}, lines)));
-                if(obj.max_num_inverters > obj.inverter.length)
-                    e.append(ml("div", {class: "row my-3"}, ml("div", {class: "col a-r"}, ml("input", {type: "button", value: "{#BTN_INV_ADD}", class: "btn", onclick: function() { ivModal(add); }}, null))));
-
-                ivGlob(obj);
-            }
-
-            function divRow(item0, item1) {
-                return ml("div", {class: "row mb-3"}, [
-                    ml("div", {class: "col-3 mt-2"}, item0),
-                    ml("div", {class: "col-9"}, item1)
-                ])
-            }
-
-            function ivModal(obj) {
-                var lines = [];
-                lines.push(ml("tr", {}, [
-                    ml("th", {style: "width: 10%;"}, "{#INV_INPUT}"),
-                    ml("th", {}, "{#INV_MAX_MODULE_POWER} [Wp]"),
-                    ml("th", {}, "Name (optional)"),
-                    ml("th", {}, "{#INV_YIELD_CORR} [kWh] (optional)")
-                ]));
-
-                for(let i = 0; i < 6; i++) {
-                    lines.push(ml("tr", {id: "ch"+i}, [
-                        ml("td", {}, String(i+1)),
-                        ml("td", {}, ml("input", {name: "ch_p"+i, class: "text", type: "number", max: 999, value: obj.ch_max_pwr[i]}, null)),
-                        ml("td", {}, ml("input", {name: "ch_n"+i, class: "text", type: "text", maxlength: 15, value: (undefined === obj.ch_name[i]) ? "" : obj.ch_name[i]}, null)),
-                        ml("td", {}, ml("input", {name: "yld_c"+i, class: "text", type: "number", max: 999999, value: obj.ch_yield_cor[i], step: "0.001"}, null))
-                    ]));
-                }
-
-                var cbEn = ml("input", {name: "enable", type: "checkbox"}, null);
-                var cbDisNightCom = ml("input", {name: "disnightcom", type: "checkbox"}, null);
-                cbEn.checked = (obj.enabled);
-                cbDisNightCom.checked = (obj.disnightcom);
-
-                var ser = ml("input", {name: "ser", class: "text", type: "text", pattern: "[0-9a-fA-F]{12}", value: obj.serial}, null);
-                var html = ml("div", {}, [
-                    tabs(["{#TAB_GENERAL}", "{#TAB_INPUTS}", "{#TAB_RADIO}", "{#TAB_ADVANCED}"]),
-                    ml("div", {id: "div{#TAB_GENERAL}", class: "tab-content"}, [
-                        divRow("{#INV_ENABLE}", cbEn),
-                        divRow("{#INV_SERIAL}", ser),
-                        divRow("Name", ml("input", {name: "name", class: "text", type: "text", value: obj.name}, null))
-                    ]),
-                    ml("div", {id: "div{#TAB_INPUTS}", class: "tab-content hide"}, [
-                        ml("div", {class: "row mb-3"},
-                            ml("table", {class: "table"}, ml("tbody", {}, lines))
-                        )
-                    ]),
-                    ml("div", {id: "div{#TAB_RADIO}", class: "tab-content hide"}, [
-                        ml("input", {type: "hidden", name: "isnrf"}, null),
-                        ml("div", {id: "setcmt"}, [
-                            divRow("{#INV_FREQUENCY}", sel("freq", esp32cmtFreq, obj.freq)),
-                            divRow("{#INV_POWER_LEVEL}", sel("cmtpa", esp32cmtPa, obj.pa)),
-                            divRow("{#INV_SEARCH}", ml("input", {type: "button", value: "{#BTN_SEARCH}", class: "btn", onclick: function() { cmtSearch(); }}, null))
-                        ]),
-                        ml("div", {id: "setnrf"},
-                            divRow("{#INV_POWER_LEVEL}", sel("nrfpa", nrfPa, obj.pa))
-                        ),
-                    ]),
-                    ml("div", {id: "div{#TAB_ADVANCED}", class: "tab-content hide"}, [
-                        ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-10"}, "{#INV_PAUSE_DURING_NIGHT}"),
-                            ml("div", {class: "col-2"}, cbDisNightCom)
+                            grp("{#FACTORY_RESET}", "reset", [
+                                ["{#ERASE_ALL_SETTINGS}", ml("input", { type: "button", onclick: factory, value: decode("{#BTN_FACTORY}") })]
+                            ]),
+                            grp("{#IM_EXPORT}", "imex", [
+                                ["{#IMPORT}", ml("form", { id: "form_import", method: "POST", action: "/upload", enctype: "multipart/form-data", "accept-charset": "utf-8" }, [
+                                    ml("div", { class: "row" }, [
+                                        ml("div", { class: "col-12 my-2" }, ml("div", { class: "input-group" }, [
+                                            ml("input", { type: "file", name: "upload" }),
+                                            ml("input", { type: "button", value: decode("{#BTN_IMPORT}"), onclick: () => { startImport() } })
+                                        ]))
+                                    ])
+                                ]), "col-4 col-md-12 a-c", "col-8 col-md-12 my-2"],
+                                ["{#EXPORT}", ml("div", { class: "row" }, ml("div", { class: "col" }, ml("input", {
+                                    type: "button", value: decode("{#BTN_EXPORT}"), onclick: () => {
+                                        let cb = document.getElementById("inclPasswords").checked
+                                        window.open("/get_setup?passwords=" + cb, "_blank")
+                                    }
+                                }))), "col-4 col-md-12 a-c", "col-8 col-md-12 my-2"],
+                                ["{#INCLUDE_PASSWORDS}", checkbox("inclPasswords", "", false), ...cbClass, false]
+                            ])
                         ])
-                    ]),
-                    ml("div", {class: "row mt-5"}, [
-                        ml("div", {class: "col-8", id: "res"}, ""),
-                        ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_SAVE}", class: "btn", onclick: function() { ivSave(); }}, null))
-                    ])
-                ]);
-
-                ['keyup', 'change'].forEach(function(evt) {
-                    ser.addEventListener(evt, (e) => {
-                        var sn = parseInt(ser.value, 16);
-                        sn = Math.floor(sn / Math.pow(2, 32));
-
-                        var max = 1;
-                        switch(sn & 0x00f0) {
-                            case 0x0010: max = 1; break;
-                            case 0x0040: max = 2; break;
-                            case 0x0060: max = 4; break;
-                            case 0x0080: max = 6; break;
-                        }
-                        if(sn == 0x1410)
-                            max = 2;
-                        for(var i = 0; i < 6; i++) {
-                            setHide("ch"+i, (i >= max));
-                        }
-
-                        var nrf = true;
-                        switch(sn & 0xff00) {
-                            case 0x1000: nrf = true; break;
-                            case 0x1100:
-                                switch(sn & 0x000f) {
-                                    case 0x0004:
-                                    case 0x0005: nrf = false; break;
-                                    default:     nrf = true; break;
-                                }
-                                break;
-                            case 0x1300: nrf = false; break;
-                            case 0x1400: nrf = false; break;
-                        }
-                        setHide("setcmt", nrf);
-                        setHide("setnrf", !nrf);
-                        document.getElementsByName("isnrf")[0].value = nrf;
-                    })
-                });
-
-                modal("{#INV_EDIT_MODAL}: " + obj.name, html);
-                ser.dispatchEvent(new Event('change'));
-
-                function ivSave() {
-                    var o = {}
-                    o.cmd  = "save_iv"
-                    o.token = "*"
-                    o.id   = obj.id
-
-                    let sn = document.getElementsByName("ser")[0].value
-                    if(sn[0] == 'A')
-                        sn = convHerf(sn)
-                    o.ser  = parseInt(sn, 16)
-
-                    o.name = document.getElementsByName("name")[0].value;
-                    o.en   = document.getElementsByName("enable")[0].checked;
-                    o.ch = [];
-                    for(let i = 0; i < 6; i++) {
-                        var q = new Object();
-                        q.pwr  = document.getElementsByName("ch_p"+i)[0].value;
-                        q.name = document.getElementsByName("ch_n"+i)[0].value;
-                        q.yld  = document.getElementsByName("yld_c"+i)[0].value;
-                        o.ch.push(q);
-                    }
-                    if("true" == document.getElementsByName("isnrf")[0].value)
-                        o.pa = document.getElementsByName("nrfpa")[0].value;
-                    else
-                        o.pa   = document.getElementsByName("cmtpa")[0].value;
-                    o.freq = document.getElementsByName("freq")[0].value;
-                    o.disnightcom = document.getElementsByName("disnightcom")[0].checked;
-                    getAjax("/api/setup", cb, "POST", JSON.stringify(o));
-                }
-
-                function cmtSearch() {
-                    var o = {}
-                    o.cmd = "cmt_search"
-                    o.token = "*"
-                    o.id = obj.id
-                    o.to_ch = document.getElementsByName("freq")[0].value;
-
-                    getAjax("/api/ctrl", cb, "POST", JSON.stringify(o));
-                }
-
-                function convHerf(sn) {
-                    let sn_int = 0n;
-                    const CHARS = "0123456789ABCDEFGHJKLMNPRSTUVWXY";
-
-                    for (let i = 0; i < 9; ++i) {
-                        const pos = CHARS.indexOf(sn[i])
-                        const shift = 42 - 5 * i - (i <= 2 ? 0 : 2)
-                        sn_int |= BigInt(pos) << BigInt(shift)
-                    }
-
-                    let first4Hex = (sn_int >> 32n) & 0xFFFFn
-
-                    if (first4Hex === 0x2841n)
-                        first4Hex = 0x1121n
-                    else if (first4Hex === 0x2821n)
-                        first4Hex = 0x1141n
-                    else if (first4Hex === 0x2801n)
-                        first4Hex = 0x1161n
-
-                    sn_int = (sn_int & ~(0xFFFFn << 32n)) | (first4Hex << 32n);
-
-                    return sn_int.toString(16)
-                }
-
-                function cb(obj2) {
-                    var e = document.getElementById("res");
-                    if(!obj2.success)
-                        e.innerHTML = "{#ERROR}" + obj2.error;
-                    else {
-                        modalClose();
-                        getAjax("/api/inverter/list", parseIv);
-                    }
-                }
-            }
-
-            function ivDel(obj) {
-                var html = ml("div", {class: "row"}, [
-                    ml("div", {class: "col-9"}, "{#INV_DELETE_SURE} (" + obj.name + ")"),
-                    ml("div", {class: "col-3 a-r"}, ml("div", {class: "col-4 a-r"}, ml("input", {type: "button", value: "{#BTN_YES}", class: "btn", onclick: function() { del(); }}, null)))
-                ]);
-                modal("{#INV_DELETE_MODAL}: " + obj.name, html);
-
-                function del() {
-                    var o = new Object();
-                    o.cmd  = "save_iv";
-                    o.token = "*"
-                    o.id   = obj.id;
-                    o.ser  = 0;
-                    o.name = "";
-                    o.en   = false;
-                    o.ch = [];
-                    for(let i = 0; i < 6; i++) {
-                        var q = new Object();
-                        q.pwr  = 0;
-                        q.name = "";
-                        q.yld  = 0;
-                        o.ch.push(q);
-                    }
-                    getAjax("/api/setup", cb, "POST", JSON.stringify(o));
-                }
-
-                function cb(obj) {
-                    if(obj.success) {
-                        modalClose();
-                        getAjax("/api/inverter/list", parseIv);
-                    }
-                }
-            }
-
-            function parseMqtt(obj) {
-                for(var i of [["Addr", "broker"], ["Port", "port"], ["ClientId", "clientId"], ["User", "user"], ["Pwd", "pwd"], ["Topic", "topic"], ["Interval", "interval"]])
-                    document.getElementsByName("mqtt"+i[0])[0].value = obj[i[1]];
-                document.getElementsByName("mqttJson")[0].checked = obj["json"];
-                document.getElementsByName("retain")[0].checked = obj.retain
-            }
-
-            function parseNtp(obj) {
-                for(var i of [["ntpAddr", "addr"], ["ntpPort", "port"], ["ntpIntvl", "interval"]])
-                    document.getElementsByName(i[0])[0].value = obj[i[1]];
-            }
-
-            function parseSun(obj) {
-                document.getElementsByName("sunLat")[0].value = obj["lat"];
-                document.getElementsByName("sunLon")[0].value = obj["lon"];
-                for(p of [["sunOffsSr", "offsSr"], ["sunOffsSs", "offsSs"]]) {
-                    const sel = document.getElementsByName(p[0])[0];
-                    for(var i = -60; i <= 60; i++) {
-                        sel.appendChild(opt(i, i + " {#NTP_MINUTES}", (i == (obj[p[1]] / 60))));
-                    }
-                }
-            }
-
-            function parsePinout(obj) {
-                var e = document.getElementById("pinout");
-                /*IF_ESP32*/
-                var pinList = esp32pins;
-                /*IF_ESP32-S2*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S2*/
-                /*IF_ESP32-S3*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S3*/
-                /*IF_ESP32-C3*/
-                pinList = esp32c3pins;
-                /*ENDIF_ESP32-C3*/
-                /*ELSE*/
-                var pinList = esp8266pins;
-                /*ENDIF_ESP32*/
-                pins = [['led0', 'pinLed0', '{#LED_AT_LEAST_ONE_PRODUCING}'], ['led1', 'pinLed1', '{#LED_MQTT_CONNECTED}'], ['led2', 'pinLed2', '{#LED_NIGHT_TIME}']];
-                for(p of pins) {
-                    e.append(
-                        ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-12 col-sm-3 my-2"}, p[2]),
-                            ml("div", {class: "col-12 col-sm-9"},
-                                sel(p[1], pinList, obj[p[0]])
-                            )
-                        ])
-                    );
-                }
-                e.append(
-                    ml("div", { class: "row mb-3" }, [
-                        ml("div", { class: "col-12 col-sm-3 my-2" }, "{#LED_POLARITY}"),
-                        ml("div", { class: "col-12 col-sm-9" },
-                            sel('pinLedHighActive', led_high_active, obj.led_high_active)
-                        )
-                    ]),
-                    ml("div", { class: "row mb-3" }, [
-                        ml("div", { class: "col-12 col-sm-3 my-2" }, "{#LED_LUMINANCE} (0-255)"),
-                        ml("div", { class: "col-12 col-sm-9" }, ml("input", {class: "text", type: "number", name: "pinLedLum", value: obj.led_lum, min: 0, max: 255}, null))
                     ])
                 )
-            }
 
-            function parseNrfRadio(obj, objPin) {
-                var e = document.getElementById("rf24");
-                var en = inp("nrfEnable", null, null, ["cb"], "nrfEnable", "checkbox");
-                en.checked = obj["en"];
+                /*IF_ENABLE_PLUGIN_DISPLAY*/
+                hideDispSettings(document.getElementById("type"))
+                /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
+                document.getElementById("submenu").append(ml("ul", {}, submenu))
+                subMenu(curPage)
+                document.getElementById("settings_sel").append(
+                    select(null, "dtu", subSelOpt, { id: "mobilesel", onchange: () => { subMenu() } })
+                )
 
-                /*IF_ESP32*/
-                var pinList = esp32pins;
-                /*IF_ESP32-S2*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S2*/
-                /*IF_ESP32-S3*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S3*/
-                /*IF_ESP32-C3*/
-                pinList = esp32c3pins;
-                /*ENDIF_ESP32-C3*/
-                /*ELSE*/
-                var pinList = esp8266pins;
-                /*ENDIF_ESP32*/
+                let form = document.getElementById("form_import")
+                form.onsubmit = event => {
+                    event.preventDefault()
+                }
 
-                e.replaceChildren (
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-8 col-sm-3 my-2"}, "{#NRF24_ENABLE}"),
-                        ml("div", {class: "col-4 col-sm-9"}, en)
-                    ])
-                );
-
-                /*IF_ESP32*/
-                var pins = [['cs', 'pinCs'], ['ce', 'pinCe'], ['irq', 'pinIrq'], ['sclk', 'pinSclk'], ['mosi', 'pinMosi'], ['miso', 'pinMiso']];
-                /*ELSE*/
-                var pins = [['cs', 'pinCs'], ['ce', 'pinCe'], ['irq', 'pinIrq']];
-                /*ENDIF_ESP32*/
-                for(p of pins) {
-                    e.append(
-                        ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-12 col-sm-3 my-2"}, p[0].toUpperCase()),
-                            ml("div", {class: "col-12 col-sm-9"},
-                                sel(p[1], pinList, objPin[p[0]])
+                function startImport() {
+                    let form = document.getElementById("form_import")
+                    let formData = new FormData(form);
+                    let xhr = new XMLHttpRequest();
+                    xhr.open('POST', form.action);
+                    xhr.onreadystatechange = () => {
+                        if (xhr.readyState == 4 && xhr.status == 200) {
+                            wait = ml("div", {})
+                            if ("success" == xhr.responseText) {
+                                setTimeout(connectWebSocket, 5000)
+                                wait = ml("div", { class: "row", style: "justify-content: space-between" }, [
+                                    ml("div", { class: "flex" }, [
+                                        ml("div", { class: "spinner" }),
+                                        ml("div", { class: "p-2 a-c" }, "{#WAIT_BACK_ONLINE}")
+                                    ]),
+                                    ml("div", {}, "")
+                                ])
+                            }
+                            main.replaceChildren(
+                                ml("div", {}, [
+                                    ml("h2", {}, "{#IMPORT_UPLOAD_STARTED}"),
+                                    ml("div", { class: "row my-3" }, "Status: " + (("success" == xhr.responseText) ? "{#SUCCESS}" : "{#FAIL}")),
+                                    wait
+                                ])
                             )
-                        ])
-                    );
-                }
-            }
-
-            /*IF_ESP32*/
-            function parseCmtRadio(obj) {
-                var e = document.getElementById("cmt");
-                var en = inp("cmtEnable", null, null, ["cb"], "cmtEnable", "checkbox");
-                var pinList = esp32pins;
-                /*IF_ESP32-S2*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S2*/
-                /*IF_ESP32-S3*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S3*/
-                /*IF_ESP32-C3*/
-                pinList = esp32c3pins;
-                /*ENDIF_ESP32-C3*/
-
-                en.checked = obj["en"];
-                e.replaceChildren (
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-8 col-sm-3 my-2"}, "{#CMT_ENABLE}"),
-                        ml("div", {class: "col-4 col-sm-9"}, en)
-                    ])
-                );
-                pins = [['sclk', 'pinCmtSclk'], ['sdio', 'pinSdio'], ['csb', 'pinCsb'], ['fcsb', 'pinFcsb'], ['gpio3', 'pinGpio3']];
-                for(p of pins) {
-                    e.append(
-                        ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-12 col-sm-3 my-2"}, p[0].toUpperCase()),
-                            ml("div", {class: "col-12 col-sm-9"},
-                                sel(p[1], pinList, obj[p[0]])
-                            )
-                        ])
-                    );
+                        }
+                    };
+                    xhr.send(formData)
                 }
 
-                var i = 0
-                while(obj.freq_max >= (obj.freq_min + i * 0.25)) {
-                    esp32cmtFreq.push([i, freqFmt.format(obj.freq_min + i * 0.25) + " MHz"])
-                    i++
-                }
-            }
-            /*ENDIF_ESP32*/
-
-            /*IF_ETHERNET*/
-            function parseEth(obj) {
-                var e = document.getElementById("eth");
-                var en = inp("ethEn", null, null, ["cb"], "ethEn", "checkbox");
-                var pinList = esp32pins;
-                /*IF_ESP32-S2*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S2*/
-                /*IF_ESP32-S3*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S3*/
-                /*IF_ESP32-C3*/
-                pinList = esp32c3pins;
-                /*ENDIF_ESP32-C3*/
-
-                en.checked = obj["en"];
-                e.replaceChildren (
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-8 col-sm-3 my-2"}, "{#ETH_ENABLE}"),
-                        ml("div", {class: "col-4 col-sm-9"}, en)
-                    ])
-                );
-                pins = [['cs', 'ethCs'], ['sclk', 'ethSclk'], ['miso', 'ethMiso'], ['mosi', 'ethMosi'], ['irq', 'ethIrq'], ['reset', 'ethRst']];
-                for(p of pins) {
-                    e.append(
-                        ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-12 col-sm-3 my-2"}, p[0].toUpperCase()),
-                            ml("div", {class: "col-12 col-sm-9"},
-                                sel(p[1], pinList, obj[p[0]])
-                            )
-                        ])
-                    );
-                }
-            }
-            /*ENDIF_ETHERNET*/
-
-            function parseSerial(obj) {
-                var e = document.getElementById("serialCb")
-                var l = [["serEn", "show_live_data", "{#LOG_PRINT_INVERTER_DATA}"], ["serDbg", "debug", "{#LOG_SERIAL_DEBUG}"], ["priv", "priv", "{#LOG_PRIVACY_MODE}"], ["wholeTrace", "wholeTrace", "{#LOG_PRINT_TRACES}"], ["log2mqtt", "log2mqtt", "{#LOG_TO_MQTT}"]]
-                for(var i of l) {
-                    var cb = ml("input", {name: i[0], type: "checkbox"}, null)
-                    cb.checked = obj[i[1]]
-                    e.appendChild(
-                        ml("div", {class: "row mb-3"}, [
-                            ml("div", {class: "col-8 col-sm-3"}, i[2]),
-                            ml("div", {class: "col-4 col-sm-9"}, cb)
-                        ])
-                    )
-                }
-            }
-
-            /*IF_PLUGIN_DISPLAY*/
-            function parseDisplay(obj, type, system) {
-                /*IF_ESP32*/
-                var pinList = esp32pins;
-                /*IF_ESP32-S2*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S2*/
-                /*IF_ESP32-S3*/
-                pinList = esp32sXpins;
-                /*ENDIF_ESP32-S3*/
-                /*IF_ESP32-C3*/
-                pinList = esp32c3pins;
-                /*ENDIF_ESP32-C3*/
-                /*ELSE*/
-                var pinList = esp8266pins;
-                /*ENDIF_ESP32*/
-
-                for(var i of ["disp_pwr"])
-                    document.getElementsByName(i)[0].checked = obj[i];
-
-                var dpins_elem = document.getElementById("dispPins");
-                //KEEP this order !!!
-                var pins = [['clock', 'disp_clk'], ['data', 'disp_data'], ['cs', 'disp_cs'], ['dc', 'disp_dc'], ['reset', 'disp_rst']];
-                /*IF_ESP32*/
-                pins.push(['busy', 'disp_bsy']);
-                /*ENDIF_ESP32*/
-                for(p of pins) {
-                    dpins_elem.append(
-                        ml("div", {class: "row mb-3", id: "row_" + p[1]}, [
-                            ml("div", {class: "col-12 col-sm-3 my-2"}, p[0].toUpperCase()),
-                            ml("div", {class: "col-12 col-sm-9"},
-                                sel(p[1], pinList, obj[p[1]])
-                            )
-                        ])
-                    );
-                }
-                // keep display types grouped
-                var opts = [[0, "{#DISP_NONE}"],
-                            [2, "SH1106 128x64 (1.3\")"],
-                            [5, "SSD1306 64x48 (0.66\" Wemos OLED Shield)"],
-                            [4, "SSD1306 128x32 (0.91\")"],
-                            [1, "SSD1306 128x64 (0.96\", 1.54\")"],
-                            [6, "SSD1309 128x64 (2.42\")"],
-                            [3, "PCD8544 84x48 (1.6\" Nokia 5110)"]];
-                /*IF_ESP32*/
-                opts.push([10, "ePaper"]);
-                /*ENDIF_ESP32*/
-                var dtype_sel = sel("disp_typ", opts, obj["disp_typ"]);
-                document.getElementById("dispType").append(
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-12 col-sm-3 my-2"}, "{#DISP_TYPE}"),
-                        ml("div", {class: "col-12 col-sm-9"}, dtype_sel)
-                    ])
-                );
-                opts = [[0, "0&deg;"], [2, "180&deg;"]];
-                /*IF_ESP32*/
-                    opts.push([1, "90&deg;"]);
-                    opts.push([3, "270&deg;"]);
-                /*ENDIF_ESP32*/
-                document.getElementById("dispRot").append(
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-12 col-sm-3 my-2"}, "{#DISP_ROTATION}"),
-                        ml("div", {class: "col-12 col-sm-9"}, sel("disp_rot", opts, obj["disp_rot"]))
-                    ])
-                );
-
-                var opts1 = [[0, "{#DISP_SCREENSAVER_OFF}"], [1, "{#DISP_PIXEL_SHIFT}"], [2, "{#DISP_MOTION_SENS}"]];
-                var screensaver_sel = sel("disp_screensaver", opts1, obj["disp_screensaver"]);
-                screensaver_sel.id = 'disp_screensaver';
-                document.getElementById("screenSaver").append(
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-12 col-sm-3 my-2"}, "{#DISP_SCREENSAVER}"),
-                        ml("div", {class: "col-12 col-sm-9"}, screensaver_sel)
-                    ])
-                );
-
-                var esp8266pirpins = [[255, "{#PIN_OFF}"],
-                                      [17,  "A0"]];
-                document.getElementById("pirPin").append(
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-12 col-sm-3 my-2"}, "PIR sensor"),
-                        ml("div", {class: "col-12 col-sm-9"}, sel("pir_pin", ("ESP8266" == type) ? esp8266pirpins : pinList, obj["pir_pin"]))
-                    ])
-                );
-
-                document.getElementsByName("disp_cont")[0].value = obj["disp_cont"];
-
-                dtype_sel.addEventListener('change', function(e) {
-                    hideDispPins(pins, parseInt(e.target.value))
-                });
-
-                document.getElementById("disp_screensaver").addEventListener('change', function(e) {
-                    hideDispPins(pins, parseInt(dtype_sel.value))
-                });
-
-                document.getElementsByName("disp_graph_ratio")[0].value = obj["disp_graph_ratio"];
-
-                var opts2 = [[0, "{#GRAPH_LINES_1_2}"], [1, "{#GRAPH_LINES_2_3}"], [2, "{#GRAPH_LINES_1_3}"], [3, "{#GRAPH_LINES_2_4}"], [4, "{#GRAPH_LINES_1_4}"]];
-                var graph_size_sel = sel("disp_graph_size", opts2, obj["disp_graph_size"]);
-                graph_size_sel.id = 'disp_graph_size';
-                document.getElementById("graphSize").append(
-                    ml("div", {class: "row mb-3"}, [
-                        ml("div", {class: "col-12 col-sm-3 my-2"}, "{#GRAPH_POSITION}"),
-                        ml("div", {class: "col-12 col-sm-9"}, graph_size_sel)
-                    ])
-                );
-
-                hideDispPins(pins, obj.disp_typ);
-            }
-
-            function hideDispPins(pins, dispType) {
-                // create pin map for each display type.
-                // It depends on fix pin array, see var pins: ['clock', 'data', 'cs', 'dc', 'reset', 'busy']
-                const pinMap = new Map([
-                    [0,  [0,0,0,0,0,0]], //none
-                    [1,  [1,1,0,0,0,0]], //SSD1306_128X64
-                    [2,  [1,1,0,0,0,0]], //SH1106_128X64
-                    [3,  [1,1,1,1,0,0]], //PCD8544_84X48 /nokia5110
-                    [4,  [1,1,0,0,0,0]], //SSD1306_128X32
-                    [5,  [1,1,0,0,0,0]], //SSD1306_64X48
-                    [6,  [1,1,0,0,0,0]], //SSD1309_128x64
-                    [10, [1,1,1,1,1,1]]  //ePaper
-                ])
-                for(var i = 0; i < pins.length; i++) {
-                    var cl = document.getElementById("row_" + pins[i][1]).classList;
-                    if(pinMap.get(dispType)[i]) {
-                        cl.remove("hide");
+                function connectWebSocket(cbOpen) {
+                    socket = new WebSocket("ws://" + window.location.host + "/ws")
+                    socket.onopen = function () {
+                        if (undefined !== cbOpen)
+                            cbOpen()
+                        else
+                            window.location = "http://" + window.location.host + "/setup"
                     }
-                    else {
-                        cl.add("hide");
+                    socket.onclose = function () {
+                        setTimeout(connectWebSocket, 3000)
+                    }
+                    socket.onerror = function (error) { socket.close() }
+                }
+
+                /*IF_ENABLE_PLUGIN_DISPLAY*/
+                function hideDispSettings(e) {
+                    function change(map, p, v) {
+                        for (var i = 0; i < p.length; i++) {
+                            hideShow(p[i], map.get(parseInt(v))[i])
+                        }
+                    }
+
+                    var pins = ["disp_clock", "disp_data", "disp_cs", "dc", "disp_reset", "busy"]
+                    pins.push()
+                    const pinMap = new Map([
+                        [0, [0, 0, 0, 0, 0, 0]], //none
+                        [1, [0, 0, 0, 0, 0, 0]], //SSD1306_128X64 I2C
+                        [2, [0, 0, 0, 0, 0, 0]], //SH1106_128X64 I2C
+                        [7, [0, 0, 0, 0, 0, 0]], //SSD1309_128x64 I2C
+                        [8, [1, 1, 1, 1, 1, 0]]  //SSD1309_128x64 SPI
+                    ])
+                    change(pinMap, pins, e.value)
+                    /*IF_ENABLE_UTIL_I2C*/
+                    // Only OLEDs on the shared I2C bus need this settings link.
+                    hideShow("disp_i2c_link", [1, 2, 7].includes(parseInt(e.value)))
+                    /*ENDIF_ENABLE_UTIL_I2C*/
+
+                    var opts = ["graph_ratio", "graph_size", "contrast", "screenSaver", "displayTimeControl", "displayOffTime", "displayOnTime"]
+                    const optMap = new Map([
+                        [0, [0, 0, 0, 0, 0, 0, 0]], //none
+                        [1, [0, 0, 1, 1, 1, 1, 1]], //SSD1306_128X64
+                        [2, [0, 0, 1, 1, 1, 1, 1]], //SH1106_128X64
+                        [7, [0, 0, 1, 1, 1, 1, 1]], //SSD1309_128x64 I2C
+                        [8, [0, 0, 1, 1, 1, 1, 1]] //SSD1309_128x64 SPI
+                    ])
+                    change(optMap, opts, e.value)
+                    hideShow("pirPin", (optMap.get(parseInt(e.value))[3] && (document.getElementById("screenSaver").value == "2")))
+                }
+                /*ENDIF_ENABLE_PLUGIN_DISPLAY*/
+
+            }, "POST", JSON.stringify({ cmd: "get_config", token: "*" }))
+        }
+
+        function factory() {
+            main.replaceChildren(
+                ml("div", { class: "row my-2" }, [
+                    ml("div", { class: "col-12" }, ml("h2", {}, "Factory reset")),
+                    ml("div", { class: "col-12 col-sm-7 my-3 ac" }, "{#FACTORY_CONFIRM}"),
+                    ml("div", { class: "col-12 col-sm-5" }, [
+                        ml("input", { type: "button", value: "{#CANCEL}", class: " mr-2", onclick: build }),
+                        ml("input", {
+                            type: "button", value: "{#RESET}", onclick: () => {
+                                getAjax("/api/setup", (o) => {
+                                    if (o.success == true) {
+                                        main.replaceChildren(
+                                            ml("div", { class: "row my-2" }, [
+                                                ml("div", { class: "col-12 my-2" }, ml("h2", {}, "{#FACTORY_DONE}")),
+                                                ml("div", { class: "col-12 my-3 ac" }, "{#FACTORY_NOTE}"),
+                                                getAjax("/api/ctrl", null, "POST", JSON.stringify({ cmd: "restart_ahoy", token: "*" }))
+                                            ])
+                                        )
+                                    }
+                                }, "POST", JSON.stringify({ cmd: "clear_config", token: "*" }))
+                            }
+                        })
+                    ])
+                ])
+            )
+        }
+
+        /*IF_ENABLE_UTIL_I2C*/
+        function refreshI2cStatus() {
+            const rtc = document.getElementById("i2c_rtc_status")
+            const oled = document.getElementById("i2c_display_status")
+            const statusBox = document.getElementById("i2c_status_box")
+            if (statusBox) statusBox.classList.add("hide")
+            for (const e of document.getElementsByClassName("i2c-rtc")) e.classList.add("hide")
+            for (const e of document.getElementsByClassName("i2c-oled")) e.classList.add("hide")
+            getAjax("/api/i2c/status", (o) => {
+                if (!o || curPage != "i2c") return
+                const addresses = []
+                if (o.display_3c) addresses.push("0x3C")
+                if (o.display_3d) addresses.push("0x3D")
+                if (oled && addresses.length) {
+                    oled.textContent = addresses.join(", ")
+                    for (const e of document.getElementsByClassName("i2c-oled")) e.classList.remove("hide")
+                    if (statusBox) statusBox.classList.remove("hide")
+                }
+                /*IF_ENABLE_UTIL_RTC*/
+                if (rtc && o.available) {
+                    const d = new Date(o.timestamp * 1000)
+                    const time = isNaN(d.getTime()) ? "{#I2C_RTC_INVALID_TIME}" : d.toISOString().replace("T", " ").slice(0, 19) + " UTC"
+                    rtc.textContent = "I2C 0x68 | " + (o.lost_power ? "{#I2C_RTC_OSC_STOPPED}" : "{#I2C_RTC_OSC_OK}") +
+                        " | " + time + " | " + Number(o.temperature).toFixed(2) + " °C" +
+                        " | {#I2C_RTC_EEPROM} 0x57: " + (o.eeprom ? "{#I2C_RTC_DETECTED}" : "{#I2C_RTC_NOT_FOUND}")
+                    for (const e of document.getElementsByClassName("i2c-rtc")) e.classList.remove("hide")
+                    if (statusBox) statusBox.classList.remove("hide")
+                }
+                /*ENDIF_ENABLE_UTIL_RTC*/
+            })
+        }
+        /*ENDIF_ENABLE_UTIL_I2C*/
+
+        function subMenu(sel) {
+            if (undefined === sel) {
+                sel = document.getElementById("mobilesel").value
+            }
+            curPage = sel
+            /*IF_ENABLE_UTIL_I2C*/
+            if (sel == "i2c") refreshI2cStatus()
+            /*ENDIF_ENABLE_UTIL_I2C*/
+            for (let e of document.getElementsByClassName("cfg")) {
+                setHide(e.id, (("cfg_" + sel) != e.id))
+            }
+            for (let e of document.getElementsByClassName("clnk")) {
+                e.classList.remove("selected")
+                if (("lnk_" + sel) == e.id)
+                    e.classList.add("selected")
+
+                e.classList.remove("changes")
+                for (c of changes) {
+                    if (("lnk_" + c.path) == e.id) {
+                        e.classList.add("changes")
+                        break
                     }
                 }
-
-                const optionsMap = new Map([  // options: [Graph, Luminance, Screensaver]
-                    [0,  [0,0,0]], //none
-                    [1,  [1,1,1]], //SSD1306_128X64
-                    [2,  [1,1,1]], //SH1106_128X64
-                    [3,  [1,1,0]], //PCD8544_84X48 /nokia5110
-                    [4,  [0,1,1]], //SSD1306_128X32
-                    [5,  [0,1,1]], //SSD1306_64X48
-                    [6,  [1,1,1]], //SSD1309_128x64
-                    [10, [0,0,0]]  //ePaper
-                ])
-
-                var screenSaver = document.getElementById("disp_screensaver").value;
-                setHide("graphOptions",    !optionsMap.get(dispType)[0]);
-                setHide("luminanceOption", !optionsMap.get(dispType)[1]);
-                setHide("screenSaver",     !optionsMap.get(dispType)[2]);
-                setHide("pirPin",          !(optionsMap.get(dispType)[2] && (screenSaver==2))); // show pir pin only for motion screensaver
             }
-            /*ENDIF_PLUGIN_DISPLAY*/
+            main.parentNode.scrollTop = 0
+        }
 
-            function tick() {
-                document.getElementById("date").innerHTML = toIsoDateStr((new Date((++ts) * 1000)));
-            }
+        function grp(title, path, children) {
+            submenu.push(
+                ml("li", {}, ml("a", { id: "lnk_" + path, href: "#", class: "clnk", onclick: () => { subMenu(path) } }, title))
+            )
+            subSelOpt.push([path, title])
+            let html = []
+            for (e of children) {
+                cl1 = (undefined == e[2]) ? "col-4 col-sm-12 a-c" : e[2]
+                cl2 = (undefined == e[3]) ? "col-8 col-sm-12 my-2 indicator" : e[3]
+                changeEvt = (undefined == e[4]) ? true : e[4]
+                if (changeEvt) {
+                    ['change', 'input'].forEach(function (evt) {
+                        if (!Array.isArray(e[1])) {
+                            e[1].addEventListener(evt, function () {
+                                var id = this.id
+                                var val = this.value
+                                const cell = this.closest(".indicator") || this.parentElement
 
-            function parse(root) {
-                if(null != root) {
-                    parseGeneric(root.generic);
-                    parseSys(root.system);
-                    parseStaticIp(root.static_ip);
-                    parseMqtt(root.mqtt);
-                    parseNtp(root.ntp);
-                    parseSun(root.sun);
-                    parsePinout(root.pinout);
-                    parseNrfRadio(root.radioNrf, root.pinout);
-                    /*IF_ESP32*/
-                    parseCmtRadio(root.radioCmt);
-                    /*ENDIF_ESP32*/
-                    /*IF_ETHERNET*/
-                    parseEth(root.eth)
-                    /*ENDIF_ETHERNET*/
-                    parseSerial(root.serial);
-                    /*IF_PLUGIN_DISPLAY*/
-                    parseDisplay(root.display, root.system.esp_type, root.system);
-                    /*ENDIF_PLUGIN_DISPLAY*/
-                    getAjax("/api/inverter/list", parseIv);
+                                if (this.className == "checkbox") {
+                                    id = this.firstElementChild.id
+                                    val = this.firstElementChild.checked
+                                } else if (this.className == "input-group") {
+                                    id = this.firstElementChild.id
+                                    val = this.firstElementChild.value
+                                }
+
+                                if (id.startsWith(path))
+                                    id = id.substring(path.length + 1)
+
+                                if (evt == "input") {
+                                    i = changes.length
+                                    while (i-- > 0) {
+                                        let o = changes[i]
+                                        if (o.path == path && o.id == id)
+                                            changes.splice(i, 1)
+                                    }
+                                }
+
+                                if (settings[path][id] != val) {
+                                    if (evt == "input")
+                                        changes.push({ path: path, id: id, val: val, des: cell.previousSibling.innerHTML })
+                                    cell.style.setProperty('--indicator-color', 'var(--indicator)');
+                                } else
+                                    cell.style.removeProperty('--indicator-color');
+
+                                setHide("save", (changes.length == 0))
+                            })
+                        }
+                    })
                 }
+                if (e[0])
+                    html.push(ml("div", { class: cl1 }, e[0]))
+                let fieldColumn = ml("div", { class: cl2 }, e[1])
+                if (e.length > 5 && e[6] === "inline-checkbox-tip") {
+
+                    const info = attachFieldInfo(ml("span", {}), e[5])
+                    const icon = info.querySelector(".tip")
+                    if (icon) {
+                        const iconBox = ml("div", { class: "input-group cb", style: "flex-grow:0;width:auto;" }, icon)
+                        fieldColumn.style.display = "flex"
+                        fieldColumn.style.alignItems = "center"
+                        fieldColumn.style.justifyContent = "flex-end"
+                        fieldColumn.appendChild(iconBox)
+                    }
+                } else if (e.length > 5)
+                    fieldColumn = ml("div", { class: cl2 }, attachFieldInfo(e[1], e[5]))
+                html.push(fieldColumn)
             }
 
-            getAjax("/api/setup", parse);
-        </script>
-    </body>
+            return ml("div", { class: "row cfg hide", id: "cfg_" + path }, [
+                ml("div", { class: "col-12 my-2" }, ml("h2", {}, title)),
+                ...html
+            ])
+        }
+
+        function get(id) {
+            let e = document.getElementById(id)
+            if (null == e)
+                return undefined
+            if (e.type === "checkbox")
+                return e.checked
+            if (e.value === "undefined" || e.value === "null")
+                return ""
+            return e.value
+        }
+
+        function saveConfig() {
+            json = {
+                cmd: "set_config",
+                token: "*",
+                sys: {
+                    name: get("sys_name"),
+                    /*IF_AHOY_MULTILINGUAL*/
+                    lang: get("lang"),
+                    /*ENDIF_AHOY_MULTILINGUAL*/
+                    pwd: get("sys_pwd"),
+                    prot_mask: get("prot_mask"),
+                    dark: get("dark"),
+                    reb: get("reb"),
+                    region: get("region"),
+                    timezone: get("timezone"),
+                    online_update: get("online_update"),
+                    anonymous_stats: get("anonymous_stats")
+                },
+                /*IF_ENABLE_UTIL_I2C*/
+                i2c: {
+                    en: get("i2c_en"),
+                    pinSCL: get("i2c_pinSCL"),
+                    pinSDA: get("i2c_pinSDA"),
+                    freq: get("i2c_freq"),
+                },
+                /*ENDIF_ENABLE_UTIL_I2C*/
+                /*IF_ENABLE_UTIL_STORE*/
+                store: {
+                    en: get("store_en"),
+                    mode: get("store_mode"),
+                    size: get("store_size"),
+                    i2cAddress: get("store_i2cAddress")
+                },
+                /*ENDIF_ENABLE_UTIL_STORE*/
+                wifi: {
+                    ap_pwd: get("wifi_ap_pwd"),
+                    ssid: get("ssid"),
+                    pwd: get("wifi_pwd"),
+                    hidden: get("hidden")
+                },
+                /*IF_ESP32*/
+                eth: {
+                    en: get("eth_en"),
+                    cs: get("eth_cs"),
+                    irq: get("eth_irq"),
+                    sclk: get("eth_sclk"),
+                    mosi: get("eth_mosi"),
+                    miso: get("eth_miso"),
+                    rst: get("eth_rst")
+                },
+                /*ENDIF_ESP32*/
+                ip: {
+                    ip: get("ip"),
+                    mask: get("mask"),
+                    dns1: get("dns1"),
+                    dns2: get("dns2"),
+                    gtwy: get("gtwy")
+                },
+                ntp: {
+                    addr: get("addr"),
+                    port: get("port"),
+                    intvl: get("ntp_intvl")
+                },
+                mqtt: {
+                    en: get("mqtt_en"),
+                    broker: get("broker"),
+                    port: get("mqtt_port"),
+                    clientId: get("clientId"),
+                    user: get("mqtt_user"),
+                    pwd: get("mqtt_pwd"),
+                    topic: get("topic"),
+                    json: get("json"),
+                    retain: get("retain")
+                },
+                nrf: {
+                    en: get("nrf_en"),
+                    cs: get("nrf_cs"),
+                    ce: get("nrf_ce"),
+                    irq: get("nrf_irq"),
+                    sclk: get("nrf_sclk"),
+                    mosi: get("nrf_mosi"),
+                    miso: get("nrf_miso")
+                },
+                /*IF_ESP32*/
+                cmt: {
+                    en: get("cmt_en"),
+                    csb: get("cmt_csb"),
+                    fcsb: get("cmt_fcsb"),
+                    clk: get("cmt_clk"),
+                    dio: get("cmt_dio"),
+                    irq: get("cmt_irq")
+                },
+                /*ENDIF_ESP32*/
+                led: {
+                    d0: get("led_d0"),
+                    d1: get("led_d1"),
+                    d2: get("led_d2"),
+                    act_high: get("act_high"),
+                    lum: get("lum")
+                },
+                sun: {
+                    lat: get("lat"),
+                    lon: get("lon"),
+                    offs: get("offs"),
+                    offsEve: get("offsEve")
+                },
+                serial: {
+                    debug: get("debug"),
+                    prv: get("prv"),
+                    trc: get("trc"),
+                    module_mask: get("module_mask")
+                },
+                /*IF_ENABLE_PLUGIN_SYSLOG*/
+                syslog: {
+                    en: get("syslog_en"),
+                    ip: get("syslog_ip"),
+                    port: get("syslog_port"),
+                    hostname: get("syslog_hostname")
+                },
+                /*ENDIF_ENABLE_PLUGIN_SYSLOG*/
+                dtu: {
+                    intvl: get("dtu_intvl"),
+                    resetTimeHour: get("resetTimeHour"),
+                    resetTimeMinute: get("resetTimeMinute"),
+                    rdGrid: get("rdGrid"),
+                    alarmFilterEnabled: get("alarmFilterEnabled"),
+                    alarmFilterCodes: [...new Set(get("alarmFilterCodes").split(",").map(v => Number.parseInt(v.trim(), 10)).filter(v => Number.isInteger(v) && v > 0 && v <= 9999))].slice(0, 16),
+                    iv: settings.dtu.iv
+                },
+                disp: {
+                    type: get("type"),
+                    rotation: get("rotation"),
+                    pwrSafe: get("pwrSafe"),
+                    screenSaver: get("screenSaver"),
+                    displayTimeControl: get("displayTimeControl"),
+                    displayOffTime: get("displayOffTime"),
+                    displayOnTime: get("displayOnTime"),
+                    contrast: get("contrast"),
+                    clock: get("disp_clock"),
+                    data: get("disp_data"),
+                    cs: get("disp_cs"),
+                    reset: get("disp_reset"),
+                    busy: get("busy"),
+                    dc: get("dc"),
+                    pirPin: get("pirPin"),
+                    graph_ratio: get("graph_ratio"),
+                    graph_size: get("graph_size")
+                },
+                web: {
+                    cst_lnk: get("cst_lnk"),
+                    cst_lnk_txt: get("cst_lnk_txt")
+                }
+                /*IF_ENABLE_PLUGIN_POWERMETER*/
+                , pm: {
+                    enabled: get("pm_enabled"),
+                    log_over_webserial: get("pm_log_over_webserial"),
+                    log_over_mqtt: get("pm_log_over_mqtt"),
+                    debug: get("pm_debug"),
+                    mqttSendData: get("pm_mqtt_send_data"),
+                    cfgs: settings.pm.cfgs
+                }
+                /*ENDIF_ENABLE_PLUGIN_POWERMETER*/
+                /*IF_ENABLE_PLUGIN_CONSUMER*/
+                , con: {
+                    enabled: get("con_enabled"),
+                    log_over_webserial: get("con_log_over_webserial"),
+                    log_over_mqtt: get("con_log_over_mqtt"),
+                    debug: get("con_debug"),
+                    cfgs: settings.con.cfgs
+                }
+                /*ENDIF_ENABLE_PLUGIN_CONSUMER*/
+                /*IF_ENABLE_PLUGIN_ZEROEXPORT*/
+                , ze: {
+                    enabled: get("ze_enabled"),
+                    // log_over_webserial: get("ze_log_over_webserial"),
+                    // log_over_mqtt: get("ze_log_over_mqtt"),
+                    debug: get("ze_debug"),
+                    cfgs: settings.ze.cfgs
+                }
+                /*ENDIF_ENABLE_PLUGIN_ZEROEXPORT*/
+                /*IF_ENABLE_PLUGIN_BATTERY*/
+                , bat: {
+                    enabled: get("bat_enabled"),
+                    log_over_webserial: get("bat_log_over_webserial"),
+                    log_over_mqtt: get("bat_log_over_mqtt"),
+                    debug: get("bat_debug"),
+                    cfgs: settings.bat.cfgs
+                }
+                /*ENDIF_ENABLE_PLUGIN_BATTERY*/
+                /*IF_ENABLE_PLUGIN_FORECAST*/
+                , fo: {
+                    enabled: get("fo_enabled"),
+                    //                        log_over_webserial: get("fo_log_over_webserial"),
+                    //                        log_over_mqtt: get("fo_log_over_mqtt"),
+                    //                        debug: get("fo_debug"),
+                    //                        mqttSendData: get("fo_mqtt_send_data"),
+                    cfgs: settings.fo.cfgs || []
+                }
+                /*ENDIF_ENABLE_PLUGIN_FORECAST*/
+                /*IF_ENABLE_PLUGIN_CASHFLOW*/
+                , cf: {
+                    enabled: get("cf_enabled"),
+                    //                        log_over_webserial: get("cf_log_over_webserial"),
+                    //                        log_over_mqtt: get("cf_log_over_mqtt"),
+                    //                        debug: get("cf_debug"),
+                    //                        mqttSendData: get("cf_mqtt_send_data"),
+                    cfgs: settings.cf.cfgs
+                }
+                /*ENDIF_ENABLE_PLUGIN_CASHFLOW*/
+                /*IF_ENABLE_PLUGIN_WIREGUARD*/
+                , wg: {
+                    enabled: get("wg_enabled"),
+                    // Interface
+                    interface_address: get("wg_interface_address"),
+                    interface_gateway: get("wg_interface_gateway"),
+                    interface_private_key: get("wg_interface_private_key"),
+                    interface_dns: get("wg_interface_dns"),
+                    interface_mtu: get("wg_interface_mtu"),
+                    // Peer
+                    peer_public_key: get("wg_peer_public_key"),
+                    peer_allowed_ips: get("wg_peer_allowed_ips"),
+                    peer_endpoint: get("wg_peer_endpoint"),
+                    peer_persistent_keepalive: get("wg_peer_persistent_keepalive")
+                }
+                /*ENDIF_ENABLE_PLUGIN_WIREGUARD*/
+            }
+
+            /*IF_AHOY_MULTILINGUAL*/
+            localStorage.setItem("lang", json.sys.lang)
+            /*ENDIF_AHOY_MULTILINGUAL*/
+
+            if (get("del_pwd"))
+                json.sys.pwd = "del"
+
+            modalStatus("{#SAVING}", "success", 0)
+
+            getAjax("/api/setup", (o) => {
+                modalClose()
+                if (o.success == true) {
+                    modalStatus("{#SUCCESSFUL_SAVED}")
+                    build()
+                } else
+                    modalStatus("{#SAVE_FAILED}: " + o.error, "error", 5000)
+            }, "POST", JSON.stringify(json))
+        }
+
+        function hideShow(p, show) {
+            const el = document.getElementById(p)
+            if (null == el)
+                return
+            const row = el.closest(".row")
+            if (row && !row.classList.contains("cfg")) {
+                // field has its own row (e.g. divRow in dialogs)
+                row.classList.toggle("hide", !show)
+                return
+            }
+            // grp() layout: label and field columns sit flat inside "row cfg" -> toggle only these two cells,
+            // never the whole group container
+            let cell = el
+            while (cell.parentElement && !cell.parentElement.classList.contains("cfg"))
+                cell = cell.parentElement
+            cell.classList.toggle("hide", !show)
+            const label = cell.previousElementSibling
+            if (label && !label.classList.contains("col-12"))
+                label.classList.toggle("hide", !show)
+        }
+
+        include("includes/setup_plugin_powermeter.js")
+        include("includes/setup_plugin_consumer.js")
+        include("includes/setup_plugin_zeroexport.js")
+        include("includes/setup_plugin_battery.js")
+        include("includes/setup_plugin_forecast.js")
+        include("includes/setup_plugin_cashflow.js")
+
+    </script>
+</body>
 </html>

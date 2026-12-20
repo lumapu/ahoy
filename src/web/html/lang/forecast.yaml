@@ -1,0 +1,25 @@
+FO_CFG_NAME:
+  en: Name
+  de: Name
+  fr: Nom
+  nl: Naam
+FO_CFG_TIME:
+  en: Time
+  de: Zeit
+  fr: Heure
+  nl: Tijd
+FO_CFG_TO_EARN:
+  en: Today to Earn
+  de: Heute noch zu erwarten
+  fr: Reste aujourd'hui
+  nl: Vandaag nog te verwachten
+FO_CFG_SUM:
+  en: Today
+  de: Heute
+  fr: Aujourd'hui
+  nl: Vandaag
+FO_SUM:
+  en: Sum
+  de: Summe
+  fr: Somme
+  nl: Som

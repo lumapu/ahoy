@@ -1,236 +1,291 @@
+<!--
+Ahoy, https://ahoydtu.de
+Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
+-->
 <!doctype html>
-<html>
-    <head>
-        <title>Index</title>
-        {#HTML_HEADER}
-    </head>
-    <body>
-        {#HTML_NAV}
-        <div id="wrapper">
-            <div id="content">
-                <p>
-                    <span class="des">Uptime: </span><span id="uptime"></span><br/>
-                    <span class="des">ESP-Time: </span><span id="date"></span>
-                </p>
-                <p>
-                    <span class="des">System Infos:</span>
-                    <div id="total"></div>
-                    <div id="iv"></div>
-                    <div class="hr"></div>
-                    <div id="warn_info"></div>
-                </p>
+<html lang="en">
+<include src="includes/header.html" />
 
-                <div id="note">
-                    <h3>{#SUPPORT}:</h3>
+<body>
+    <div id="main">
+        <include src="includes/nav.html" />
+        <div id="container">
+            <div id="nav_list" class="mobile">
+                <div id="nav_list_inner"></div>
+                <div id="version">
                     <ul>
-                        <li><a href="https://github.com/lumapu/ahoy/blob/main/src/CHANGES.md" target="_blank">{#CHANGELOG}</a></li>
-                        <li>{#DISCUSS} <a href="https://discord.gg/WzhxEY62mB" target="_blank">Discord</a></li>
-                        <li>{#REPORT} <a href="https://github.com/lumapu/ahoy/issues" target="_blank">{#ISSUES}</a></li>
-                        <li>{#CONTRIBUTE} <a href="https://docs.ahoydtu.de"  target="_blank">{#DOCUMENTATION}</a></li>
-                        <li><a href="https://fw.ahoydtu.de/fw/dev/" target="_blank">Download</a> & Test {#DEV_FIRMWARE}, <a href="https://github.com/lumapu/ahoy/blob/development03/src/CHANGES.md" target="_blank">{#DEV_CHANGELOG}</a></li>
-                        <li>{#DON_MAKE} <a href="https://paypal.me/lupusch"  target="_blank">{#DONATION}</a></li>
+                        <li><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed" target="_blank">CC BY-NC-SA 4.0</a></li>
+                        <li>{#VERSION_GIT}</li>
                     </ul>
                 </div>
             </div>
+            <div id="wrapper">
+                <div id="content_wrapper">
+                    <div id="content"></div>
+                </div>
+            </div>
         </div>
-        {#HTML_FOOTER}
-        <script type="text/javascript">
-            var exeOnce = true;
-            var tickCnt = 0;
-            var ts = 0;
-            var commInfo = "";
-            var release = null;
+    </div>
 
-            function apiCb(obj) {
-                var e = document.getElementById("apiResult")
-                if(obj.success) {
-                    e.innerHTML = " {#COMMAND_EXE}"
-                    getAjax("/api/index", parse)
-                } else
-                    e.innerHTML = " {#ERROR}: " + obj.error
-            }
+    <script type="text/javascript">
+        var up = 0
+        var dtu_ts = 0
+        var ts_sunrise = 0
+        var ts_sunset = 0
+        var ivList = []
+        var total = []
+        var notes = []
+        var checkRelease = true
 
-            function setTime() {
-                var date = new Date()
-                var obj = {cmd: "set_time", token: "*", val: parseInt(date.getTime() / 1000)}
-                getAjax("/api/setup", apiCb, "POST", JSON.stringify(obj))
-            }
+        const fieldMap = {
+            'p': 'power',
+            'y': 'yield',
+            's': 'state',
+            'h': 'heartbeat'
+        }
 
-            function parseGeneric(obj) {
-                if(exeOnce) {
-                    parseESP(obj)
-                    parseTitle(obj)
-                }
-                parseRssi(obj)
-            }
+        window.onload = () => {
+            getAjax("/api/info", (o) => {
+                pageSettings(o.generic, "{#NAV_DASHBOARD}")
 
-            function parseSys(obj) {
-                ts = obj.ts_now;
-                var date = new Date(obj.ts_now * 1000);
-                var up = obj.generic["ts_uptime"];
-                var days = parseInt(up / 86400) % 365;
-                var hrs  = parseInt(up / 3600) % 24;
-                var min  = parseInt(up / 60) % 60;
-                var sec  = up % 60;
-                var e = document.getElementById("uptime");
-                e.innerHTML = days + " {#DAY}";
-                if(1 != days)
-                    e.innerHTML += "{#S}";
-                e.innerHTML += ", " + ("0"+hrs).substr(-2) + ":"
-                   + ("0"+min).substr(-2) + ":"
-                   + ("0"+sec).substr(-2);
-                var dSpan = document.getElementById("date");
-                if(0 != obj.ts_now) {
-                    if(obj.ts_now < 1680000000)
-                        setTime();
-                    else
-                        dSpan.innerHTML = toIsoDateStr(date);
-                }
-                else {
-                    dSpan.innerHTML = "";
-                    var e = inp("set", "sync from browser", 0, ["btn"], "set", "button");
-                    dSpan.appendChild(span("{#NTP_UNREACH}. "));
-                    dSpan.appendChild(e);
-                    dSpan.appendChild(span("", ["span"], "apiResult"));
-                    e.addEventListener("click", setTime);
-                }
+                ivList = o.inverter
+                up = o.generic.ts_uptime
+                dtu_ts = o.generic.ts_now
+                ts_sunrise = o.ts_sunrise ? o.ts_sunrise + o.ts_offsSr : 0
+                ts_sunset = o.ts_sunset ? o.ts_sunset + o.ts_offsSs : 0
 
-                if(obj.disNightComm) {
-                    if(((obj.ts_sunrise + obj.ts_offsSr) < obj.ts_now)
-                        && ((obj.ts_sunset + obj.ts_offsSs) > obj.ts_now)) {
-                        commInfo = "{#POLLING_STOP} " + (new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE'));
+                if (dtu_ts == 0)
+                    window.setTimeout(getAjax("/api/info", (o) => { dtu_ts = o.generic.ts_now }, "POST", JSON.stringify({ cmd: "get_dashboard", token: "*" })), 1000)
+
+                let lines = []
+                let disnightcomTotal = false
+                lines.push(ml("div", { id: "total", class: "mb-4" }))
+                for (iv of o.inverter) {
+                    lines.push(ml("div", { id: "iv" + iv.id }))
+                    while (total.length <= iv.id) {
+                        total.push(0)
                     }
-                    else {
-                        commInfo = "{#NIGHT_TIME}, ";
-                        if(obj.ts_now > (obj.ts_sunrise + obj.ts_offsSr)) {
-                            commInfo += "{#PAUSED_AT} " + (new Date((obj.ts_sunset + obj.ts_offsSs) * 1000).toLocaleString('de-DE'));
+                    if (iv.disnightcom)
+                        disnightcomTotal = true
+                }
+                if (lines.length == 1)
+                    lines.push(row(iconInfo, "{#NO_INVERTERS_CONFIGURED}"))
+
+                if (disnightcomTotal)
+                    notes.push(row(iconInfo, nightCom(o.generic.ts_now)))
+
+                for (note of o.notification) {
+                    if ("alarm" == note.type) {
+                        notes.push(row(iconWarn, "Alarm {#ON_INVERTER} " + note.iv_name + ": \"" + note.info + "\", {#THERE_ARE} " + (note.cnt - 1) + " {#ALARMS}", "warn"))
+                    } else
+                        notes.push(row(iconInfo, note.type))
+                }
+                notes.push(row(iconConsole, uptime(), "info", { id: "up" }))
+                notes.push(row(iconClock, "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts) * 1000)), "info", { id: "dtu" }))
+
+                document.getElementById("content").replaceChildren(
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row" }, ml("div", { class: "col" }, ml("h2", {}, "{#STATUS_OF_INVERTERS}"))),
+                        ...lines
+                    ]),
+                    ml("div", { class: "col-12" }, [
+                        ml("div", { class: "row mt-4" }, ml("div", { class: "col" }, ml("h2", {}, "{#SYSTEM_NOTIFICATIONS}"))),
+                        ml("div", { id: "notes" }, ...notes)
+                    ])
+                )
+                parseIv()
+
+                initWebSocket({ "type": "dashboard" },
+                    (e) => {
+                        let gotData = false
+                        const payload = JSON.parse(e.data)
+                        if (payload.radio) updateRadioStatus(payload.radio)
+                        for (const [key, val] of Object.entries(payload)) {
+                            const field = fieldMap[key.charAt(0)]
+                            const id = Number(key.substring(1))
+                            const iv = ivList.find(item => item.id === id)
+
+                            if (field && iv) {
+                                iv[field] = val
+                                gotData = true
+                            }
                         }
-                        else {
-                            commInfo += "{#START_AT} " + (new Date((obj.ts_sunrise + obj.ts_offsSr) * 1000).toLocaleString('de-DE'));
+
+                        if (gotData)
+                            parseIv()
+                    },
+                    () => {
+                        if (checkRelease)
+                            getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease)
+                    }
+                )
+
+                window.setInterval("tick()", 1000)
+            }, "POST", JSON.stringify({ cmd: "get_dashboard", token: "*" }))
+        }
+
+        function nightCom(now) {
+            if (!now || !ts_sunrise || !ts_sunset)
+                return "DTU {#TIME}: -"
+            if ((now > ts_sunrise) && (now < ts_sunset))
+                return "{#COMM_STOP} " + toIsoDateStr(new Date(ts_sunset * 1000))
+            else
+                return "{#COMM_START} " + toIsoDateStr(new Date(ts_sunrise * 1000))
+        }
+
+        function tick() {
+            const up = document.getElementById("up")
+            const dtu = document.getElementById("dtu")
+
+            if (up && dtu && typeof dtu_ts !== 'undefined') {
+                up.innerHTML = uptime()
+                dtu.innerHTML = "DTU {#TIME}: " + toIsoDateStr(new Date((++dtu_ts) * 1000))
+            }
+        }
+
+        function uptime() {
+            let days = parseInt(up / 86400) % 365
+            let hrs = parseInt(up / 3600) % 24
+            let min = parseInt(up / 60) % 60
+            let sec = up % 60;
+            let html = "Uptime: " + days + " {#DAY}";
+            if (1 != days)
+                html += "{#S}";
+            html += ", " + ("0" + hrs).substr(-2) + ":"
+                + ("0" + min).substr(-2) + ":"
+                + ("0" + sec).substr(-2)
+            up++
+
+            return html
+        }
+
+        function parseIv() {
+            let sum = 0
+            let yld = 0
+            for (const iv of ivList) {
+                let icon = iconInfo
+                let cl = "info"
+                let msg = String(iv.power) + "W"
+                if (!iv.heartbeat)
+                    msg = "{#NEVER_SEEN}"
+
+                if (iv.state == 1 || iv.state == 3) {
+                    icon = iconSuccess
+                    cl = "success"
+                } else if (iv.state == 2) {
+                    icon = iconSuccessFull
+                    cl = "success"
+                } else if ((iv.state == 0 && iv.disnightcom && dtu_ts && ts_sunrise && ts_sunset &&
+                    (dtu_ts <= ts_sunrise || dtu_ts >= ts_sunset)) || (5 == iv.state)) {
+                    icon = iconSnooze
+                    if (iv.heartbeat) {
+                        msg = "{#LAST_SUCCESS}: " + toIsoDateStr(new Date((++iv.heartbeat) * 1000))
+                        if ((!iv.disnightcom && (ts_sunset > dtu_ts)) && (iv.state != 5)) {
+                            icon = iconWarn
+                            cl = "warn"
                         }
+                    } else
+                        msg = "{#NIGHT_DISABLE}"
+
+                    if (5 == iv.state) {
+                        cl = "success"
+                        msg = "standby"
                     }
                 }
+
+                if (!iv.enabled) {
+                    icon = iconWarn
+                    cl = "warn"
+                    msg = "{#NOT_ENABLED}"
+                }
+                document.getElementById("iv" + iv.id).replaceChildren(row(icon, iv.name + ": " + msg, cl))
+
+                if (undefined !== iv.power) {
+                    sum += iv.power
+                    yld += iv.yield
+                }
             }
 
-            function parseIv(obj, ts) {
-                var p = div(["none"]);
-                var total = 0;
-                var count = 0;
-                var mobile = window.screen.width < 470;
+            document.getElementById("total").replaceChildren(row(iconSigma, "{#TOTAL}: " + (Math.round(sum * 10) / 10) + "W / {#YIELD}: " + (Math.round(yld / 10) / 100) + "kWh"))
+        }
 
-                for(var i of obj) {
-                    var icon = iconSuccess;
-                    var cl = "icon-success";
-                    var avail = "";
-                    if(false == i["enabled"]) {
-                        icon = iconWarn;
-                        cl = "icon-warn";
-                        avail = "{#DISABLED}";
-                    } else if((false == i["is_avail"]) || (0 == ts)) {
-                        icon = iconInfo;
-                        cl = "icon-info";
-                        avail = "{#NOT_YET_AVAIL}";
-                    } else if(0 == i["ts_last_success"]) {
-                        avail = "{#AVAIL_NO_DATA}";
-                    } else {
-                        if (!mobile)
-                            avail = "{#AVAIL} ";
-                        if(false == i["is_producing"])
-                            avail += "{#NOT_PRODUCING}";
-                        else {
-                            icon = iconSuccessFull;
-                            avail += "{#PRODUCING} " + i.cur_pwr + " W";
-                            total += i.cur_pwr;
-                            count += 1;
-                        }
+        function parseRelease(o) {
+            let release = o.name.substring(6);
+            if (getVerInt("{#VERSION}") < getVerInt(release))
+                notes.push(row(iconUpdate, "{#UPDATE_AVAIL}: " + release))
+            else if (getVerInt("{#VERSION}") > getVerInt(release))
+                notes.push(row(iconUpdate, "{#USING_DEV_VERSION} {#VERSION}. {#DEV_ISSUE_RELEASE_VERSION}: " + release))
+            else
+                notes.push(row(iconInfo, "{#RELEASE_INSTALLED}: " + release))
+            document.getElementById("notes").replaceChildren(...notes)
+            checkRelease = false
+            loadOtaVersion()
+        }
+
+        function loadOtaVersion() {
+            getAjax("/api/generic", async (obj) => {
+                if (!obj.online_update)
+                    return
+
+                try {
+                    const res = await fetch(`https://bin.ahoydtu.de/json/${obj.env.split('-')[0]}`)
+                    if (!res.ok)
+                        return
+
+                    const versionInfo = await res.json()
+                    const otaVersion = Object.keys(versionInfo)[0]
+                    if (otaVersion && isNewerVersion(obj.version, otaVersion)) {
+                        notes.push(otaRow(otaVersion))
+                        document.getElementById("notes").replaceChildren(...notes)
                     }
+                } catch (e) { }
+            })
+        }
 
-                    var text;
-                        if (mobile)
-                            text = "#";
-                        else
-                            text = "{#INVERTER} #";
-                    p.append(
-                            svg(icon, 30, 30, "icon " + cl),
-                            span(text + i["id"] + ": " + i["name"] + " " + avail),
-                            br()
-                        );
+        function isNewerVersion(installed, available) {
+            const current = String(installed).split('.').map(Number)
+            const update = String(available).split('.').map(Number)
+            const len = Math.max(current.length, update.length)
 
-                    if(false == i["is_avail"]) {
-                        if(i["ts_last_success"] > 0) {
-                            var date = new Date(i["ts_last_success"] * 1000);
-                            p.append(span("-> {#LAST_SUCCESS}: " + toIsoDateStr(date)), br());
-                        }
-                    }
-                }
-                document.getElementById("iv").replaceChildren(p);
-
-                if (count > 1) {
-                    var t = div(["none"]);
-                    t.append(svg(iconInfo, 30, 30, "icon icon-info"), span("Total: " + Math.round(total).toLocaleString() + " W"), br());
-                    document.getElementById("total").replaceChildren(t);
-                    document.getElementById("total").appendChild(div(["hr"]));
-                }
+            for (let i = 0; i < len; i++) {
+                const a = current[i] || 0
+                const b = update[i] || 0
+                if (b > a) return true
+                if (b < a) return false
             }
+            return false
+        }
 
-            function parseWarn(warn) {
-                var p = div(["none"]);
-                for(var w of warn) {
-                    p.append(svg(iconWarn, 30, 30, "icon icon-warn"), span(w), br());
-                }
+        function otaRow(version) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "flex" }, [
+                    mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-info" }, getSvgPathes(iconUpdate)),
+                    ml("span", {}, decode("{#OTA_UPDATE_AVAILABLE}") + " (Version " + version + ")")
+                ]),
+                ml("div", {}, ml("input", {
+                    type: "button",
+                    value: decode("{#NAV_UPDATE}"),
+                    style: "padding: 5px 12px;",
+                    onclick: () => window.location.href = "/update"
+                }))
+            ])
+        }
 
-                if(commInfo.length > 0)
-                    p.append(svg(iconInfo, 30, 30, "icon icon-info"), span(commInfo), br());
+        function getVerInt(ver) {
+            var a = ver.split('.')
+            return (a[0] << 24) | (a[1] << 16) | a[2]
+        }
 
-                if(null != release) {
-                    if(getVerInt("{#VERSION}") < getVerInt(release))
-                        p.append(svg(iconInfo, 30, 30, "icon icon-info"), span("{#UPDATE_AVAIL}: " + release), br());
-                    else if(getVerInt("{#VERSION}") > getVerInt(release))
-                        p.append(svg(iconInfo, 30, 30, "icon icon-info"), span("{#USING_DEV_VERSION} {#VERSION}. {#DEV_ISSUE_RELEASE_VERSION}: " + release), br());
-                                       else
-                        p.append(svg(iconInfo, 30, 30, "icon icon-info"), span("{#RELEASE_INSTALLED}: " + release), br());
-                }
+        function row(icon, msg, color = "info", obj = {}) {
+            return ml("div", { class: "row my-3" }, [
+                ml("div", { class: "flex" }, [
+                    mlNs("svg", { viewBox: "0 0 16 16", width: 20, height: 20, class: "mr-2 icon-" + color }, getSvgPathes(icon)),
+                    ml("span", obj, msg)
+                ]),
+                ml("div", {})
+            ])
+        }
+    </script>
+</body>
 
-                document.getElementById("warn_info").replaceChildren(p);
-            }
-
-            function tick() {
-                if(0 != ts)
-                    document.getElementById("date").innerHTML = toIsoDateStr((new Date((++ts) * 1000)));
-                if(++tickCnt >= 10) {
-                    tickCnt = 0;
-                    getAjax('/api/index', parse);
-                }
-            }
-
-            function parse(obj) {
-                if(null != obj) {
-                    if(exeOnce)
-                        parseNav(obj.generic);
-                    parseGeneric(obj.generic);
-                    parseSys(obj);
-                    parseIv(obj.inverter, obj.ts_now);
-                    parseWarn(obj.warnings);
-                    if(exeOnce) {
-                        window.setInterval("tick()", 1000);
-                        exeOnce = false;
-                        getAjax("https://api.github.com/repos/lumapu/ahoy/releases/latest", parseRelease);
-                    }
-                }
-            }
-
-
-            function getVerInt(ver) {
-                var a = ver.split('.');
-                return (a[0] << 24) | (a[1] << 16) | a[2];
-            }
-
-            function parseRelease(obj) {
-                release = obj.name.substring(6);
-                getAjax("/api/index", parse);
-            }
-
-            getAjax("/api/index", parse);
-        </script>
-    </body>
 </html>
