@@ -359,7 +359,7 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
                                 ["User (optional)", ml("input", { type: "text", id: "mqtt_user", value: o.mqtt.user })],
                                 ["Password (optional)", inputPwd({ id: "mqtt_pwd", placeholder: decode("{#PWD_UNCHANGED}"), value: o.mqtt.pwd })],
                                 ["Topic", ml("input", { type: "text", id: "topic", value: o.mqtt.topic })],
-                                ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), ...cbClass],
+                                ["{#MQTT_JSON}", checkbox("json", "", o.mqtt.json), ...cbClass, undefined, "{#MQTT_JSON_HELP}", "inline-checkbox-tip"],
                                 ["Discovery Config (homeassistant)", ml("input", {
                                     type: "button", value: "{#BTN_SEND}", onclick: function () {
                                         getAjax("/api/setup", (o) => { if (o.success) modalStatus("{#SUCCESSFUL_EXECUTED}") }, "POST", JSON.stringify({ cmd: "discovery_cfg", token: "*" }))

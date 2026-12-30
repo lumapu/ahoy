@@ -292,10 +292,15 @@ MQTT_ENABLE:
   fr: activer
   nl: inschakelen
 MQTT_JSON:
-  en: Payload as JSON
-  de: Ausgabe als JSON
-  fr: Charge utile en JSON
-  nl: Payload als JSON
+  en: Power meter data as JSON
+  de: Zählerdaten als JSON
+  fr: Données du compteur en JSON
+  nl: Metergegevens als JSON
+MQTT_JSON_HELP:
+  en: Only applies to power meter readings sent over MQTT. Inverter readings and totals remain on separate topics.
+  de: Gilt nur für Zählerwerte, die per MQTT gesendet werden. Wechselrichterwerte und Summen bleiben auf einzelnen Topics.
+  fr: Ce réglage concerne uniquement les mesures du compteur envoyées par MQTT. Les mesures des onduleurs et les totaux restent sur des sujets distincts.
+  nl: Geldt alleen voor meterstanden die via MQTT worden verzonden. Omvormerwaarden en totalen blijven op afzonderlijke topics.
 RETAIN:
   en: enable retain flag
   de: '''Retain Flag'' aktivieren'
