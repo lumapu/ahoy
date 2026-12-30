@@ -71,14 +71,10 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
     switch (event) {
         case ARDUINO_EVENT_ETH_CONNECTED:
             this->mode = Mode::WIRED; // needed for static IP
-            [[fallthrough]];
-        case ARDUINO_EVENT_WIFI_STA_CONNECTED:
             this->wifiConnecting = false;
+            cancelReconnectTimer();
             if (NetworkState::CONNECTED != this->status) {
-                if (ARDUINO_EVENT_ETH_CONNECTED == event)
-                    WiFi.disconnect();
-                Timer.cancelTimer(this->idTimerWifiReconnect);
-
+                WiFi.disconnect();
                 this->status = NetworkState::CONNECTED;
             }
             break;
@@ -103,7 +99,7 @@ void EthernetEsp32::OnEvent(WiFiEvent_t event) {
 
             // Ethernet is online. Stop the WiFi reconnect ticker that was
             // created during startup, otherwise it re-enables the AP every 30s.
-            Timer.cancelTimer(this->idTimerWifiReconnect);
+            cancelReconnectTimer();
 
             if (this->ap.isEnabled()) {
                 Log.info(DebugPrint::Function::System, "Ethernet got IP - disabling AP");

@@ -28,6 +28,8 @@ class WifiEsp32 : public AhoyNetwork {
     protected:
         virtual void OnEvent(WiFiEvent_t event) override;
         virtual void setStaticIp() override;
+        void armReconnectTimer();
+        void cancelReconnectTimer();
 
         bool wifiWasConnected;
         uint32_t connectCnt;

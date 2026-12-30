@@ -13,14 +13,24 @@ WifiEsp32::WifiEsp32()
     , connectCnt {0}
     , idTimerWifiReconnect {Scheduler::InvalidTimerId} {}
 
+void WifiEsp32::cancelReconnectTimer() {
+    // A cancelled scheduler slot can immediately be reused by another component.
+    Timer.cancelTimer(this->idTimerWifiReconnect);
+    this->idTimerWifiReconnect = Scheduler::InvalidTimerId;
+}
+
+void WifiEsp32::armReconnectTimer() {
+    cancelReconnectTimer();
+    this->idTimerWifiReconnect = Timer.every([this]() { begin(); }, 30, "WiFi Reconnect");
+}
+
 void WifiEsp32::begin() {
     if (this->rebootPending.load())
         return;
     if (!this->wifiWasConnected) // enable wifi AP only if there was no connection to STA since boot
         this->ap.enable();
 
-    Timer.cancelTimer(this->idTimerWifiReconnect);
-    this->idTimerWifiReconnect = Timer.every([this]() { begin(); }, 30, "WiFi Reconnect");
+    armReconnectTimer();
 
     if (this->config.stationSSID.length() == 0)
         return; // no station wifi defined
@@ -63,16 +73,19 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
             break;
 
         case ARDUINO_EVENT_WIFI_STA_CONNECTED:
-            if (NetworkState::CONNECTED != this->status) {
+            if (NetworkState::DISCONNECTED == this->status) {
                 this->status           = NetworkState::CONNECTED;
                 this->wifiConnecting   = false;
                 this->wifiWasConnected = true;
                 this->connectCnt++;
-                Timer.cancelTimer(this->idTimerWifiReconnect);
+                // Association can succeed while DHCP is still unavailable.
+                // Give address acquisition a full retry interval.
+                armReconnectTimer();
             }
             break;
 
         case ARDUINO_EVENT_WIFI_STA_GOT_IP:
+            cancelReconnectTimer();
             Log.info(DebugPrint::Function::System, "WiFi connected: BSSID=%s RSSI=%d dBm channel=%d",
                      WiFi.BSSIDstr().c_str(), WiFi.RSSI(), WiFi.channel());
             this->status = NetworkState::GOT_IP;
@@ -97,8 +110,14 @@ void WifiEsp32::OnEvent(WiFiEvent_t event) {
                 this->connected = false;
                 this->onNetworkCB(false);
                 MDNS.end();
-                Timer.cancelTimer(this->idTimerWifiReconnect);
-                this->idTimerWifiReconnect = Timer.once([this]() { begin(); }, 1, "WiFi Reconnect");
+                cancelReconnectTimer();
+                this->idTimerWifiReconnect = Timer.once(
+                    [this]() {
+                        // Scheduler releases a one-shot slot before invoking its callback.
+                        this->idTimerWifiReconnect = Scheduler::InvalidTimerId;
+                        begin();
+                    },
+                    1, "WiFi Reconnect");
             }
             break;
 
