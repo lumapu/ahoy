@@ -8,6 +8,8 @@ Creative Commons - https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 What began in October 2024 as a planned design update has evolved into a comprehensive overhaul of AhoyDTU. In addition to the new user interface, radio communication, data processing and numerous interfaces have been rebuilt. Intelligent power control, power metering and solar yield forecasting further extend the feature set.
 
 > **Important when migrating from Ahoy 0.8:** A direct update to 0.9 is not possible because the partition layout and settings structure have changed. Back up your data, install the matching factory firmware via USB, erase the entire flash for a clean installation and configure Ahoy again. Do not re-import old settings.
+>
+> **Display compatibility:** Ahoy 0.9.0 does not support ePaper displays. The display settings in this release list OLED models only.
 
 ## User interface and setup
 
